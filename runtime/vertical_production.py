@@ -381,10 +381,30 @@ def _validate_shots(shots, line_ids) -> list:
             errors.append(f"shot {shot_id!r} appears twice")
         else:
             seen.add(shot_id)
-        if shot.get("line_id") not in line_ids:
-            errors.append(f"{where}.line_id "
-                          f"{shot.get('line_id')!r} does not resolve "
-                          "to a script line")
+        # Story-driven coverage (R1): a shot's narration lines
+        # come from line_id and/or narration_line_ids; one line
+        # may span several shots. A shot with no mapped line is
+        # a silent visual shot, allowed only when it states its
+        # visual purpose (establishing wide, location reveal,
+        # cutaway, insert, reaction, transition). A mapped line
+        # that resolves to no script line is still an error.
+        mapped_lines = []
+        line_id = shot.get("line_id")
+        if line_id is not None:
+            mapped_lines.append(line_id)
+        for extra in shot.get("narration_line_ids") or []:
+            if extra and extra not in mapped_lines:
+                mapped_lines.append(extra)
+        if not mapped_lines:
+            purpose = shot.get("visual_purpose")
+            if not isinstance(purpose, str) or not purpose.strip():
+                errors.append(f"{where}.line_id None does not "
+                              "resolve to a script line and the "
+                              "shot states no visual purpose")
+        for mapped in mapped_lines:
+            if mapped not in line_ids:
+                errors.append(f"{where}.line_id {mapped!r} does not "
+                              "resolve to a script line")
         if not isinstance(shot.get("visual_direction"), str) \
                 or not shot["visual_direction"]:
             errors.append(f"{where}.visual_direction is missing or "

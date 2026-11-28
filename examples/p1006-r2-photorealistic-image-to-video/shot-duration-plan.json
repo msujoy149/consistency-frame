@@ -2,8 +2,20 @@
   "project_id": "p1006-r2-photorealistic-image-to-video",
   "work_order": "CF-WO-P1-006-R2-PREFLIGHT",
   "provider_duration_rule": "Duration enum \"3\"-\"15\" (default \"5\"); per-shot multi_prompt duration enum 1-15. This production uses one prompt per clip (multi_prompt is refused by the provider contract) and duration \"6\" for every shot.",
-  "segmentation_note": "Provider duration limits are handled through shot segmentation, not by changing the story: SC3 and SC6 are each two 6-second shots because one shot cannot hold two different camera framings / movements.",
+  "segmentation_note": "Provider duration limits are handled through shot segmentation, not by changing the story: SC3 and SC6 are each two 6-second shots because one shot cannot hold two different camera framings / movements. SC1 and SC4 each open with a silent 6-second wide establishing shot (s1w, s4w) before the spoken shot, so the medium shots that follow are spatially anchored.",
   "shots": [
+    {
+      "shot_id": "s1w",
+      "scene_id": "SC1",
+      "line_id": null,
+      "duration_seconds": 6,
+      "duration_provider_enum": "6",
+      "duration_provider_range": "3-15",
+      "duration_within_provider_range": true,
+      "narration_planned_seconds": 0,
+      "narration_headroom_seconds": 6.0,
+      "justification": "6 s: no narration line; the full clip is the establishing beat - the wide frame is held long enough for the terrace, city and river geography to read before the cut to s1."
+    },
     {
       "shot_id": "s1",
       "scene_id": "SC1",
@@ -50,7 +62,19 @@
       "duration_within_provider_range": true,
       "narration_planned_seconds": 4.1,
       "narration_headroom_seconds": 1.9,
-      "justification": "6 s: the narration line needs 4.1 s; the remaining time is the silent watching beat — the lantern drifting while she holds her breath — which is the point of the shot."
+      "justification": "6 s: the narration line needs 4.1 s; the remaining time is the silent watching beat \u2014 the lantern drifting while she holds her breath \u2014 which is the point of the shot."
+    },
+    {
+      "shot_id": "s4w",
+      "scene_id": "SC4",
+      "line_id": null,
+      "duration_seconds": 6,
+      "duration_provider_enum": "6",
+      "duration_provider_range": "3-15",
+      "duration_within_provider_range": true,
+      "narration_planned_seconds": 0,
+      "narration_headroom_seconds": 6.0,
+      "justification": "6 s: no narration line; the full clip is the establishing beat - the wide frame is held long enough for the market street layout to read before the cut to s4."
     },
     {
       "shot_id": "s4",
@@ -101,8 +125,8 @@
       "justification": "6 s: the narration line needs 5.2 s, and the release plus the first rise need the full clip to close the film."
     }
   ],
-  "total_video_seconds": 48,
+  "total_video_seconds": 60,
   "total_within_target_30_60_seconds": true,
   "audio_timeline_seconds": 45.3,
-  "audio_timeline_note": "Planned narration 39.3 s + 7 x 0.5 s pauses + 1.0 s lead-in + 1.5 s tail-out = 45.3 s inside 48 s of video; the remaining ~2.7 s is ambient (river, rain, lantern glow, music). The final schedule is computed from MEASURED narration durations at assembly time."
+  "audio_timeline_note": "Planned narration 39.3 s + 7 x 0.5 s pauses + 1.0 s lead-in + 1.5 s tail-out = 45.3 s inside 60 s of video; the remaining ~14.7 s is ambient (dawn wide, market wide, river, rain, lantern glow, music). The final schedule is computed from MEASURED narration durations at assembly time."
 }

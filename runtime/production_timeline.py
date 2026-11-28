@@ -80,11 +80,15 @@ def timeline_hash(timeline) -> str:
 def validate_dialogue_coverage(voice_lines, shots) -> list:
     """Dialogue coverage errors (empty list = fully covered).
 
-    Every voice line must map to exactly one shot, and every
-    shot must carry exactly one voice line: a line with no shot
-    would be narration without a scene, and a shot with no line
-    would be a scene without narration. A missing scene is an
-    error here, never a silent omission.
+    Story-driven coverage (R1): one narration line may span
+    several shots, and a shot may be silent and purely visual
+    when it carries a stated visual purpose (establishing wide,
+    location reveal, cutaway, insert, reaction shot,
+    transition). What stays an error: a voice line with no shot
+    at all (narration without a scene), and a shot with neither
+    a voice line nor a stated visual purpose (a scene without
+    narration or purpose). A missing scene is an error here,
+    never a silent omission.
     """
     errors: list[str] = []
     line_ids = [ln.get("line_id") for ln in (voice_lines or [])
@@ -94,22 +98,26 @@ def validate_dialogue_coverage(voice_lines, shots) -> list:
         if not isinstance(shot, dict):
             errors.append("dialogue coverage: shot is not an object")
             continue
+        mapped = []
         line_id = shot.get("line_id")
-        if not line_id:
-            errors.append(
-                f"dialogue coverage: shot {shot.get('shot_id')!r} "
-                "carries no voice line")
-        shot_lines.append(line_id)
+        if line_id:
+            mapped.append(line_id)
+        for extra in shot.get("narration_line_ids") or []:
+            if extra and extra not in mapped:
+                mapped.append(extra)
+        if not mapped:
+            purpose = shot.get("visual_purpose")
+            if not isinstance(purpose, str) or not purpose.strip():
+                errors.append(
+                    f"dialogue coverage: shot {shot.get('shot_id')!r} "
+                    "carries no voice line and states no visual "
+                    "purpose")
+        shot_lines.extend(mapped)
     for line_id in line_ids:
         if line_id not in shot_lines:
             errors.append(
                 f"dialogue coverage: voice line {line_id!r} has no "
                 "shot")
-    for line_id in set(shot_lines):
-        if line_id is not None and shot_lines.count(line_id) > 1:
-            errors.append(
-                f"dialogue coverage: voice line {line_id!r} maps to "
-                f"{shot_lines.count(line_id)} shots")
     return errors
 
 

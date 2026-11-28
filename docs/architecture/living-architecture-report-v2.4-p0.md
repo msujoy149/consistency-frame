@@ -1,6 +1,6 @@
 # Living Architecture Report — v2.4 P0 (Brain Architecture Amendment)
 
-**Generated:** 2026-11-28 10:44 UTC — from canonical records (`registry/*.json`,
+**Generated:** 2026-11-28 17:30 UTC — from canonical records (`registry/*.json`,
 `schemas/`, `architecture/*.yaml`, git state, `tests/last-run.json`). Do not edit the inventory
 numbers by hand; regenerate with `python3 scripts/generate-report.py`.
 
@@ -23,10 +23,16 @@ video production/editing). See
 **Repository:** https://github.com/msujoy149/consistency-frame
 **Base branch/commit:** `main` / `e1571db68ed87fb973c45960a4a3e27e09ba0d06`
 **Feature branch:** `feat/cf-p1-004-universal-production-brain`
-**Head commit:** `df741a2841724f31bc1279ba28f6030c482adf5d`
-**GitHub branch head:** `df741a2841724f31bc1279ba28f6030c482adf5d` (remote head of `feat/cf-p1-004-universal-production-brain` at
-generation time; pushing this regenerated report advances the branch
-head by one docs-only commit — see `docs/implementation/BUILD_REPORT_P0.md` §12)
+**Head commit:** `71e2db4fc6df2be9d6461ec6ef295d9752283888`
+**Source commit:** `71e2db4fc6df2be9d6461ec6ef295d9752283888` (exact local HEAD this report was built from)
+**Source tree:** `c3d20d0d92a77f28860fa5c58331ea1398ba63ef`
+**GitHub branch head:** `ccee2ddbdf5eb9f007abe56a9da03a0ad8ca00a0` (live remote head of
+`feat/cf-p1-004-universal-production-brain` at generation time, verified via ls-remote + fetch;
+pushing this regenerated report advances the branch head by one
+docs-only commit — see `docs/implementation/BUILD_REPORT_P0.md` §12)
+**Pull request:** `5` (null when unknown — never invented)
+**Package identity:** `consistency-frame-p1-006-r2-preflight`
+**Provenance:** source_commit 71e2db4fc6df2be9d6461ec6ef295d9752283888 is the exact local HEAD the package was built from; remote_branch_head ccee2ddbdf5eb9f007abe56a9da03a0ad8ca00a0 is the live head of feat/cf-p1-004-universal-production-brain at generation time. The two are different commits and neither is claimed to be the other. Local commits since the last push are unpushed and the local history is not the remote history.
 **Architecture/report version:** v2.4 P0 (work order CF-WO-P0-001, revised)
 **Previous report:** `docs/architecture/living-architecture-report-v2.3-p0.md` — the v2.3 baseline (retained, not rewritten).
 
@@ -217,6 +223,7 @@ docs/implementation/CF-WO-P1-003-corrections.md
 docs/implementation/CF-WO-P1-004-corrections.md
 docs/implementation/CF-WO-P1-005-corrections.md
 docs/implementation/CF-WO-P1-006-R1-corrections.md
+docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-R1-corrections.md
 docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-corrections.md
 docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-gate-a-checklist.md
 docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-gate-b-authorization.md
@@ -457,6 +464,9 @@ tests/test_p1006_project.py
 tests/test_p1006_r1_character.py
 tests/test_p1006_r2_image_to_video.py
 tests/test_p1006_r2_preflight.py
+tests/test_p1006_r2_preflight_r1_auth.py
+tests/test_p1006_r2_preflight_r1_elements.py
+tests/test_p1006_r2_preflight_r1_media.py
 tests/test_p1006_r2_preflight_storyboard.py
 tests/test_p1006_timeline.py
 tests/test_p1006_voice.py
@@ -601,6 +611,9 @@ tests/test_voicestudio_controls.py
 - `CF-P1-006-R2-I2V` — python3 tests/test_p1006_r2_image_to_video.py — **PASS** (exit 0)
 - `CF-P1-006-R2-PREFLIGHT` — python3 tests/test_p1006_r2_preflight.py — **PASS** (exit 0)
 - `CF-P1-006-R2-PREFLIGHT-STORYBOARD` — python3 tests/test_p1006_r2_preflight_storyboard.py — **PASS** (exit 0)
+- `CF-P1-006-R2-PREFLIGHT-R1-AUTH` — python3 tests/test_p1006_r2_preflight_r1_auth.py — **PASS** (exit 0)
+- `CF-P1-006-R2-PREFLIGHT-R1-MEDIA` — python3 tests/test_p1006_r2_preflight_r1_media.py — **PASS** (exit 0)
+- `CF-P1-006-R2-PREFLIGHT-R1-ELEMENTS` — python3 tests/test_p1006_r2_preflight_r1_elements.py — **PASS** (exit 0)
 - `P0-DIFF-CHECK` — git diff --check — **PASS** (exit 0)
 - `CF-P0-REPORT-001` — python3 tests/test_reports.py — **PASS** (exit 0)
 - `CF-P0-REPORT-002` — python3 tests/test_reports.py — **PASS** (exit 0)
@@ -696,4 +709,4 @@ this branch.
 - Live repo verified: 2026-11-22 (base `e1571db68ed87fb973c45960a4a3e27e09ba0d06`).
 - Handoff package read: 2026-11-22 (all Markdown files + both DOCX
   text-extracted; ZIP snapshot identical to live `main` for tracked files).
-- Report generated: 2026-11-28 10:44 UTC.
+- Report generated: 2026-11-28 17:30 UTC.

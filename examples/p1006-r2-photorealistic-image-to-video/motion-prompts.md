@@ -6,10 +6,31 @@ Style lock (every shot): Photorealistic digital human only: natural skin texture
 
 Text prohibition (appended to every composed provider prompt): "No visible text, writing, signage, typography, subtitles, captions, watermarks, or logos."
 
+## Shot s1w — scene SC1, silent visual wide (6 s, $1.344, audio off, with elements)
+
+- **Source script segment:** None — silent visual shot. Script anchor: rooftop terrace at dawn, the location of l1 ("Before the sun wakes the river, Nadia lights the first lantern of the day.").
+- **Narrative purpose:** Establishing wide: the rooftop terrace, the city and river below, and the dawn light are shown in one wide frame before the action begins, so the medium shot that follows (s1) is spatially anchored.
+- **Visual purpose:** Silent location reveal — no narration line: the wide frame establishes the terrace geography (low clay table, potted plant, city rooftops, river, dawn sky) that s1's medium shot then works inside. Spatial + mood purpose.
+- **Character:** DEMO-CHAR-002 (Nadia) — expression: calm
+- **Scene keyframe:** shot s1w keyframe, status `pending-generation-after-script-approval`, 1152x2048, 9:16 (pending generation after script approval)
+- **Character elements:** frontal @Element1 (`ref-nadia-front`, `frontal_image_url`) + @Element2 (`ref-nadia-full-body`, `reference_image_urls`, full body, standing, front, whole outfit visible) + expression sheet `ref-nadia-expressions` (calm). All pending generation after script approval; element conditioning implementation in progress in a parallel workstream and not yet wired into the provider contract.
+- **Environment:** Rooftop terrace at dawn: low clay table with the unlit round lantern, potted plant at the left edge, city rooftops and river far below, pale gold sky brightening.
+- **Action:** Nadia stands on the rooftop terrace at dawn beside the low clay table, the unlit round paper lantern resting on it, the city rooftops and the river spread below as the pale gold dawn breaks.
+- **Body movement:** She stands still at the terrace edge, shoulders relaxed, weight settled, breathing slowly.
+- **Facial movement:** She looks out over the city and the river, calm and unhurried, blinking slowly in the first light.
+- **Hand / object interaction:** One hand rests lightly on the rim of the unlit lantern on the low clay table; her fingers stay still.
+- **Hair / cloth movement:** Her long black hair and rust-orange linen shirt move gently in the morning breeze.
+- **Environmental motion:** The pale gold dawn sky brightens over the city and the river far below catches the first light; a potted plant stirs at the left edge.
+- **Camera movement:** Steady wide shot, holding the full terrace, city and river frame; no pan, no fast zoom.
+- **Physical realism constraints:** The terrace, table and lantern stay fixed in space; the dawn light brightens gradually and never jumps; her hair and shirt move only with the breeze; the river below keeps a steady flow.
+- **Negative prompt:** cartoon, anime, illustration, stylized 3D render, flat 2D, plastic-smooth skin, oversized eyes, distorted face, extra fingers, deformed hands, morphing face, changing outfit, changing hair colour, second character, on-screen text, captions, subtitles, keywords, labels, logos, watermarks, decorative typography, title card, static poster, motion graphics, slideshow effect, lantern already lit, flame before the match, city skyline changing, river vanishing
+- **Expected duration:** 6 s (provider enum "6", range "3"–"15"). 6 s: no narration line; the full clip is the establishing beat — the wide frame is held long enough for the terrace, city and river geography to read before the cut to s1.
+- **Audio:** `generate_audio: false`. **Text overlay:** all six flags false (see `shot-list.json`).
+
 ## Shot s1 — scene SC1, line l1 (6 s, $1.344, audio off, with elements)
 
 - **Source script segment:** "Before the sun wakes the river, Nadia lights the first lantern of the day."
-- **Narrative purpose:** Establishing action: the light is kindled. Also the film's establishing shot — the rooftop terrace, the river and rooftops below, and the dawn light are all established inside this shot.
+- **Narrative purpose:** Establishing action: the light is kindled. The terrace itself is established by the silent wide shot before it (s1w); this medium shot works inside that established space.
 - **Character:** DEMO-CHAR-002 (Nadia) — expression: concentration
 - **Scene keyframe:** shot s1 keyframe, status `pending-generation-after-script-approval`, 1152x2048, 9:16 (pending generation after script approval)
 - **Character elements:** frontal @Element1 (`ref-nadia-front`, `frontal_image_url`) + @Element2 (`ref-nadia-three-quarter`, `reference_image_urls`, three-quarter, upper body, head turned slightly left) + expression sheet `ref-nadia-expressions` (concentration). All pending generation after script approval; element conditioning implementation in progress in a parallel workstream and not yet wired into the provider contract.
@@ -86,10 +107,31 @@ Text prohibition (appended to every composed provider prompt): "No visible text,
 - **Expected duration:** 6 s (provider enum "6", range "3"–"15"). 6 s: the narration line needs 4.1 s; the remaining time is the silent watching beat — the lantern drifting while she holds her breath — which is the point of the shot.
 - **Audio:** `generate_audio: false`. **Text overlay:** all six flags false (see `shot-list.json`).
 
+## Shot s4w — scene SC4, silent visual wide (6 s, $1.344, audio off, with elements)
+
+- **Source script segment:** None — silent visual shot. Script anchor: market street in morning, the location of l5 ("In the market, she gathers marigolds bright as the evening sun.").
+- **Narrative purpose:** Establishing wide: the market street, its stalls, hanging fabrics, shoppers and depth are shown in one wide frame before the closer action, so s4 and s5 are anchored in a street the viewer has already seen whole.
+- **Visual purpose:** Silent location reveal — no narration line: the wide frame establishes the market street layout (stalls, fabrics, shoppers, receding street) that s4's medium shot then works inside. Spatial + continuity purpose.
+- **Character:** DEMO-CHAR-002 (Nadia) — expression: joyful
+- **Scene keyframe:** shot s4w keyframe, status `pending-generation-after-script-approval`, 1152x2048, 9:16 (pending generation after script approval)
+- **Character elements:** frontal @Element1 (`ref-nadia-front`, `frontal_image_url`) + @Element2 (`ref-nadia-full-body`, `reference_image_urls`, full body, standing, front, whole outfit visible) + expression sheet `ref-nadia-expressions` (joyful). All pending generation after script approval; element conditioning implementation in progress in a parallel workstream and not yet wired into the provider contract.
+- **Environment:** Market street in morning: stalls on both sides, hanging fabrics, shoppers moving through the street, warm dusty daylight, street receding behind her.
+- **Action:** Nadia stands in the market street in the morning among the stalls, hanging fabrics and shoppers, the street receding behind her, the woven basket of marigolds on the stall ahead of her.
+- **Body movement:** She stands in the street, weight settled, turning her head slowly to take in the stalls.
+- **Facial movement:** She looks along the stalls with a warm smile, glancing from the fabrics to the marigolds ahead.
+- **Hand / object interaction:** Her hands rest relaxed at her sides; the woven basket of marigolds sits on the stall ahead of her.
+- **Hair / cloth movement:** Her long black hair and rust-orange linen shirt move gently in the warm morning air.
+- **Environmental motion:** Hanging fabrics sway behind her, shoppers move through the street, and the market stretches away behind her.
+- **Camera movement:** Steady wide shot, holding the full market street frame; no pan, no fast zoom.
+- **Physical realism constraints:** Stalls, fabrics and shoppers hold their positions in the street; fabrics sway only with the air; distant shoppers walk at a natural pace and never pass through her or the stalls; the basket stays on the stall until s4.
+- **Negative prompt:** cartoon, anime, illustration, stylized 3D render, flat 2D, plastic-smooth skin, oversized eyes, distorted face, extra fingers, deformed hands, morphing face, changing outfit, changing hair colour, second character, on-screen text, captions, subtitles, keywords, labels, logos, watermarks, decorative typography, title card, static poster, motion graphics, slideshow effect, basket already in her hands, empty street, stalls vanishing, shoppers frozen
+- **Expected duration:** 6 s (provider enum "6", range "3"–"15"). 6 s: no narration line; the full clip is the establishing beat — the wide frame is held long enough for the market street layout to read before the cut to s4.
+- **Audio:** `generate_audio: false`. **Text overlay:** all six flags false (see `shot-list.json`).
+
 ## Shot s4 — scene SC4, line l5 (6 s, $1.344, audio off, with elements)
 
 - **Source script segment:** "In the market, she gathers marigolds bright as the evening sun."
-- **Narrative purpose:** Gathering: flowers for the evening. The market street is established inside this shot — stall, hanging fabrics, shoppers — so no standalone market wide is needed.
+- **Narrative purpose:** Gathering: flowers for the evening. The market street is established by the silent wide shot before it (s4w); this medium shot works inside that established space.
 - **Character:** DEMO-CHAR-002 (Nadia) — expression: joyful
 - **Scene keyframe:** shot s4 keyframe, status `pending-generation-after-script-approval`, 1152x2048, 9:16 (pending generation after script approval)
 - **Character elements:** frontal @Element1 (`ref-nadia-front`, `frontal_image_url`) + @Element2 (`ref-nadia-full-body`, `reference_image_urls`, full body, standing, front, whole outfit visible) + expression sheet `ref-nadia-expressions` (joyful). All pending generation after script approval; element conditioning implementation in progress in a parallel workstream and not yet wired into the provider contract.

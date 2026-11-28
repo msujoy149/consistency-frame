@@ -141,13 +141,40 @@ def motion_prompt(**overrides):
     return prompt
 
 
-def valid_auth(scope, max_generations=8):
+def valid_auth(scope, max_generations=8, plan_hash="0" * 64):
+    # Monetary limits cover the full 8-shot plan (initial
+    # $10.75, retry reserve $10.75, 48 s, 16 billable attempts
+    # including one retry slot per shot), so any smaller plan
+    # built from this fixture is within limits too. The
+    # plan_hash default is a placeholder: a READY plan needs
+    # the real hash — see auth_for_plan().
     return {"authorized_by": "test-user",
             "provider_id": iv.PROVIDER_ID,
             "model": iv.MODEL_ID,
             "operation": iv.OPERATION,
             "max_generations": max_generations,
+            "max_total_spend_usd": 10.75,
+            "max_retry_spend_usd": 10.75,
+            "max_generated_seconds": 48,
+            "max_billable_attempts": 16,
+            "plan_hash": plan_hash,
             "scope": list(scope)}
+
+
+def auth_for_plan(project, shots, scope, *, max_generations,
+                  generate_audio=False, identity_bindings=None):
+    """An authorization whose plan_hash matches the plan
+    built from these inputs. The hash depends on the plan's
+    material content (keyframe hashes, prompts, costs), so it
+    is read from a draft plan built with no authorization —
+    the draft's generations are identical to the final plan's,
+    because generations never depend on the authorization."""
+    draft = iv.build_execution_plan(
+        project, shots, authorization=None,
+        generate_audio=generate_audio,
+        identity_bindings=identity_bindings)
+    return valid_auth(scope, max_generations=max_generations,
+                      plan_hash=draft["plan_hash"])
 
 
 def ref_record(asset_id, path, sha, status="approved",
@@ -520,7 +547,9 @@ def _run_checks(tmpdir):
     scope = ["ref-nadia-front", "ref-nadia-angle-1",
              "ref-nadia-angle-2", "ref-nadia-front",
              "scene-s1"]
-    ready_auth = valid_auth(scope, max_generations=1)
+    ready_auth = auth_for_plan(
+        ready_project, [ready_shot], scope, max_generations=1,
+        generate_audio=False, identity_bindings={"s1": [good]})
     ready_plan = iv.build_execution_plan(
         ready_project, [ready_shot], authorization=ready_auth,
         generate_audio=False, identity_bindings={"s1": [good]})
@@ -554,8 +583,11 @@ def _run_checks(tmpdir):
     env_shot = shot("s9", "SC9", character_id=None,
                     keyframe_file="keyframe-s1.png",
                     keyframe_sha=ready_sha)
+    env_auth = auth_for_plan(
+        ready_project, [env_shot], scope, max_generations=1,
+        generate_audio=False, identity_bindings={})
     env_plan = iv.build_execution_plan(
-        ready_project, [env_shot], authorization=ready_auth,
+        ready_project, [env_shot], authorization=env_auth,
         generate_audio=False, identity_bindings={})
     check("CF-P1-006-R2-PREFLIGHT-plan-non-character-no-elements",
           env_plan["status"] == "READY"
@@ -615,8 +647,11 @@ def _run_checks(tmpdir):
           and env_plan["generations"][0][
               "estimated_cost_usd"] == 0.672,
           str(env_plan.get("estimated_cost_usd")))
+    legacy_auth = auth_for_plan(
+        ready_project, [ready_shot], scope, max_generations=1,
+        generate_audio=False, identity_bindings=None)
     legacy_plan = iv.build_execution_plan(
-        ready_project, [ready_shot], authorization=ready_auth,
+        ready_project, [ready_shot], authorization=legacy_auth,
         generate_audio=False, identity_bindings=None)
     check("CF-P1-006-R2-PREFLIGHT-plan-cost-legacy-no-bindings",
           legacy_plan["status"] == "READY"
@@ -630,7 +665,10 @@ def _run_checks(tmpdir):
           and legacy_plan["generations"][0][
               "estimated_cost_usd"] == 0.672,
           str(legacy_plan.get("estimated_cost_usd")))
-    mixed_auth = valid_auth(scope, max_generations=2)
+    mixed_auth = auth_for_plan(
+        ready_project, [ready_shot, env_shot], scope,
+        max_generations=2, generate_audio=False,
+        identity_bindings={"s1": [good]})
     mixed_plan = iv.build_execution_plan(
         ready_project, [ready_shot, env_shot],
         authorization=mixed_auth, generate_audio=False,

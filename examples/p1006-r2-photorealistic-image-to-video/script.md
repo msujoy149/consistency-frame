@@ -10,7 +10,7 @@ lip-sync is claimed for any clip.
 
 Status: DRAFT — AWAITING USER APPROVAL. See
 script-breakdown.md for the full scene and shot breakdown
-(6 scenes, 8 shots, 8 keyframes, 8 I2V clips, 48 s total).
+(6 scenes, 10 shots, 10 keyframes, 10 I2V clips, 60 s total).
 No visual asset has been generated from this script.
 
 ## Narration lines
@@ -29,7 +29,7 @@ No visual asset has been generated from this script.
 - One short pause (0.5 s) follows each line except the last.
 - 1.0 s of music lead-in before l1; 1.5 s of music tail-out after l8.
 - Target total duration: 30–60 s. Each image-to-video clip is
-  6 s, so the eight clips give 48 s of video; the final schedule
+  6 s, so the ten clips give 60 s of video; the final schedule
   is computed from the measured narration durations at assembly
   time, after the authorized provider execution returns the
   real clips.

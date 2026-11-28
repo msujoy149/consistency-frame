@@ -64,6 +64,7 @@ import re
 import subprocess
 import time
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 
 from runtime import production_assets as pa
 from runtime.provider_contracts import (
@@ -172,6 +173,24 @@ START_IMAGE_CODECS = {
     "webp": "image/webp",
 }
 
+# Provider duration enum for this endpoint (fal.ai Kling v3
+# Pro image-to-video): whole seconds, 3-15 inclusive. A shot
+# duration outside this enum is never silently transformed —
+# the execution plan BLOCKS with an exact reason.
+PROVIDER_DURATION_MIN_SECONDS = 3
+PROVIDER_DURATION_MAX_SECONDS = 15
+
+# Keyframe-orientation tolerance (absolute aspect-ratio
+# difference). A one-pixel rounding error on a 1080x1920
+# frame shifts the ratio by about 0.0005, so 0.005 absorbs
+# small rounding / cropping differences, while the nearest
+# distinct standard ratio (5:9 = 0.5556, 0.0069 away from
+# 9:16 = 0.5625) is still rejected — as is every other
+# standard ratio (1:1, 4:3, 16:9). A non-conforming image is
+# never stretched or cropped to fit: it BLOCKS the plan and
+# no auto-conversion is implemented.
+OUTPUT_PROFILE_ASPECT_TOLERANCE = 0.005
+
 # Motion-detection thresholds. These are DETECTION thresholds
 # on measured mean absolute pixel differences (0-255 scale over
 # 64x36 grayscale frames) — not motion-quality scores, and no
@@ -202,6 +221,158 @@ class ImageToVideoError(ValueError):
     def __init__(self, message, code="validation-failed"):
         super().__init__(message)
         self.code = code
+
+
+# Sentinel for a required keyword argument that was not
+# supplied. A missing planned value or expected plan hash is
+# never silently replaced by a permissive default: the
+# authorization check fails instead.
+_MISSING = object()
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _parse_money(value, display_name, errors) -> Decimal | None:
+    """Parse a monetary value to Decimal, or append an error.
+
+    Accepts int, float, str and Decimal; rejects booleans,
+    None, non-numeric values, NaN/infinity and negatives.
+    Floats go through ``Decimal(str(value))`` so 0.1 stays
+    0.1 instead of its binary expansion. Returns None on
+    error (the caller must not use the value).
+    """
+    if isinstance(value, bool) or value is None:
+        errors.append(
+            f"{display_name} is missing or not a number: a "
+            "monetary limit must be an explicit non-negative "
+            "amount")
+        return None
+    try:
+        if isinstance(value, Decimal):
+            amount = value
+        elif isinstance(value, int):
+            amount = Decimal(value)
+        elif isinstance(value, float):
+            if not math.isfinite(value):
+                raise InvalidOperation("non-finite")
+            amount = Decimal(str(value))
+        elif isinstance(value, str):
+            amount = Decimal(value.strip())
+        else:
+            errors.append(
+                f"{display_name} {value!r} is not a monetary "
+                "amount")
+            return None
+    except (InvalidOperation, ValueError, ArithmeticError):
+        errors.append(
+            f"{display_name} {value!r} is not a valid monetary "
+            "amount")
+        return None
+    if not amount.is_finite():
+        errors.append(
+            f"{display_name} {value!r} is not a finite monetary "
+            "amount")
+        return None
+    if amount < 0:
+        errors.append(
+            f"{display_name} is negative ({amount}): monetary "
+            "limits must be zero or more")
+        return None
+    return amount
+
+
+def _parse_nonneg_number(value, display_name,
+                         errors) -> Decimal | None:
+    """Parse a non-negative numeric value to Decimal."""
+    if isinstance(value, bool) or value is None:
+        errors.append(
+            f"{display_name} is missing or not a number: it must "
+            "be an explicit non-negative number")
+        return None
+    if isinstance(value, (int, float, Decimal)):
+        if isinstance(value, float) and not math.isfinite(value):
+            errors.append(
+                f"{display_name} {value!r} is not a finite number")
+            return None
+        try:
+            amount = value if isinstance(value, Decimal) \
+                else Decimal(str(value))
+        except (InvalidOperation, ValueError):
+            errors.append(
+                f"{display_name} {value!r} is not a valid number")
+            return None
+        if not amount.is_finite() or amount < 0:
+            errors.append(
+                f"{display_name} {value!r} must be a finite "
+                "non-negative number")
+            return None
+        return amount
+    errors.append(
+        f"{display_name} {value!r} is not a number")
+    return None
+
+
+def _parse_nonneg_int(value, display_name, errors):
+    """Parse a non-negative integer count (booleans rejected)."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        errors.append(
+            f"{display_name} {value!r} is not an integer count: "
+            "it must be an explicit non-negative integer")
+        return None
+    if value < 0:
+        errors.append(
+            f"{display_name} is negative ({value}): counts must "
+            "be zero or more")
+        return None
+    return value
+
+
+def _decimal_or_none(value):
+    """Best-effort Decimal parse for ledger cost storage."""
+    if value is None:
+        return None
+    errors: list[str] = []
+    return _parse_money(value, "cost", errors)
+
+
+def compute_plan_hash(project_id, provider_id, model, operation,
+                      generations) -> str:
+    """Deterministic SHA-256 identity of an execution plan.
+
+    The hash covers only the plan's material content —
+    project, provider, model, operation, and per generation
+    the shot id, keyframe SHA-256, prompt, duration, audio
+    flag, elements usage and estimated cost — as canonical
+    JSON (sorted keys, compact separators). It never covers
+    the hash itself, timestamps, or the authorization record,
+    so the same plan always hashes the same way and any
+    material change (a different prompt, keyframe, duration
+    or cost) produces a different hash. An authorization
+    carries the hash of the plan it approved; it cannot be
+    silently reused for a changed plan.
+    """
+    material_generations = []
+    for generation in generations or []:
+        if not isinstance(generation, dict):
+            material_generations.append(None)
+            continue
+        material_generations.append(
+            {"shot_id": generation.get("shot_id"),
+             "keyframe_sha256": generation.get("keyframe_sha256"),
+             "prompt": generation.get("prompt"),
+             "duration_seconds": generation.get("duration_seconds"),
+             "generate_audio": generation.get("generate_audio"),
+             "uses_elements": generation.get("uses_elements"),
+             "estimated_cost_usd": generation.get(
+                 "estimated_cost_usd")})
+    canonical = json.dumps(
+        {"project_id": project_id, "provider": provider_id,
+         "model": model, "operation": operation,
+         "generations": material_generations},
+        sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _fail(message, code="validation-failed"):
@@ -300,8 +471,100 @@ def build_i2v_motion_prompt(motion) -> str:
 # Source images
 # ------------------------------------------------------------------
 
+def validate_output_profile(profile) -> dict:
+    """Validate an output-profile record; return its normalized
+    form (``aspect_ratio``, ``width``, ``height``, ``aspect``).
+
+    The record must carry a positive integer ``width`` and
+    ``height``. When it also carries ``aspect_ratio`` (``"W:H"``)
+    that ratio must equal the reduced width:height exactly —
+    a record claiming 9:16 for 1920x1080 dimensions is
+    rejected. When ``aspect_ratio`` is absent it is derived
+    from the dimensions. Extra keys (audio, codec, frame rate)
+    are ignored: this validates the geometry only. A
+    non-object record, a missing or non-positive dimension,
+    or a malformed / inconsistent aspect ratio raises.
+    """
+    if not isinstance(profile, dict):
+        _fail("output profile must be an object with "
+              "aspect_ratio, width and height",
+              code="validation-failed")
+    width = profile.get("width")
+    height = profile.get("height")
+    for name, value in (("width", width), ("height", height)):
+        if not isinstance(value, int) or isinstance(value, bool) \
+                or value <= 0:
+            _fail(f"output profile {name} is {value!r}: it must "
+                  "be a positive integer",
+                  code="validation-failed")
+    divisor = math.gcd(width, height)
+    reduced = f"{width // divisor}:{height // divisor}"
+    aspect_ratio = profile.get("aspect_ratio")
+    if aspect_ratio is None:
+        aspect_ratio = reduced
+    elif not isinstance(aspect_ratio, str):
+        _fail(f"output profile aspect_ratio is "
+              f"{aspect_ratio!r}: it must be a \"W:H\" string",
+              code="validation-failed")
+    else:
+        parts = aspect_ratio.split(":")
+        if len(parts) != 2:
+            _fail(f"output profile aspect_ratio "
+                  f"{aspect_ratio!r} is not a \"W:H\" ratio",
+                  code="validation-failed")
+        try:
+            num, den = int(parts[0]), int(parts[1])
+        except ValueError:
+            _fail(f"output profile aspect_ratio "
+                  f"{aspect_ratio!r} is not a \"W:H\" ratio",
+                  code="validation-failed")
+        if num <= 0 or den <= 0:
+            _fail(f"output profile aspect_ratio "
+                  f"{aspect_ratio!r} must have positive parts",
+                  code="validation-failed")
+        reduced_parts = reduced.split(":")
+        if (num, den) != (int(reduced_parts[0]),
+                          int(reduced_parts[1])):
+            _fail(f"output profile aspect_ratio "
+                  f"{aspect_ratio!r} does not match its "
+                  f"dimensions {width}x{height} "
+                  f"(reduced {reduced})",
+                  code="validation-failed")
+        aspect_ratio = reduced
+    return {"aspect_ratio": aspect_ratio, "width": width,
+            "height": height, "aspect": width / height}
+
+
+def validate_shot_duration(duration) -> list:
+    """Per-shot duration errors (empty list = valid).
+
+    The duration must be a whole number of seconds inside the
+    provider duration enum (3-15 s). A missing duration, a
+    non-numeric value, a fractional second, or a value outside
+    the enum is an error — never silently replaced by a global
+    duration and never silently transformed.
+    """
+    if isinstance(duration, bool) \
+            or not isinstance(duration, (int, float)):
+        return ["shot duration is missing or not a number: every "
+                "shot must carry its own visual.duration_seconds"]
+    if isinstance(duration, float) and not duration.is_integer():
+        return [f"shot duration {duration!r} is not a whole "
+                "number of seconds: the provider duration enum "
+                "is whole seconds only"]
+    value = int(duration)
+    if value < PROVIDER_DURATION_MIN_SECONDS \
+            or value > PROVIDER_DURATION_MAX_SECONDS:
+        return [f"shot duration {value}s is outside the provider "
+                f"duration enum "
+                f"{PROVIDER_DURATION_MIN_SECONDS}-"
+                f"{PROVIDER_DURATION_MAX_SECONDS}s"]
+    return []
+
+
 def validate_source_image(path, *, expected_sha256=None,
                           max_bytes=START_IMAGE_MAX_BYTES,
+                          output_profile=None,
                           ffprobe="ffprobe") -> dict:
     """Validate a verified source keyframe.
 
@@ -310,6 +573,23 @@ def validate_source_image(path, *, expected_sha256=None,
     probe as an image of a supported codec at or above the
     provider's minimum pixels. Returns the measured record
     (path, sha256, bytes, codec, width, height, aspect ratio).
+
+    When ``output_profile`` is given (a record validated by
+    :func:`validate_output_profile`, or a raw record — it is
+    validated here), the image must additionally conform to
+    that profile BEFORE any provider submission: its aspect
+    ratio must be within
+    ``OUTPUT_PROFILE_ASPECT_TOLERANCE`` of the profile aspect
+    and its dimensions must be at or above the provider
+    minimum (the profile width/height are the EXPECTED OUTPUT
+    dimensions, not a minimum input size — a smaller image in
+    the right ratio, e.g. 540x960 for a 1080x1920 profile,
+    passes). A non-conforming image raises: it is never
+    silently stretched, cropped or otherwise converted to fit
+    (no auto-conversion is implemented). When no
+    output_profile is supplied the legacy generic provider
+    aspect range (0.40-2.50) applies; the execution-plan path
+    always supplies one.
     """
     if not isinstance(path, str) or not path:
         _fail("source image path is missing",
@@ -347,17 +627,38 @@ def validate_source_image(path, *, expected_sha256=None,
               f"{START_IMAGE_MIN_PIXELS}x{START_IMAGE_MIN_PIXELS}",
               code="validation-failed")
     aspect = width / height
-    if aspect < 0.40 or aspect > 2.50:
+    normalized_profile = None
+    if output_profile is not None:
+        normalized_profile = validate_output_profile(
+            output_profile)
+        if abs(aspect - normalized_profile["aspect"]) \
+                > OUTPUT_PROFILE_ASPECT_TOLERANCE:
+            _fail(f"source image {path!r} aspect ratio "
+                  f"{aspect:.4f} does not conform to the output "
+                  f"profile {normalized_profile['aspect_ratio']} "
+                  f"(aspect "
+                  f"{normalized_profile['aspect']:.4f}, "
+                  "tolerance "
+                  f"{OUTPUT_PROFILE_ASPECT_TOLERANCE}): "
+                  "a non-conforming keyframe blocks submission "
+                  "— it is never stretched or converted to fit",
+                  code="validation-failed")
+    elif aspect < 0.40 or aspect > 2.50:
         _fail(f"source image {path!r} aspect ratio "
               f"{aspect:.3f} is outside the provider range "
               "0.40-2.50",
               code="validation-failed")
     divisor = math.gcd(width, height)
-    return {"path": path, "sha256": sha256, "bytes": size,
-            "codec": codec, "mime": START_IMAGE_CODECS[codec],
-            "width": width, "height": height,
-            "aspect_ratio": f"{width // divisor}:"
-                            f"{height // divisor}"}
+    record = {"path": path, "sha256": sha256, "bytes": size,
+              "codec": codec, "mime": START_IMAGE_CODECS[codec],
+              "width": width, "height": height,
+              "aspect_ratio": f"{width // divisor}:"
+                              f"{height // divisor}"}
+    if normalized_profile is not None:
+        record["output_profile"] = normalized_profile
+        record["expected_width"] = normalized_profile["width"]
+        record["expected_height"] = normalized_profile["height"]
+    return record
 
 
 def keyframe_data_uri(validated_image) -> str:
@@ -547,6 +848,25 @@ def build_elements_payload(bindings, *, workspace_root=None) -> list:
     same mechanism as the keyframe data URI). The keyframe /
     start image is NOT part of this array: it stays separate as
     ``start_image_url``.
+
+    Transmission contract (resolution (i), established
+    2026-11-28 from the official fal.ai API page for
+    fal-ai/kling-video/v3/pro/image-to-video,
+    https://fal.ai/models/fal-ai/kling-video/v3/pro/
+    image-to-video/api, Files section): "Some attributes in
+    the API accept file URLs as input. Whenever that's the case
+    you can pass your own URL or a Base64 data URI." The
+    element image fields (``frontal_image_url``,
+    ``reference_image_urls``) are file-URL attributes of this
+    endpoint, so base64 data URIs ARE a supported
+    representation — the earlier report wording "as URLs" was
+    wrong for elements and is corrected in the runtime doc
+    (the authorization sheet wording is corrected separately).
+    The references are sent as data URIs in the request body;
+    they are NOT uploaded to a CDN first. No payload content
+    ever appears in an error message on this path: failures
+    name the asset id, the local path, or a SHA-256 prefix
+    only — never a data URI or base64 blob.
     """
     if not isinstance(bindings, list) or not bindings:
         _fail("elements payload needs a non-empty list of "
@@ -623,7 +943,12 @@ def retention_truth_table() -> list:
 
 def validate_authorization(authorization, *, provider_id,
                            model, operation, required_generations,
-                           scope_asset_ids) -> list:
+                           scope_asset_ids,
+                           plan_hash=_MISSING,
+                           planned_total_cost_usd=_MISSING,
+                           retry_reserve_usd=_MISSING,
+                           planned_generated_seconds=_MISSING,
+                           planned_billable_attempts=_MISSING) -> list:
     """Authorization-record errors (empty list = authorized).
 
     The record must name who authorized it, the exact provider /
@@ -631,6 +956,36 @@ def validate_authorization(authorization, *, provider_id,
     generations, and a scope containing every asset id that will
     be transmitted. An expired record is refused. A missing
     record is refused — there is no implicit authorization.
+
+    Monetary limits are mandatory record fields, enforced here
+    with exact decimal arithmetic — report text or a displayed
+    cost estimate is never authorization:
+
+    * ``max_total_spend_usd`` — the authorized initial planned
+      cost; the planned initial cost must not exceed it.
+    * ``max_retry_spend_usd`` — the authorized retry reserve;
+      the retry reserve (one retry per shot, the approved
+      one-retry-per-shot policy) must not exceed it. The worst
+      case is initial cost + retry reserve.
+    * ``max_generated_seconds`` — the authorized initial
+      generated seconds; the planned generated seconds must
+      not exceed it (retry seconds are bounded by the retry
+      spend, since cost is per second).
+    * ``max_billable_attempts`` — the authorized billable
+      attempts INCLUDING retries; the planned billable attempt
+      count (initial generations plus one retry slot per
+      generation) must not exceed it.
+    * ``plan_hash`` — the SHA-256 identity of the exact plan
+      this authorization approved; it must match the expected
+      hash supplied as the ``plan_hash`` keyword argument.
+
+    The planned values (``planned_total_cost_usd``,
+    ``retry_reserve_usd``, ``planned_generated_seconds``,
+    ``planned_billable_attempts``) and the expected
+    ``plan_hash`` are REQUIRED keyword arguments with no
+    default: omitting one is an error, never a silent pass.
+    Missing, malformed, NaN/infinite or negative limits are
+    errors, checked BEFORE any provider submission.
     """
     errors: list[str] = []
     if not isinstance(authorization, dict):
@@ -689,6 +1044,118 @@ def validate_authorization(authorization, *, provider_id,
             errors.append(
                 "authorization expires_at "
                 f"{expires_at!r} is not an ISO timestamp")
+    # ---- mandatory monetary limits (authorization record) ----
+    max_total = _parse_money(
+        authorization.get("max_total_spend_usd"),
+        "authorization max_total_spend_usd", errors)
+    max_retry = _parse_money(
+        authorization.get("max_retry_spend_usd"),
+        "authorization max_retry_spend_usd", errors)
+    max_seconds = _parse_nonneg_number(
+        authorization.get("max_generated_seconds"),
+        "authorization max_generated_seconds", errors)
+    max_attempts = _parse_nonneg_int(
+        authorization.get("max_billable_attempts"),
+        "authorization max_billable_attempts", errors)
+    auth_hash = authorization.get("plan_hash")
+    if not isinstance(auth_hash, str) \
+            or not re.fullmatch(r"[0-9a-f]{64}", auth_hash):
+        errors.append(
+            "authorization plan_hash is missing or not a "
+            "64-character lowercase hex SHA-256 digest: an "
+            "authorization must name the exact execution plan "
+            "it approved")
+    # ---- planned values (required keyword arguments) ---------
+    if planned_total_cost_usd is _MISSING:
+        errors.append(
+            "validate_authorization needs planned_total_cost_usd: "
+            "the planned initial cost must be supplied — it is "
+            "never assumed")
+        planned_total = None
+    else:
+        planned_total = _parse_money(
+            planned_total_cost_usd,
+            "planned total cost (planned_total_cost_usd)", errors)
+    if retry_reserve_usd is _MISSING:
+        errors.append(
+            "validate_authorization needs retry_reserve_usd: the "
+            "retry reserve (one retry per shot) must be "
+            "supplied — it is never assumed")
+        reserve = None
+    else:
+        reserve = _parse_money(
+            retry_reserve_usd,
+            "retry reserve (retry_reserve_usd)", errors)
+    if planned_generated_seconds is _MISSING:
+        errors.append(
+            "validate_authorization needs "
+            "planned_generated_seconds: the planned generated "
+            "seconds must be supplied — they are never assumed")
+        planned_seconds = None
+    else:
+        planned_seconds = _parse_nonneg_number(
+            planned_generated_seconds,
+            "planned generated seconds "
+            "(planned_generated_seconds)", errors)
+    if planned_billable_attempts is _MISSING:
+        errors.append(
+            "validate_authorization needs "
+            "planned_billable_attempts: the planned billable "
+            "attempt count (including retry slots) must be "
+            "supplied — it is never assumed")
+        planned_attempts = None
+    else:
+        planned_attempts = _parse_nonneg_int(
+            planned_billable_attempts,
+            "planned billable attempts "
+            "(planned_billable_attempts)", errors)
+    if plan_hash is _MISSING:
+        errors.append(
+            "validate_authorization needs plan_hash: the "
+            "expected execution-plan hash must be supplied — "
+            "an authorization is never reused without proving "
+            "it matches the plan")
+        expected_hash = None
+    elif not isinstance(plan_hash, str) \
+            or not re.fullmatch(r"[0-9a-f]{64}", plan_hash):
+        errors.append(
+            "plan_hash (expected) is not a 64-character "
+            "lowercase hex SHA-256 digest")
+        expected_hash = None
+    else:
+        expected_hash = plan_hash
+    if isinstance(auth_hash, str) and expected_hash is not None \
+            and auth_hash != expected_hash:
+        errors.append(
+            "authorization plan_hash does not match the "
+            "execution plan: the authorization was issued for "
+            "a different plan — re-authorize the changed plan "
+            "before submitting")
+    # ---- enforce the limits against the plan -----------------
+    if max_total is not None and planned_total is not None \
+            and planned_total > max_total:
+        errors.append(
+            "planned initial cost "
+            f"${planned_total} exceeds the authorized total "
+            f"spend ${max_total}")
+    if max_retry is not None and reserve is not None \
+            and reserve > max_retry:
+        errors.append(
+            "retry reserve "
+            f"${reserve} exceeds the authorized retry spend "
+            f"${max_retry}")
+    if max_seconds is not None and planned_seconds is not None \
+            and planned_seconds > max_seconds:
+        errors.append(
+            "planned generated seconds "
+            f"{planned_seconds} exceed the authorized maximum "
+            f"{max_seconds}")
+    if max_attempts is not None and planned_attempts is not None \
+            and planned_attempts > max_attempts:
+        errors.append(
+            "planned billable attempts "
+            f"{planned_attempts} (including retry slots) exceed "
+            f"the authorized maximum {max_attempts}")
     return errors
 
 
@@ -731,6 +1198,42 @@ class SubmissionLedger:
     submission whose outcome is unknown is recorded as
     ``uncertain`` and NEVER auto-resubmitted — the operator must
     resolve it against the provider first.
+
+    Attempt accounting (persistent, bounded): EVERY billable
+    provider submission, including retries, is recorded as a
+    separate attempt entry, and the counts survive process
+    restarts because they live in the JSON store file — a new
+    ``SubmissionLedger`` on the same store file reads the same
+    attempts back. One key allows at most 2 attempts (the
+    initial submission plus ONE retry, the approved
+    one-retry-per-shot policy); a further attempt is refused
+    by :func:`submit_i2v_generation` before any provider call.
+
+    Attempt-record schema (per key, JSON-serializable)::
+
+        {"job_id": <latest job id or None>,
+         "status": <latest status>,
+         "detail": <uncertain detail, when present>,
+         "attempts": [{"attempt": 1, "job_id": ...,
+                       "status": "submitted" | "done" | "failed"
+                               | "uncertain",
+                       "cost_usd": "1.344" | None,
+                       "timestamp": "2026-11-28T...Z" | None},
+                      ...],
+         "attempt_count": <len(attempts)>,
+         "total_cost_usd": "<decimal sum of known attempt costs>"
+                          | None,
+         "retry_cost_usd": "<decimal sum of known costs of "
+                          "attempts after the first>" | "0" | None}
+
+    Costs are stored as decimal strings (never binary floats)
+    so retry-budget arithmetic stays exact. Legacy entries
+    written before attempts existed (``{"job_id", "status"}``
+    only) are migrated on load: a submitted/running/done/
+    failed entry becomes one attempt, an uncertain entry
+    keeps zero attempts. The top-level ``job_id``/``status``
+    always describe the latest attempt, so existing lookups
+    keep working.
     """
 
     def __init__(self, store_path=None):
@@ -740,7 +1243,58 @@ class SubmissionLedger:
             with open(store_path, encoding="utf-8") as handle:
                 data = json.load(handle)
             if isinstance(data, dict):
-                self._entries = data
+                self._entries = {
+                    key: self._normalize_entry(value)
+                    for key, value in data.items()
+                    if isinstance(value, dict)}
+
+    @staticmethod
+    def _normalize_entry(entry) -> dict:
+        entry = dict(entry)
+        attempts = entry.get("attempts")
+        if not isinstance(attempts, list):
+            attempts = []
+            status = entry.get("status")
+            job_id = entry.get("job_id")
+            if isinstance(job_id, str) and job_id and status in (
+                    "submitted", "running", "done", "failed"):
+                attempts = [{"attempt": 1, "job_id": job_id,
+                             "status": status, "cost_usd": None,
+                             "timestamp": None}]
+            entry["attempts"] = attempts
+        cleaned = []
+        for attempt in attempts:
+            if not isinstance(attempt, dict):
+                continue
+            cleaned.append(dict(attempt))
+        entry["attempts"] = cleaned
+        for index, attempt in enumerate(cleaned, start=1):
+            attempt.setdefault("attempt", index)
+            attempt.setdefault("job_id", None)
+            attempt.setdefault("status", entry.get("status"))
+            attempt.setdefault("cost_usd", None)
+            attempt.setdefault("timestamp", None)
+        entry["attempt_count"] = len(cleaned)
+        known_total = [cost for cost in
+                       (_decimal_or_none(a.get("cost_usd"))
+                        for a in cleaned) if cost is not None]
+        entry["total_cost_usd"] = (
+            str(sum(known_total, Decimal("0")))
+            if known_total else None)
+        retry_attempts = [a for a in cleaned
+                          if isinstance(a.get("attempt"), int)
+                          and a["attempt"] > 1]
+        if not retry_attempts:
+            entry["retry_cost_usd"] = "0"
+        else:
+            known_retry = [cost for cost in
+                           (_decimal_or_none(a.get("cost_usd"))
+                            for a in retry_attempts)
+                           if cost is not None]
+            entry["retry_cost_usd"] = (
+                str(sum(known_retry, Decimal("0")))
+                if known_retry else None)
+        return entry
 
     def _save(self):
         if not self.store_path:
@@ -758,22 +1312,119 @@ class SubmissionLedger:
     def lookup(self, key):
         """The ledger entry for a key, or None."""
         entry = self._entries.get(key)
-        return dict(entry) if isinstance(entry, dict) else None
+        if not isinstance(entry, dict):
+            return None
+        copy = dict(entry)
+        copy["attempts"] = [dict(a) for a in entry["attempts"]]
+        return copy
 
     def is_uncertain(self, key) -> bool:
         entry = self.lookup(key)
         return bool(entry and entry.get("status") == "uncertain")
 
-    def record_submission(self, key, job_id, status):
-        self._entries[key] = {"job_id": job_id, "status": status}
+    def attempt_count(self, key) -> int:
+        """Billable attempts recorded for a key (0 when none)."""
+        entry = self._entries.get(key)
+        if not isinstance(entry, dict):
+            return 0
+        return int(entry.get("attempt_count", 0))
+
+    def attempts(self, key) -> list:
+        """The per-attempt records for a key (copies)."""
+        entry = self.lookup(key)
+        return list(entry["attempts"]) if entry else []
+
+    def retry_spend_usd(self, key=None) -> Decimal:
+        """Known retry spend (attempts after the first).
+
+        With ``key`` given, only that key's retries; without
+        one, the total across every key in the ledger (the
+        plan-wide retry budget). Unknown costs contribute
+        nothing — a retry with an unknown cost is refused
+        outright by the submit path instead.
+        """
+        total = Decimal("0")
+        keys = [key] if key is not None else list(self._entries)
+        for item in keys:
+            entry = self._entries.get(item)
+            if not isinstance(entry, dict):
+                continue
+            for attempt in entry.get("attempts") or []:
+                if isinstance(attempt.get("attempt"), int) \
+                        and attempt["attempt"] > 1:
+                    cost = _decimal_or_none(
+                        attempt.get("cost_usd"))
+                    if cost is not None:
+                        total += cost
+        return total
+
+    def total_spend_usd(self, key=None) -> Decimal:
+        """Known total spend of recorded attempts."""
+        total = Decimal("0")
+        keys = [key] if key is not None else list(self._entries)
+        for item in keys:
+            entry = self._entries.get(item)
+            if not isinstance(entry, dict):
+                continue
+            for attempt in entry.get("attempts") or []:
+                cost = _decimal_or_none(attempt.get("cost_usd"))
+                if cost is not None:
+                    total += cost
+        return total
+
+    def record_attempt(self, key, job_id, status,
+                       cost_usd=None):
+        """Append one attempt record for a key and persist it.
+
+        ``cost_usd`` is the billable cost of this attempt (a
+        Decimal, number or numeric string; stored as a decimal
+        string, or None when unknown). The top-level
+        ``job_id``/``status`` follow the latest attempt.
+        """
+        entry = self._entries.get(key)
+        if not isinstance(entry, dict):
+            entry = {"job_id": None, "status": None,
+                     "attempts": []}
+        else:
+            entry = self._normalize_entry(entry)
+        cost = _decimal_or_none(cost_usd)
+        entry["attempts"].append(
+            {"attempt": len(entry["attempts"]) + 1,
+             "job_id": job_id, "status": status,
+             "cost_usd": str(cost) if cost is not None else None,
+             "timestamp": _utc_now_iso()})
+        entry["job_id"] = job_id
+        entry["status"] = status
+        entry = self._normalize_entry(entry)
+        self._entries[key] = entry
         self._save()
-        return dict(self._entries[key])
+        return self.lookup(key)
+
+    def record_submission(self, key, job_id, status,
+                          cost_usd=None):
+        """Record one submission as an attempt (see
+        :meth:`record_attempt`). Kept for existing callers:
+        it appends an attempt instead of overwriting the
+        entry, so earlier attempts are never lost.
+        """
+        return self.record_attempt(key, job_id, status,
+                                   cost_usd=cost_usd)
 
     def record_uncertain(self, key, detail):
-        self._entries[key] = {"job_id": None, "status": "uncertain",
-                              "detail": str(detail)[:500]}
+        prior = self._entries.get(key)
+        attempts = []
+        if isinstance(prior, dict):
+            attempts = [dict(a) for a in
+                        self._normalize_entry(prior)["attempts"]]
+        attempts.append(
+            {"attempt": len(attempts) + 1, "job_id": None,
+             "status": "uncertain", "cost_usd": None,
+             "timestamp": _utc_now_iso()})
+        entry = {"job_id": None, "status": "uncertain",
+                 "detail": str(detail)[:500], "attempts": attempts}
+        self._entries[key] = self._normalize_entry(entry)
         self._save()
-        return dict(self._entries[key])
+        return self.lookup(key)
 
 
 # ------------------------------------------------------------------
@@ -817,7 +1468,9 @@ def build_i2v_request(provider_id, model, *, prompt,
 
 
 def submit_i2v_generation(adapter, request, context, *,
-                          ledger, key) -> dict:
+                          ledger, key, attempt_cost_usd=None,
+                          max_retry_spend_usd=None,
+                          max_attempts_per_key=2) -> dict:
     """Submit one I2V generation, or reuse the recorded job.
 
     A key already in the ledger returns the recorded job id
@@ -827,19 +1480,81 @@ def submit_i2v_generation(adapter, request, context, *,
     ``submission-uncertain``) is recorded as uncertain and the
     error propagates — the caller must resolve it against the
     provider, never resubmit.
+
+    Bounded retries: every billable submission, including
+    retries, is recorded as a separate ledger attempt
+    (``attempt_cost_usd`` is this attempt's billable cost).
+    A call that would be the third attempt for a key — more
+    than the initial submission plus ONE retry
+    (``max_attempts_per_key``, default 2) — is refused with
+    code ``retry-limit-exceeded`` before the adapter is
+    called. A retry that would push the ledger's total retry
+    spend over ``max_retry_spend_usd`` is refused with code
+    ``retry-budget-exceeded``; a retry with an unknown cost
+    under a retry budget is refused the same way, fail-closed.
+    A first attempt is never a retry and is not charged
+    against the retry budget. Retries are never automatic:
+    the caller must call this function again explicitly, and
+    an uncertain result is never retried here.
     """
+    if not isinstance(max_attempts_per_key, int) \
+            or isinstance(max_attempts_per_key, bool) \
+            or max_attempts_per_key < 1:
+        _fail("submit_i2v_generation needs max_attempts_per_key "
+              "as an integer of at least 1",
+              code="validation-failed")
+    attempt_cost = None
+    if attempt_cost_usd is not None:
+        cost_errors: list[str] = []
+        attempt_cost = _parse_money(
+            attempt_cost_usd, "attempt_cost_usd", cost_errors)
+        if cost_errors:
+            _fail("; ".join(cost_errors), code="validation-failed")
+    retry_budget = None
+    if max_retry_spend_usd is not None:
+        budget_errors: list[str] = []
+        retry_budget = _parse_money(
+            max_retry_spend_usd, "max_retry_spend_usd",
+            budget_errors)
+        if budget_errors:
+            _fail("; ".join(budget_errors),
+                  code="validation-failed")
     existing = ledger.lookup(key) if ledger is not None else None
     if existing and existing.get("job_id") \
             and existing.get("status") in (
                 "submitted", "running", "done"):
         return {"job_id": existing["job_id"], "reused": True,
                 "completed": existing.get("status") == "done",
-                "output": None, "failure": None}
+                "output": None, "failure": None,
+                "attempt_number": existing.get("attempt_count", 1)}
     if ledger is not None and ledger.is_uncertain(key):
         _fail("I2V submission key is recorded uncertain: resolve "
               "it against the provider before any further "
               "submission — never auto-resend",
               code="submission-uncertain")
+    attempt_number = (ledger.attempt_count(key)
+                      if ledger is not None else 0) + 1
+    if attempt_number > max_attempts_per_key:
+        _fail(f"I2V submission key has already used "
+              f"{attempt_number - 1} attempts (limit "
+              f"{max_attempts_per_key} attempts: the initial "
+              "submission plus one retry): refusing further "
+              "submission",
+              code="retry-limit-exceeded")
+    if attempt_number > 1 and retry_budget is not None:
+        if attempt_cost is None:
+            _fail("I2V retry needs a known attempt cost to "
+                  "check against the retry budget: refusing a "
+                  "retry with unknown cost",
+                  code="retry-budget-exceeded")
+        spent = ledger.retry_spend_usd() \
+            if ledger is not None else Decimal("0")
+        if spent + attempt_cost > retry_budget:
+            _fail(f"I2V retry of ${attempt_cost} would bring "
+                  f"retry spend to ${spent + attempt_cost}, over "
+                  f"the authorized retry budget of "
+                  f"${retry_budget}",
+                  code="retry-budget-exceeded")
     try:
         result = adapter.submit(request, context)
     except Exception as exc:  # noqa: BLE001 - classify + record
@@ -847,6 +1562,9 @@ def submit_i2v_generation(adapter, request, context, *,
         if code == "submission-uncertain":
             if ledger is not None:
                 ledger.record_uncertain(key, str(exc))
+        elif ledger is not None:
+            ledger.record_attempt(key, None, "failed",
+                                  cost_usd=attempt_cost)
         raise
     job_id = (result or {}).get("provider_job_id")
     if not isinstance(job_id, str) or not job_id:
@@ -860,17 +1578,20 @@ def submit_i2v_generation(adapter, request, context, *,
     failure = (result or {}).get("failure")
     if failure is not None:
         if ledger is not None:
-            ledger.record_submission(key, job_id, "failed")
+            ledger.record_attempt(key, job_id, "failed",
+                                  cost_usd=attempt_cost)
         message = failure.get("message") if isinstance(
             failure, dict) else str(failure)
         _fail(f"I2V submission failed at the provider: {message}",
               code="provider-error")
     if ledger is not None:
         status = "done" if result.get("completed") else "submitted"
-        ledger.record_submission(key, job_id, status)
+        ledger.record_attempt(key, job_id, status,
+                              cost_usd=attempt_cost)
     return {"job_id": job_id, "reused": False,
             "completed": bool(result.get("completed")),
-            "output": result.get("output"), "failure": None}
+            "output": result.get("output"), "failure": None,
+            "attempt_number": attempt_number}
 
 
 def poll_i2v_generation(adapter, job_id, context, *,
@@ -1384,18 +2105,34 @@ def derive_project_counts(project, shots, voice_lines) -> dict:
     Scenes, shots, keyframes, clips and lines are all derived
     from the inputs — no count is fixed in advance. The total
     video runtime is the sum of the per-shot clip durations.
+    ``clip_duration_seconds`` is the single shared duration
+    only when every shot carries the same numeric duration;
+    with mixed durations (or any shot missing a numeric
+    duration) it is None — the same pattern as the
+    plan-level rate, which is a single value only when all
+    shots share one. A non-numeric duration contributes
+    nothing to the total and makes the shared duration None
+    (the execution plan BLOCKS on it with an exact reason
+    instead of this function raising).
     """
     shots = shots or []
     scene_ids = sorted({shot.get("scene_id") for shot in shots
                         if isinstance(shot, dict)})
-    clip_duration = None
+    durations: list[float] = []
     total_video_seconds = 0.0
     for shot in shots:
+        if not isinstance(shot, dict):
+            continue
         duration = (shot.get("visual") or {}).get(
             "duration_seconds")
-        if duration is not None:
+        if isinstance(duration, (int, float)) \
+                and not isinstance(duration, bool):
             total_video_seconds += float(duration)
-            clip_duration = float(duration)
+            durations.append(float(duration))
+    clip_duration = None
+    if durations and len(durations) == len(shots) \
+            and all(d == durations[0] for d in durations):
+        clip_duration = durations[0]
     i2v = (project or {}).get("i2v") or {}
     return {"scenes": len(scene_ids),
             "scene_ids": scene_ids,
@@ -1415,8 +2152,49 @@ def derive_project_counts(project, shots, voice_lines) -> dict:
 # Execution planning (pure: never submits, never charges)
 # ------------------------------------------------------------------
 
+def _authorization_money(authorization, field):
+    """An authorization money field as a float, or None."""
+    if not isinstance(authorization, dict):
+        return None
+    amount = _decimal_or_none(authorization.get(field))
+    return float(amount) if amount is not None else None
+
+
+def _authorization_number(authorization, field):
+    """An authorization numeric field as given, or None."""
+    if not isinstance(authorization, dict):
+        return None
+    value = authorization.get(field)
+    if isinstance(value, bool) or not isinstance(
+            value, (int, float)):
+        return None
+    return value
+
+
+def _blocked_generation(shot_id, reason, *, duration_seconds,
+                        uses_elements, rate_usd_per_second,
+                        estimated_cost_usd, output_profile=None):
+    """One BLOCKED generation entry.
+
+    Carries the shot's own (possibly None) duration, its rate
+    and cost, and — when the project has an output profile —
+    the expected output dimensions, so a blocked entry still
+    records exactly what was priced and what was expected.
+    """
+    entry = {"shot_id": shot_id, "status": "blocked",
+             "reason": reason,
+             "duration_seconds": duration_seconds,
+             "uses_elements": uses_elements,
+             "rate_usd_per_second": rate_usd_per_second,
+             "estimated_cost_usd": estimated_cost_usd}
+    if output_profile is not None:
+        entry["expected_width"] = output_profile["width"]
+        entry["expected_height"] = output_profile["height"]
+    return entry
+
+
 def build_execution_plan(project, shots, *, authorization=None,
-                         duration_seconds=6,
+                         duration_seconds=None,
                          generate_audio=None,
                          identity_bindings=None,
                          workspace_root=None) -> dict:
@@ -1428,6 +2206,34 @@ def build_execution_plan(project, shots, *, authorization=None,
     operation, generation count and every transmitted asset.
     Otherwise the plan is BLOCKED with the exact reasons — and
     nothing is submitted, degraded, or substituted.
+
+    Durations are per shot, always: each generation entry's
+    ``duration_seconds`` and ``estimated_cost_usd`` come from
+    that shot's own ``visual.duration_seconds`` (rate x that
+    shot's duration, rounded to 3 decimals); ``total_seconds``
+    is the sum of the valid per-shot durations; the retry
+    reserve and worst-case spend derive from the per-shot
+    costs. A shot whose duration is missing, non-numeric,
+    fractional, or outside the provider duration enum (3-15 s)
+    BLOCKS the plan with an exact reason — never silently
+    substituted and never silently transformed.
+    ``duration_seconds`` is retained only so existing callers
+    keep working: it is IGNORED and never used as a cost or
+    total input. Do not pass it expecting it to apply.
+
+    Keyframe orientation is checked before any provider
+    submission: when the project carries an ``output_profile``
+    it is validated (see :func:`validate_output_profile`) and
+    every generation entry carries its expected output
+    dimensions (``expected_width`` / ``expected_height``);
+    when ``workspace_root`` is given (or the keyframe path is
+    absolute) each shot's keyframe file is validated against
+    that profile via :func:`validate_source_image` and a
+    non-conforming keyframe BLOCKS the plan. When no
+    workspace_root is given a relative keyframe path cannot be
+    resolved and the file check is skipped — the plan path
+    always supplies one. A project with no output_profile
+    keeps the legacy generic aspect-range behaviour.
 
     ``identity_bindings`` (optional) maps shot_id to a list of
     identity bindings for that shot. When it is given, every
@@ -1456,6 +2262,18 @@ def build_execution_plan(project, shots, *, authorization=None,
     per-shot costs, rounded to 2 decimals. The plan-level
     ``rate_usd_per_second`` is the single rate only when all
     shots share one rate, otherwise None.
+
+    Monetary authorization: the plan carries ``plan_hash``
+    (SHA-256 of the plan's material content, see
+    :func:`compute_plan_hash`), ``retry_reserve_usd`` (one
+    retry per shot), ``worst_case_cost_usd`` (initial cost +
+    retry reserve) and ``planned_billable_attempts`` (initial
+    generations plus one retry slot each). The authorization
+    record must carry matching monetary limits and the same
+    ``plan_hash``; otherwise the plan is BLOCKED. The
+    authorized limits are also copied onto the plan
+    (``authorized_max_*``) so execution enforces the retry
+    budget at submission time.
     """
     project = project or {}
     if generate_audio is None:
@@ -1474,6 +2292,19 @@ def build_execution_plan(project, shots, *, authorization=None,
     counts = derive_project_counts(
         project, shots, project.get("voice_lines") or [])
     blocked: list[str] = []
+    # The selected output profile is explicit and validated:
+    # an invalid profile record blocks the plan, and a valid
+    # one is carried on the plan (and on every generation
+    # entry) so downstream clip validation knows the expected
+    # output dimensions. A project with no output_profile
+    # keeps the legacy generic aspect-range behaviour.
+    output_profile = None
+    raw_profile = project.get("output_profile")
+    if raw_profile is not None:
+        try:
+            output_profile = validate_output_profile(raw_profile)
+        except ImageToVideoError as exc:
+            blocked.append(f"output profile: {exc}")
     script_status = project.get("script_status") or ""
     if isinstance(script_status, str) \
             and script_status.upper().startswith("DRAFT"):
@@ -1510,10 +2341,25 @@ def build_execution_plan(project, shots, *, authorization=None,
         shot_rate = kling_3_pro_rate_usd_per_second(
             generate_audio=bool(generate_audio),
             with_elements=uses_elements)
-        shot_cost = round(float(duration_seconds) * shot_rate, 3)
+        # Per-shot duration: the ONLY duration input. A
+        # missing, non-numeric, fractional or out-of-enum
+        # duration blocks the plan with an exact reason — the
+        # ignored global duration_seconds parameter is never
+        # substituted. An unusable duration prices at 0.0: a
+        # generation that cannot run has no cost.
+        visual = shot.get("visual") or {}
+        raw_duration = visual.get("duration_seconds")
+        duration_errors = validate_shot_duration(raw_duration)
+        if duration_errors:
+            blocked += [f"shot {shot_id} duration: {err}"
+                        for err in duration_errors]
+            shot_duration = None
+            shot_cost = 0.0
+        else:
+            shot_duration = int(raw_duration)
+            shot_cost = round(float(shot_duration) * shot_rate, 3)
         for ref_id in shot.get("reference_ids") or []:
             scope_asset_ids.add(str(ref_id))
-        visual = shot.get("visual") or {}
         if visual.get("asset_id"):
             scope_asset_ids.add(str(visual["asset_id"]))
         keyframe = shot.get("keyframe") or {}
@@ -1521,36 +2367,102 @@ def build_execution_plan(project, shots, *, authorization=None,
             blocked.append(
                 f"shot {shot_id} keyframe is pending generation "
                 "after script approval")
-            generations.append(
-                {"shot_id": shot_id, "status": "blocked",
-                 "reason": "keyframe pending",
-                 "uses_elements": uses_elements,
-                 "rate_usd_per_second": shot_rate,
-                 "estimated_cost_usd": shot_cost})
+            generations.append(_blocked_generation(
+                shot_id, "keyframe pending",
+                duration_seconds=shot_duration,
+                uses_elements=uses_elements,
+                rate_usd_per_second=shot_rate,
+                estimated_cost_usd=shot_cost,
+                output_profile=output_profile))
             continue
+        if duration_errors:
+            generations.append(_blocked_generation(
+                shot_id, "duration invalid",
+                duration_seconds=shot_duration,
+                uses_elements=uses_elements,
+                rate_usd_per_second=shot_rate,
+                estimated_cost_usd=shot_cost,
+                output_profile=output_profile))
+            continue
+        # Keyframe orientation, before any provider submission:
+        # when the project carries an output profile and the
+        # keyframe path resolves (absolute, or relative under
+        # workspace_root), the file must conform to the profile.
+        # A non-conforming keyframe BLOCKS the plan — it is
+        # never stretched or converted to fit. A relative path
+        # with no workspace_root cannot be resolved, so the
+        # file check is skipped for that shot.
+        if output_profile is not None:
+            if os.path.isabs(keyframe["file"]):
+                keyframe_path = keyframe["file"]
+            elif workspace_root is not None:
+                keyframe_path = os.path.join(
+                    workspace_root, keyframe["file"])
+            else:
+                keyframe_path = None
+            if keyframe_path is not None:
+                if not os.path.isfile(keyframe_path):
+                    blocked.append(
+                        f"shot {shot_id} keyframe file "
+                        f"{keyframe['file']!r} does not exist "
+                        "under workspace_root "
+                        f"{workspace_root!r}: a missing keyframe "
+                        "blocks submission — it is never "
+                        "silently substituted")
+                    generations.append(_blocked_generation(
+                        shot_id, "keyframe file missing",
+                        duration_seconds=shot_duration,
+                        uses_elements=uses_elements,
+                        rate_usd_per_second=shot_rate,
+                        estimated_cost_usd=shot_cost,
+                        output_profile=output_profile))
+                    continue
+                try:
+                    validate_source_image(
+                        keyframe_path,
+                        expected_sha256=keyframe["sha256"],
+                        output_profile=output_profile)
+                except ImageToVideoError as exc:
+                    blocked.append(
+                        f"shot {shot_id} keyframe does not "
+                        "conform to the output profile: "
+                        f"{exc}")
+                    generations.append(_blocked_generation(
+                        shot_id, "keyframe does not conform to "
+                        "output profile",
+                        duration_seconds=shot_duration,
+                        uses_elements=uses_elements,
+                        rate_usd_per_second=shot_rate,
+                        estimated_cost_usd=shot_cost,
+                        output_profile=output_profile))
+                    continue
         motion_errors = validate_motion_prompt(
             shot.get("motion_prompt"))
         if motion_errors:
             blocked.append(
                 f"shot {shot_id} motion prompt: "
                 + "; ".join(motion_errors))
-            generations.append(
-                {"shot_id": shot_id, "status": "blocked",
-                 "reason": "motion prompt invalid",
-                 "uses_elements": uses_elements,
-                 "rate_usd_per_second": shot_rate,
-                 "estimated_cost_usd": shot_cost})
+            generations.append(_blocked_generation(
+                shot_id, "motion prompt invalid",
+                duration_seconds=shot_duration,
+                uses_elements=uses_elements,
+                rate_usd_per_second=shot_rate,
+                estimated_cost_usd=shot_cost,
+                output_profile=output_profile))
             continue
         prompt = build_i2v_motion_prompt(shot["motion_prompt"])
         entry = {"shot_id": shot_id, "status": "ready",
                  "keyframe_file": keyframe["file"],
                  "keyframe_sha256": keyframe["sha256"],
                  "prompt": prompt,
-                 "duration_seconds": duration_seconds,
+                 "duration_seconds": shot_duration,
                  "generate_audio": bool(generate_audio),
                  "uses_elements": uses_elements,
                  "rate_usd_per_second": shot_rate,
                  "estimated_cost_usd": shot_cost}
+        if output_profile is not None:
+            entry["expected_width"] = output_profile["width"]
+            entry["expected_height"] = output_profile["height"]
         if identity_bindings is not None:
             try:
                 elements = build_shot_elements(
@@ -1558,13 +2470,14 @@ def build_execution_plan(project, shots, *, authorization=None,
                     workspace_root=workspace_root)
             except ImageToVideoError as exc:
                 blocked.append(f"shot {shot_id} identity: {exc}")
-                generations.append(
-                    {"shot_id": shot_id, "status": "blocked",
-                     "reason": "character reference missing or "
-                               "pending",
-                     "uses_elements": uses_elements,
-                     "rate_usd_per_second": shot_rate,
-                     "estimated_cost_usd": shot_cost})
+                generations.append(_blocked_generation(
+                    shot_id, "character reference missing or "
+                    "pending",
+                    duration_seconds=shot_duration,
+                    uses_elements=uses_elements,
+                    rate_usd_per_second=shot_rate,
+                    estimated_cost_usd=shot_cost,
+                    output_profile=output_profile))
                 continue
             if elements is not None:
                 try:
@@ -1572,13 +2485,14 @@ def build_execution_plan(project, shots, *, authorization=None,
                 except Exception as exc:
                     blocked.append(
                         f"shot {shot_id} prompt/elements: {exc}")
-                    generations.append(
-                        {"shot_id": shot_id, "status": "blocked",
-                         "reason": "prompt element references do "
-                                   "not match the elements array",
-                         "uses_elements": uses_elements,
-                         "rate_usd_per_second": shot_rate,
-                         "estimated_cost_usd": shot_cost})
+                    generations.append(_blocked_generation(
+                        shot_id, "prompt element references do "
+                        "not match the elements array",
+                        duration_seconds=shot_duration,
+                        uses_elements=uses_elements,
+                        rate_usd_per_second=shot_rate,
+                        estimated_cost_usd=shot_cost,
+                        output_profile=output_profile))
                     continue
                 entry["elements"] = elements
                 for binding in identity_bindings.get(shot_id) or []:
@@ -1597,24 +2511,49 @@ def build_execution_plan(project, shots, *, authorization=None,
             keyframe["sha256"], prompt)
         entry["idempotency_key"] = key
         generations.append(entry)
-    auth_errors = validate_authorization(
-        authorization, provider_id=PROVIDER_ID, model=MODEL_ID,
-        operation=OPERATION,
-        required_generations=len(shots),
-        scope_asset_ids=sorted(scope_asset_ids))
-    blocked += [f"authorization: {err}" for err in auth_errors]
     # Plan cost is the sum of the per-shot costs (each priced
-    # by its own elements usage), rounded to 2 decimals. The
-    # plan-level rate is the single rate only when all shots
-    # share one rate, otherwise None (a mixed plan has no
-    # single rate).
-    total_seconds = len(shots) * float(duration_seconds)
+    # by its own elements usage AND its own duration), rounded
+    # to 2 decimals. The plan-level rate is the single rate
+    # only when all shots share one rate, otherwise None (a
+    # mixed plan has no single rate). total_seconds is the sum
+    # of the valid per-shot durations — never len(shots) x a
+    # global duration; a shot with an unusable duration
+    # contributes 0 and blocks the plan.
+    total_seconds = float(sum(
+        gen["duration_seconds"] for gen in generations
+        if isinstance(gen.get("duration_seconds"), int)))
     plan_rates = {gen.get("rate_usd_per_second")
                   for gen in generations}
     plan_rate = plan_rates.pop() if len(plan_rates) == 1 else None
     plan_cost = round(
         sum(gen.get("estimated_cost_usd", 0.0)
             for gen in generations), 2)
+    # Retry reserve (one-retry-per-shot policy): one retry
+    # costs the same as the initial generation for that shot,
+    # so the reserve is the same sum as the planned initial
+    # cost. Worst case is initial cost + retry reserve.
+    retry_reserve = round(
+        sum(gen.get("estimated_cost_usd", 0.0)
+            for gen in generations), 2)
+    worst_case = float(
+        (Decimal(str(plan_cost)) + Decimal(str(retry_reserve))
+         ).quantize(Decimal("0.01")))
+    # Planned billable attempts INCLUDING retry slots: one
+    # initial attempt plus one retry slot per generation.
+    planned_billable_attempts = 2 * len(generations)
+    plan_hash_value = compute_plan_hash(
+        project_id, PROVIDER_ID, MODEL_ID, OPERATION, generations)
+    auth_errors = validate_authorization(
+        authorization, provider_id=PROVIDER_ID, model=MODEL_ID,
+        operation=OPERATION,
+        required_generations=len(shots),
+        scope_asset_ids=sorted(scope_asset_ids),
+        plan_hash=plan_hash_value,
+        planned_total_cost_usd=plan_cost,
+        retry_reserve_usd=retry_reserve,
+        planned_generated_seconds=total_seconds,
+        planned_billable_attempts=planned_billable_attempts)
+    blocked += [f"authorization: {err}" for err in auth_errors]
     plan = {"project_id": project_id,
             "provider_id": PROVIDER_ID, "model": MODEL_ID,
             "operation": OPERATION,
@@ -1622,10 +2561,31 @@ def build_execution_plan(project, shots, *, authorization=None,
             "blocked_reasons": blocked,
             "counts": counts,
             "generations": generations,
+            "output_profile": output_profile,
             "total_seconds": total_seconds,
             "rate_usd_per_second": plan_rate,
             "rate_source": RATE_SOURCE,
             "estimated_cost_usd": plan_cost,
+            "retry_reserve_usd": retry_reserve,
+            "worst_case_cost_usd": worst_case,
+            "planned_billable_attempts": planned_billable_attempts,
+            "plan_hash": plan_hash_value,
+            # The authorized limits this plan was validated
+            # against, so the execution path can enforce the
+            # retry budget at submission time. None when no
+            # authorization record was supplied.
+            "authorized_max_total_spend_usd":
+                _authorization_money(
+                    authorization, "max_total_spend_usd"),
+            "authorized_max_retry_spend_usd":
+                _authorization_money(
+                    authorization, "max_retry_spend_usd"),
+            "authorized_max_generated_seconds":
+                _authorization_number(
+                    authorization, "max_generated_seconds"),
+            "authorized_max_billable_attempts":
+                _authorization_number(
+                    authorization, "max_billable_attempts"),
             # Retention truth for this endpoint: ZDR is
             # UNCONFIRMED and is never claimed; the request
             # carries X-Fal-Store-IO: 0 and the fal CDN v3
@@ -1669,6 +2629,7 @@ def execute_i2v_plan(plan, *, adapter, delivery_root, ledger,
         validated = validate_source_image(
             keyframe_path,
             expected_sha256=generation["keyframe_sha256"],
+            output_profile=plan.get("output_profile"),
             ffprobe=ffprobe)
         start_image_url = keyframe_data_uri(validated)
         built = build_i2v_request(
@@ -1710,7 +2671,12 @@ def execute_i2v_plan(plan, *, adapter, delivery_root, ledger,
                   code="local-tool-error")
         submitted = submit_i2v_generation(
             adapter, request, context, ledger=ledger,
-            key=generation["idempotency_key"])
+            key=generation["idempotency_key"],
+            attempt_cost_usd=generation.get(
+                "estimated_cost_usd"),
+            max_retry_spend_usd=plan.get(
+                "authorized_max_retry_spend_usd"),
+            max_attempts_per_key=2)
         job_id = submitted["job_id"]
         # The poll path needs the queue URLs from the submit
         # response (fal.ai has no poll template): carry them in
@@ -1737,7 +2703,9 @@ def execute_i2v_plan(plan, *, adapter, delivery_root, ledger,
             clip_path,
             expected_duration_seconds=generation[
                 "duration_seconds"],
-            expected_width=1080, expected_height=1920,
+            expected_width=generation.get("expected_width", 1080),
+            expected_height=generation.get(
+                "expected_height", 1920),
             ffprobe=ffprobe)
         motion = validate_clip_motion(
             clip_path, work_dir=os.path.join(work_dir, shot_id),

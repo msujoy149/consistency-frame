@@ -1027,6 +1027,83 @@ step-by-step order for every video, in §7).
   work order. Suites `CF-P1-006-R2-PREFLIGHT` (99 checks) and
   `CF-P1-006-R2-PREFLIGHT-STORYBOARD` (55 checks).
 
+## P1-006-R2-PREFLIGHT-R1 Seven review corrections (2026-11-28)
+
+- **No paid call, no credential, no generation; Gate A and Gate B
+  still pending.** Same standing as the preflight round. The
+  driver still fails closed (exit 2, plan BLOCKED, `final_mp4`
+  null). Retention verdict BLOCKED stands (GCS public-by-link;
+  fal CDN ACL does not cover GCS; ZDR UNCONFIRMED). Real I2V
+  remains NOT_TESTED.
+- **A. Monetary authorization (runtime-enforced).**
+  `validate_authorization()` now requires five mandatory
+  keyword-only fields — `max_total_spend_usd`,
+  `max_retry_spend_usd`, `max_generated_seconds`,
+  `max_billable_attempts`, `plan_hash` — rejected when missing,
+  malformed, or negative, before any submission. Money is
+  `decimal.Decimal`; the plan hash is SHA-256 over the canonical
+  material plan content, so an authorization cannot be reused
+  for a changed plan. Total budget covers the initial cost only,
+  retry budget the retry reserve separately; worst case is their
+  sum. Suite `CF-P1-006-R2-PREFLIGHT-R1-AUTH` (64 checks).
+- **B. Persistent retry limits.** Ledger entries carry persisted
+  per-key `attempts` lists; `max_attempts_per_key=2` (1 initial +
+  1 retry); `retry-limit-exceeded` / `retry-budget-exceeded`;
+  every billable submission including retries counts; uncertain
+  keys never resubmit; restarts do not reset the count.
+- **C. Keyframe orientation.** New `validate_output_profile()`;
+  `validate_source_image()` takes the explicit output profile
+  (portrait 9:16, 1080x1920, 0.005 aspect tolerance);
+  `build_execution_plan()` BLOCKS non-conforming keyframes
+  before submission. No silent stretch or conversion.
+- **D. Per-shot duration.** Each shot's own
+  `visual.duration_seconds` drives plan entries, cost, total
+  seconds, retry reserve, and worst case (whole seconds, 3–15,
+  else BLOCKED). The global `duration_seconds` parameter is
+  retained but IGNORED (default `None`). Suite
+  `CF-P1-006-R2-PREFLIGHT-R1-MEDIA` (49 checks).
+- **E. Manifest provenance.** Generators now record
+  `source_commit`, `source_tree`, `remote_branch_head` (verified
+  live via `git ls-remote` + fetch agreement), `base_commit`,
+  `branch`, `pr_number` (null when unknown, never invented),
+  `generated_at` (HEAD commit time), `package_identity`,
+  `provenance_note`; legacy `commit` = source, `github_branch_head`
+  = remote head. Works WITH the lag-one-commit pattern: a
+  local-only commit is never labelled as the remote head.
+  Schemas gained the fields additively; the repo validator
+  (`scripts/validate-repo.py`) was fixed to handle JSON Schema
+  union types (`["integer", "null"]` previously raised
+  `TypeError`). Suite `CF-P1-006-R2-PREFLIGHT-R1-MANIFEST`
+  (77 checks, inside `tests/test_reports.py`).
+- **F. Element transmission: data URIs ARE supported.** Official
+  fal.ai API page, Files section (read 2026-11-28): file-URL
+  attributes accept a public URL or a Base64 data URI; no
+  element carve-out. Code unchanged (still emits data URIs);
+  `validate_fal_video_elements` accepts only public URLs or
+  `data:image/png|jpeg|webp;base64,…` data URIs; refusals never
+  echo the value; no error ever contains a data URI or blob.
+  Gate B corrected in three places (table cell, transmission
+  section, retention bullet). Suite
+  `CF-P1-006-R2-PREFLIGHT-R1-ELEMENTS` (34 checks).
+- **G. Story-driven coverage.** The 1:1 narration-to-shot rule is
+  superseded: one line may span several shots; a silent shot is
+  allowed with a stated `visual_purpose`; a medium shot with a
+  blurred background must NOT claim wide establishment. Fixed in
+  BOTH `runtime/production_timeline.py::validate_dialogue_coverage`
+  and `runtime/vertical_production.py::_validate_shots` (the
+  second was found at integration when the driver still failed
+  on it). Two silent establishing wides added: `s1w` (rooftop,
+  dawn per script SC1) and `s4w` (market). Final counts: **6
+  scenes, 10 shots, 10 keyframes, 10 clips, 60 s**; narration
+  lines unchanged at 8. **Cost is now $13.44** ($1.344/shot),
+  retry max $13.44, worst $26.88; $10.75 superseded (count
+  change, rate unchanged); $8.06 and $5.38 already superseded
+  for the rate reason. Storyboard suite 55 → 75 checks.
+  Gate A / Gate B sheets, example README/script, and cost plan
+  updated consistently. Full record:
+  `docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-R1-corrections.md`.
+  The preflight corrections doc is historical and untouched.
+
 ## Docs
 
 Full system documentation lives in `docs/`. The core systems are in

@@ -24,6 +24,15 @@
       "estimated_cost_usd": 1.344,
       "rate_usd_per_second": 0.224,
       "scene_id": "SC1",
+      "shot_id": "s1w",
+      "uses_elements": true
+    },
+    {
+      "audio": false,
+      "duration_seconds": 6,
+      "estimated_cost_usd": 1.344,
+      "rate_usd_per_second": 0.224,
+      "scene_id": "SC1",
       "shot_id": "s1",
       "uses_elements": true
     },
@@ -52,6 +61,15 @@
       "rate_usd_per_second": 0.224,
       "scene_id": "SC3",
       "shot_id": "s3b",
+      "uses_elements": true
+    },
+    {
+      "audio": false,
+      "duration_seconds": 6,
+      "estimated_cost_usd": 1.344,
+      "rate_usd_per_second": 0.224,
+      "scene_id": "SC4",
+      "shot_id": "s4w",
       "uses_elements": true
     },
     {
@@ -92,28 +110,28 @@
     }
   ],
   "totals": {
-    "shot_count": 8,
-    "total_generated_seconds": 48,
-    "total_generation_cost_usd_exact": 10.752,
-    "total_generation_cost_usd_rounded": 10.75
+    "shot_count": 10,
+    "total_generated_seconds": 60,
+    "total_generation_cost_usd_exact": 13.44,
+    "total_generation_cost_usd_rounded": 13.44
   },
   "keyframe_generation_cost": {
     "basis": "Keyframes and character references are generated with the platform built-in image generation, which is not a billed provider charge in this environment. Recorded as $0 billed / not-applicable rather than an invented number. No keyframe or reference has been generated yet: all are pending script approval.",
     "cost_usd_billed": 0,
-    "keyframes": 8,
+    "keyframes": 10,
     "reference_images": 5
   },
   "retry_budget": {
-    "max_retry_budget_usd": 10.752,
-    "max_retry_budget_usd_rounded": 10.75,
+    "max_retry_budget_usd": 13.44,
+    "max_retry_budget_usd_rounded": 13.44,
     "rule": "One retry per failed shot, at that shot's own cost ($1.344 per 6 s shot). A retry is a new paid generation; a failed generation may still be charged if GPU time was spent (provider-documented 422 behaviour).",
-    "worst_case_note": "Worst case = every shot fails once and succeeds on its one retry: $10.752 + $10.752 = $21.504, rounded $21.50. No second retry is budgeted without a new approval.",
-    "worst_case_total_usd": 21.5
+    "worst_case_note": "Worst case = every shot fails once and succeeds on its one retry: $13.44 + $13.44 = $26.88. No second retry is budgeted without a new approval.",
+    "worst_case_total_usd": 26.88
   },
   "other_charges": {
-    "taxes_fees": "UNCONFIRMED — no tax or fee is stated on the pricing page read.",
-    "upload_storage": "No upload or storage charge is stated for this endpoint's pricing; outputs are downloaded to the delivery folder. UNCONFIRMED as a separate line item — none is listed on the pricing page read."
+    "taxes_fees": "UNCONFIRMED \u2014 no tax or fee is stated on the pricing page read.",
+    "upload_storage": "No upload or storage charge is stated for this endpoint's pricing; outputs are downloaded to the delivery folder. UNCONFIRMED as a separate line item \u2014 none is listed on the pricing page read."
   },
-  "supersedes": "The R2 draft estimate of 8 clips x 6 s x $0.168/s = $8.06 (audio ON, without elements) and the preflight estimate of 8 clips x 6 s x $0.112/s = $5.38 (audio OFF, without elements) are BOTH SUPERSEDED by this plan: same 8 clips and 48 s, audio OFF, WITH elements, $10.75. The counts are unchanged; the rate changed. Reason: the elements pricing tier was missed — fal.ai charges a separate, higher tier for image-to-video with elements ($0.224/s audio off), and every shot in this production uses the Nadia character element (DEMO-CHAR-002, all 8 shots per character-appearance-map.json).",
+  "supersedes": "The preflight plan of 8 clips x 6 s x $0.224/s = $10.75 (audio OFF, WITH elements) is SUPERSEDED by this plan: same rate, 10 clips and 60 s, $13.44. Reason: two silent visual establishing shots were added in the R1 correction round (s1w rooftop wide, s4w market wide) under the corrected story-driven coverage rule - the rate did not change, the count did. The R2 draft estimate of 8 clips x 6 s x $0.168/s = $8.06 (audio ON, without elements) and the earlier preflight estimate of 8 clips x 6 s x $0.112/s = $5.38 (audio OFF, without elements) remain SUPERSEDED for the rate reason recorded before: the elements pricing tier was missed - fal.ai charges a separate, higher tier for image-to-video with elements ($0.224/s audio off), and every shot in this production uses the Nadia character element (DEMO-CHAR-002, all 10 shots per character-appearance-map.json).",
   "disclaimer": "Estimate only, not a guaranteed final bill. The provider charges at generation time from prepaid credits; a failed generation after GPU time may still cost up to its clip price, and server errors (HTTP 500+) are never charged."
 }

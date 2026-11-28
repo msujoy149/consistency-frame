@@ -8,16 +8,18 @@
       "kind": "fictional, project-local adult, 27",
       "style": "photorealistic-digital-human",
       "appears_in_shots": [
+        "s1w",
         "s1",
         "s2",
         "s3a",
         "s3b",
+        "s4w",
         "s4",
         "s5",
         "s6a",
         "s6b"
       ],
-      "shot_count": 8,
+      "shot_count": 10,
       "reference_plan": {
         "front": {
           "asset_id": "ref-nadia-front",
@@ -44,6 +46,27 @@
     }
   ],
   "appearances": [
+    {
+      "shot_id": "s1w",
+      "scene_id": "SC1",
+      "line_id": null,
+      "character_id": "DEMO-CHAR-002",
+      "character_name": "Nadia",
+      "present": true,
+      "framing": "wide shot, Nadia standing on the terrace at dawn, city rooftops and river spread below",
+      "expression": "calm",
+      "outfit_state": "dry: rust-orange linen shirt, dark indigo jeans, brown leather sandals, brass bangle LEFT wrist, gold hoop earrings",
+      "hair_state": "long straight black hair, centre part, loose past the shoulders",
+      "props_held_or_used": [
+        "prop-lantern-table"
+      ],
+      "reference_views_used": [
+        "ref-nadia-front",
+        "ref-nadia-full-body"
+      ],
+      "speaks_on_screen": false,
+      "note": "Silent visual shot: no narration line plays over this clip. Narrator-only production: Nadia never speaks on screen, so no lip-sync is claimed for any shot."
+    },
     {
       "shot_id": "s1",
       "scene_id": "SC1",
@@ -127,6 +150,27 @@
       ],
       "speaks_on_screen": false,
       "note": "Narrator-only production: Nadia never speaks on screen, so no lip-sync is claimed for any shot."
+    },
+    {
+      "shot_id": "s4w",
+      "scene_id": "SC4",
+      "line_id": null,
+      "character_id": "DEMO-CHAR-002",
+      "character_name": "Nadia",
+      "present": true,
+      "framing": "wide shot, Nadia standing in the market street among stalls, fabrics and shoppers, street receding behind",
+      "expression": "joyful",
+      "outfit_state": "dry: rust-orange linen shirt, dark indigo jeans, brown leather sandals, brass bangle LEFT wrist, gold hoop earrings",
+      "hair_state": "long straight black hair, centre part, loose past the shoulders",
+      "props_held_or_used": [
+        "prop-marigold-basket"
+      ],
+      "reference_views_used": [
+        "ref-nadia-front",
+        "ref-nadia-full-body"
+      ],
+      "speaks_on_screen": false,
+      "note": "Silent visual shot: no narration line plays over this clip. Narrator-only production: Nadia never speaks on screen, so no lip-sync is claimed for any shot."
     },
     {
       "shot_id": "s4",

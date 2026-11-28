@@ -179,6 +179,9 @@ run_one "CF-P1-006-R1-CHARACTER" python3 tests/test_p1006_r1_character.py
 run_one "CF-P1-006-R2-I2V" python3 tests/test_p1006_r2_image_to_video.py
 run_one "CF-P1-006-R2-PREFLIGHT" python3 tests/test_p1006_r2_preflight.py
 run_one "CF-P1-006-R2-PREFLIGHT-STORYBOARD" python3 tests/test_p1006_r2_preflight_storyboard.py
+run_one "CF-P1-006-R2-PREFLIGHT-R1-AUTH" python3 tests/test_p1006_r2_preflight_r1_auth.py
+run_one "CF-P1-006-R2-PREFLIGHT-R1-MEDIA" python3 tests/test_p1006_r2_preflight_r1_media.py
+run_one "CF-P1-006-R2-PREFLIGHT-R1-ELEMENTS" python3 tests/test_p1006_r2_preflight_r1_elements.py
 
 # Whitespace / diff hygiene.
 run_one "P0-DIFF-CHECK" git diff --check

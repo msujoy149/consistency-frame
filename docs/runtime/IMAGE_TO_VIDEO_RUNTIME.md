@@ -49,8 +49,10 @@ defaults true (native audio); `end_image_url` optional;
 `elements` is a list of KlingV3ComboElementInput — one
 element per character, in prompt-reference order
 (`frontal_image_url` required, `reference_image_urls` 1–3
-additional angles, at least one image per element; the
-prompt references them as `@Element1`, `@Element2`, ...;
+additional angles, at least one image per element; each image
+field accepts a public URL or a base64 data URI — this
+production sends base64 data URIs; the prompt references them
+as `@Element1`, `@Element2`, ...;
 `video_url` only on one element per request — refused here,
 this production uses image elements only; `voice_id`
 unused — generation runs with `generate_audio` false);
@@ -102,13 +104,22 @@ without elements) estimated $8.06.
 
 ## Source image validation
 
-`validate_source_image(path, expected_sha256=None)`:
+`validate_source_image(path, expected_sha256=None,
+output_profile=None)`:
 
 - The file must exist and be ≤ 50 MB (the provider limit).
 - When an expected SHA-256 is given, the file's hash must match
   it exactly.
 - ffprobe must report a codec of png, mjpeg, or webp; the image
-  must be ≥ 300×300 px; the aspect must be within 0.40–2.50.
+  must be ≥ 300×300 px.
+- The image must conform to the selected output profile
+  (`validate_output_profile()`; R1): the production profile is
+  portrait 9:16, 1080x1920, with 0.005 absolute aspect
+  tolerance. A landscape image cannot pass a portrait-only plan
+  by accident. `build_execution_plan()` validates every keyframe
+  against the profile and BLOCKS non-conforming ones before any
+  provider submission. There is no silent stretch, distortion,
+  or conversion.
 
 `keyframe_data_uri(validated)` builds the base64 data URI from
 a validated image only — an unvalidated image never becomes a
@@ -127,7 +138,20 @@ list of errors (empty = authorized). The record must:
 - carry a `scope` list containing every asset id that will be
   transmitted (reference ids and keyframe asset ids);
 - not be expired (`expires_at`, when present, must be in the
-  future).
+  future);
+- carry mandatory monetary limits (R1): `max_total_spend_usd`
+  (maximum total authorized spend, covering the initial cost
+  only), `max_retry_spend_usd` (maximum retry spend, covering
+  the retry reserve separately), `max_generated_seconds`, and
+  `max_billable_attempts` (including retries). Missing,
+  malformed, or negative limits are rejected before any
+  submission. Money is compared with `decimal.Decimal` — no
+  float rounding. The runtime calculates the total planned
+  initial cost and the retry reserve and refuses submissions
+  that would exceed either budget; the worst case is their sum.
+- carry `plan_hash` — the SHA-256 of the canonical material plan
+  content. An authorization cannot be silently reused for a
+  materially changed plan: a changed hash fails authorization.
 
 A missing record is refused — there is no implicit
 authorization. `require_authorization` raises
@@ -146,13 +170,18 @@ key, a different keyframe or prompt a different one.
 `SubmissionLedger` (in-memory, with an optional JSON store
 written atomically) records one entry per key: `submitted` /
 `running` / `done` with the provider job id, or `uncertain`
-with a detail. `submit_i2v_generation` reuses a recorded job
-id without calling the adapter again; it refuses an uncertain
-key outright; and a submission that returns no job id (or
-raises `submission-uncertain`) is recorded uncertain and the
-error propagates. An uncertain submission is NEVER
-auto-resubmitted — a human resolves it against the provider
-first.
+with a detail. Each entry carries a persisted per-key
+`attempts` list (R1): every billable provider submission —
+including retries — is counted, and the count survives repeated
+function calls and process restarts. `max_attempts_per_key=2`
+(1 initial + 1 retry) is enforced, as is the total retry-cost
+ceiling (`retry-limit-exceeded`, `retry-budget-exceeded`).
+`submit_i2v_generation` reuses a recorded job id without
+calling the adapter again; it refuses an uncertain key
+outright; and a submission that returns no job id (or raises
+`submission-uncertain`) is recorded uncertain and the error
+propagates. An uncertain submission is NEVER auto-resubmitted
+— a human resolves it against the provider first.
 
 ## Request building and submission
 
@@ -217,6 +246,36 @@ approved binding, its reference asset ids join the
 authorization scope, and a prompt/elements mismatch blocks
 the plan at plan time. When no bindings are supplied the
 legacy path is unchanged.
+
+Transmission: the element reference images are sent as
+base64 data URIs in the request body, built from the
+validated local files by `build_elements_payload` (the same
+mechanism as the keyframe data URI) — they are NOT uploaded
+to a CDN first, and no public URL for a reference is ever
+needed. Both representations are supported by the provider:
+the official fal.ai API page for this endpoint
+(https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/api,
+read 2026-11-28), Files section, states "Some attributes in
+the API accept file URLs as input. Whenever that's the case
+you can pass your own URL or a Base64 data URI." and "You
+can pass a Base64 data URI as a file input. The API will
+handle the file decoding for you." The element image fields
+(`frontal_image_url`, `reference_image_urls`) are file-URL
+attributes of this endpoint, so data URIs are a supported
+representation; the contract (`validate_fal_video_elements`)
+accepts a public URL or a base64 data URI and refuses
+anything else. The earlier report wording "as URLs" for
+element references was wrong and is corrected here (the
+authorization sheet is corrected separately). Privacy /
+retention: because the references travel as data URIs in the
+request body, no reference file is hosted anywhere before
+the call; `X-Fal-Store-IO: 0` disables request-history
+payload storage (it does NOT equal ZDR — see Retention
+headers). Error hygiene: no error message on the
+elements/keyframe path ever contains a data URI or base64
+blob — failures name the asset id, the local path, or a
+SHA-256 prefix only (pinned by
+`tests/test_p1006_r2_preflight_r1_elements.py`).
 
 No identity preservation is claimed to be perfect: elements
 conditioning is a provider input, and whether the generated
@@ -374,16 +433,23 @@ every count from the inputs — scenes (distinct `scene_id`
 values), shots, keyframes (= shots), clips (= shots), lines,
 per-shot clip duration, and total video runtime (the sum of
 the per-shot clip durations). No count is fixed in advance;
-the R2 counts (6 scenes, 8 shots, 8 keyframes, 8 clips, 8
-lines, 48 s) are what the script analysis produces, not what
-any constant declares.
+the current counts (6 scenes, 10 shots, 10 keyframes, 10 clips,
+8 lines, 60 s) are what the script analysis produces, not what
+any constant declares. `clip_duration_seconds` is the shared
+duration only when all shots agree, otherwise `None` (R1).
 
 ## Execution plan
 
 `build_execution_plan(project, shots, authorization=None,
-duration_seconds=6, generate_audio=True)` is pure: it never
-submits and never charges. The plan is READY only when the
-script is approved, every shot has a verified keyframe, every
+duration_seconds=None, generate_audio=True)` is pure: it never
+submits and never charges. Each shot's own
+`visual.duration_seconds` drives its generation entry, its
+cost, the total generated seconds, the retry reserve, and the
+worst-case spend (R1); durations must be whole seconds in 3–15
+or the plan is BLOCKED. The global `duration_seconds` parameter
+is retained but IGNORED (default now `None`) — it is never
+substituted for a shot's duration. The plan is READY only when
+the script is approved, every shot has a verified keyframe, every
 motion prompt is valid, the text policy is valid, and the
 authorization record covers the provider, model, operation,
 generation count, and every transmitted asset. Otherwise the

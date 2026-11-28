@@ -14,7 +14,13 @@ Light"):
 - dynamic shot count (counts come from the storyboard, not a
   constant; no fixed shot-count or clip-count ceiling);
 - required location coverage (every location in the script has
-  coverage; every shot has a narrative purpose + a source line);
+  coverage; every shot has a narrative purpose + a source anchor;
+  a location counts as wide-established only by a genuinely wide
+  shot with a distinct background);
+- story-driven visual coverage (one narration line may span
+  several shots; a shot may be silent and purely visual when it
+  states a visual purpose; a shot without any stated purpose
+  fails);
 - generate_audio: false in every shot record;
 - text overlay disabled in every shot record;
 - paid submission blocked without explicit authorization (Gate A
@@ -140,6 +146,91 @@ def derive_counts(shots, voice_lines):
             "total_video_seconds": total}
 
 
+def validate_story_coverage(shots, voice_lines):
+    """Story-driven coverage (corrected rule, R1 correction G).
+    Every narration line is covered by >=1 shot, and every shot
+    either covers >=1 narration line or is a justified silent
+    visual shot (silent_visual True with a stated visual_purpose).
+    Every shot must state a narrative purpose. Shot count stays
+    dynamic: nothing here fixes how many shots exist. Returns a
+    list of error strings (empty = ok)."""
+    errors = []
+    line_ids = {ln.get("line_id") for ln in (voice_lines or [])
+                if isinstance(ln, dict)}
+    covered = set()
+    for shot in (shots or []):
+        if not isinstance(shot, dict):
+            errors.append("coverage: shot is not an object")
+            continue
+        sid = shot.get("shot_id")
+        if not (shot.get("prompt_record") or {}).get(
+                "narrative_purpose"):
+            errors.append(
+                f"coverage: shot {sid!r} states no narrative purpose")
+        line_ids_for_shot = shot.get("narration_line_ids")
+        if line_ids_for_shot is None:
+            line_ids_for_shot = [shot.get("line_id")] \
+                if shot.get("line_id") else []
+        if line_ids_for_shot:
+            for lid in line_ids_for_shot:
+                if lid not in line_ids:
+                    errors.append(
+                        f"coverage: shot {sid!r} names unknown "
+                        f"narration line {lid!r}")
+                covered.add(lid)
+        elif shot.get("silent_visual") is not True \
+                or not shot.get("visual_purpose"):
+            errors.append(
+                f"coverage: shot {sid!r} covers no narration line "
+                "and is not a justified silent visual shot")
+    for lid in sorted(line_ids):
+        if lid not in covered:
+            errors.append(
+                f"coverage: narration line {lid!r} is covered by "
+                "no shot")
+    return errors
+
+
+def wide_established_shots(shots):
+    """Shot ids that genuinely wide-establish a location: framing
+    'wide' with a distinct background. A medium shot, a close-up,
+    or a wide shot with an indistinct background never counts."""
+    return [shot.get("shot_id") for shot in (shots or [])
+            if isinstance(shot, dict)
+            and shot.get("framing") == "wide"
+            and shot.get("background_distinct") is True]
+
+
+def validate_location_wide_establishment(locations, shots):
+    """Framing honesty: an aspect claiming wide establishment
+    (exterior_establishing, wide_environment) with covered True
+    must name at least one shot, and every shot it names must be
+    genuinely wide with a distinct background. Returns a list of
+    error strings (empty = ok)."""
+    errors = []
+    wide_ids = set(wide_established_shots(shots))
+    for loc in (locations or []):
+        if not isinstance(loc, dict):
+            errors.append("location honesty: location is not an object")
+            continue
+        for aspect in ("exterior_establishing", "wide_environment"):
+            entry = (loc.get("coverage") or {}).get(aspect) or {}
+            if entry.get("covered") is True:
+                named = entry.get("shots") or []
+                if not named:
+                    errors.append(
+                        f"location honesty: {loc.get('location_id')!r} "
+                        f"{aspect} claims coverage with no shot")
+                for shot_id in named:
+                    if shot_id not in wide_ids:
+                        errors.append(
+                            f"location honesty: {loc.get('location_id')!r} "
+                            f"{aspect} names shot {shot_id!r}, which is "
+                            "not a genuinely wide shot with a distinct "
+                            "background")
+    return errors
+
+
 def paid_generation_allowed(gate_a_approved, gate_b_approved):
     """Paid generation needs BOTH gates explicitly approved.
     Only the actual boolean True counts for either gate: a
@@ -231,18 +322,18 @@ def run_checks():
           "with elements ($0.112/s without)")
     check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-cost-total",
           cost_plan["totals"]["total_generation_cost_usd_exact"]
-          == total_cost_usd(shots, audio=False) == 10.752
+          == total_cost_usd(shots, audio=False) == 13.44
           and cost_plan["totals"]["total_generation_cost_usd_rounded"]
-          == 10.75
-          and cost_plan["totals"]["total_generated_seconds"] == 48
+          == 13.44
+          and cost_plan["totals"]["total_generated_seconds"] == 60
           and cost_plan["totals"]["shot_count"] == len(shots),
           f"total is {cost_plan['totals']}")
     check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-cost-not-audio-on",
-          total_cost_usd(shots, audio=True) == 16.128
+          total_cost_usd(shots, audio=True) == 20.16
           and cost_plan["totals"]["total_generation_cost_usd_exact"]
           != total_cost_usd(shots, audio=True),
           "the plan uses the audio-off WITH-ELEMENTS rate, not "
-          "the $16.13 audio-on-with-elements figure")
+          "the $20.16 audio-on-with-elements figure")
     check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-cost-keyframe-zero",
           cost_plan["keyframe_generation_cost"]["cost_usd_billed"] == 0
           and cost_plan["keyframe_generation_cost"]["keyframes"]
@@ -254,15 +345,15 @@ def run_checks():
           retry_budget_usd([shots[0]], retries_per_shot=1) == 1.344,
           "one retry of one 6 s shot costs $1.344")
     check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-retry-max-budget",
-          retry_budget_usd(shots, retries_per_shot=1) == 10.752
-          and cost_plan["retry_budget"]["max_retry_budget_usd"] == 10.752
+          retry_budget_usd(shots, retries_per_shot=1) == 13.44
+          and cost_plan["retry_budget"]["max_retry_budget_usd"] == 13.44
           and cost_plan["retry_budget"]["max_retry_budget_usd_rounded"]
-          == 10.75,
+          == 13.44,
           "maximum retry budget is one retry per failed shot")
     check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-retry-worst-case",
-          cost_plan["retry_budget"]["worst_case_total_usd"] == 21.5,
-          "worst case = generation $10.752 + full retry $10.752 "
-          "= $21.504, rounded $21.50")
+          cost_plan["retry_budget"]["worst_case_total_usd"] == 26.88,
+          "worst case = generation $13.44 + full retry $13.44 "
+          "= $26.88")
     check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-retry-rule-recorded",
           "One retry per failed shot" in
           cost_plan["retry_budget"]["rule"],
@@ -271,12 +362,12 @@ def run_checks():
     # --- dynamic shot count (no constants, no ceilings) ---------
     derived = derive_counts(shots, voice.get("lines") or [])
     check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-counts-dynamic",
-          derived["shots"] == len(shots) == 8
+          derived["shots"] == len(shots) == 10
           and derived["scenes"] == 6
-          and derived["keyframes"] == 8
-          and derived["clips"] == 8
+          and derived["keyframes"] == 10
+          and derived["clips"] == 10
           and derived["lines"] == 8
-          and derived["total_video_seconds"] == 48.0
+          and derived["total_video_seconds"] == 60.0
           and coverage["counts"]["shots"] == derived["shots"]
           and coverage["counts"]["scenes"] == derived["scenes"]
           and coverage["counts"]["total_video_seconds"]
@@ -284,10 +375,25 @@ def run_checks():
           f"derived counts are {derived}")
     check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-counts-match-driver-inputs",
           scenes["counts"]["shots"] == len(shots)
-          and durations["total_video_seconds"] == 48
+          and durations["total_video_seconds"] == 60
           and project["i2v"]["clips"] == len(shots)
-          and project["i2v"]["total_video_seconds"] == 48,
+          and project["i2v"]["total_video_seconds"] == 60,
           "scene breakdown, duration plan and project agree on the counts")
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-counts-consistent-everywhere",
+          coverage["counts"]["shots"] == len(shots) == 10
+          and coverage["counts"]["total_video_seconds"] == 60
+          and cost_plan["totals"]["shot_count"] == len(shots)
+          and cost_plan["keyframe_generation_cost"]["keyframes"] \
+          == len(shots)
+          and len(cost_plan["shots"]) == len(shots)
+          and appearances["characters"][0]["shot_count"] == len(shots)
+          and len(appearances["appearances"]) == len(shots)
+          and scenes["counts"]["shots"] == len(shots)
+          and scenes["counts"]["total_video_seconds"] == 60
+          and len(durations["shots"]) == len(shots),
+          "shot list, scene breakdown, cost plan, duration plan, "
+          "coverage report and character-appearance map all agree "
+          "on 10 shots / 60 s")
     check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-no-shot-count-ceiling",
           derive_counts(
               [{"shot_id": f"s{i}", "scene_id": f"SC{i}",
@@ -308,13 +414,14 @@ def run_checks():
                for i in range(1, 16)], [])
           ["total_video_seconds"] == 75.0,
           "a 15-clip storyboard derives 15 clips and 75 s")
-    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-counts-not-fixed-eight",
-          coverage["counts_vs_r2_draft"]["shots_added"] == []
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-counts-changed-two-wides",
+          coverage["counts_vs_r2_draft"]["shots_added"] == ["s1w", "s4w"]
           and coverage["counts_vs_r2_draft"]["shots_removed"] == []
-          and "UNCHANGED" in
+          and "CHANGED" in
           coverage["counts_vs_r2_draft"]["verdict"],
-          "the report records the count comparison explicitly instead of "
-          "assuming eight")
+          "the report records the count comparison explicitly: two "
+          "silent visual establishing wides were added in the R1 "
+          "correction round, none removed")
 
     # --- location coverage ---------------------------------------
     loc_names = {loc["name"] for loc in locations["locations"]}
@@ -346,25 +453,165 @@ def run_checks():
           == ["SC1", "SC2", "SC3", "SC4", "SC5", "SC6"],
           "every scene belongs to a covered location")
 
-    # --- every shot: narrative purpose + source line -------------
+    # --- framing honesty: only a genuine wide establishes a location
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-framing-recorded",
+          all(shot.get("framing") in ("wide", "medium", "close-up")
+              and isinstance(shot.get("background_distinct"), bool)
+              for shot in shots),
+          "every shot records framing (wide/medium/close-up) and "
+          "background_distinct (true/false)")
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-framing-wide-shots",
+          set(wide_established_shots(shots))
+          == {"s1w", "s2", "s4w", "s6b"},
+          "genuinely wide with a distinct background: s1w, s2, s4w, "
+          "s6b - the medium shots (s1, s4, s5, s6a) and close-ups "
+          "(s3a, s3b) do not count")
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-framing-locations",
+          validate_location_wide_establishment(locations["locations"],
+                                               shots) == [],
+          "every location aspect claiming wide establishment names "
+          "only genuinely wide shots")
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-framing-medium-fails",
+          validate_location_wide_establishment(
+              [{"location_id": "loc-test", "name": "test street",
+                "coverage": {
+                    "exterior_establishing": {
+                        "covered": True, "shots": ["m1"],
+                        "note": "medium shot, background indistinct"},
+                    "wide_environment": {
+                        "covered": True, "shots": ["m1"],
+                        "note": "same medium shot"}}}],
+              [{"shot_id": "m1", "framing": "medium",
+                "background_distinct": False}]) != [],
+          "a medium shot with an indistinct background cannot "
+          "wide-establish a location")
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-framing-wide-blurred-fails",
+          validate_location_wide_establishment(
+              [{"location_id": "loc-test", "name": "test street",
+                "coverage": {
+                    "exterior_establishing": {
+                        "covered": True, "shots": ["w1"],
+                        "note": "wide shot, background indistinct"}}}],
+              [{"shot_id": "w1", "framing": "wide",
+                "background_distinct": False}]) != [],
+          "a wide shot with an indistinct background cannot "
+          "wide-establish a location either")
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-framing-wide-distinct-passes",
+          validate_location_wide_establishment(
+              [{"location_id": "loc-test", "name": "test street",
+                "coverage": {
+                    "exterior_establishing": {
+                        "covered": True, "shots": ["w1"],
+                        "note": "genuine wide shot"}}}],
+              [{"shot_id": "w1", "framing": "wide",
+                "background_distinct": True}]) == [],
+          "a genuinely wide shot with a distinct background "
+          "establishes the location")
+
+    # --- every shot: narrative purpose + source anchor ------------
+    # Corrected rule (R1 correction G): a spoken shot cites its
+    # narration line verbatim; a silent visual shot cites the
+    # script location it establishes and states a visual purpose.
+    # No shot needs a unique narration sentence.
     for shot in shots:
         record = shot.get("prompt_record") or {}
-        line = [ln for ln in voice.get("lines") or []
-                if ln.get("line_id") == shot.get("line_id")]
+        covered_ids = shot.get("narration_line_ids")
+        if covered_ids is None:
+            covered_ids = [shot.get("line_id")] \
+                if shot.get("line_id") else []
+        lines = [ln for ln in voice.get("lines") or []
+                 if ln.get("line_id") in covered_ids]
+        if covered_ids:
+            source_ok = (
+                len(lines) == len(covered_ids) == 1
+                and record.get("source_script_segment")
+                == lines[0]["text"])
+        else:
+            source_ok = (
+                shot.get("silent_visual") is True
+                and bool(shot.get("visual_purpose"))
+                and "script.md" in
+                (record.get("source_script_segment") or ""))
         check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-shot-purpose-"
               f"{shot['shot_id']}",
               bool(record.get("narrative_purpose"))
               and bool(record.get("source_script_segment"))
-              and len(line) == 1
-              and record["source_script_segment"] == line[0]["text"]
+              and source_ok
               and record["scene_id"] == shot["scene_id"]
               and record["shot_id"] == shot["shot_id"],
-              f"shot {shot['shot_id']}: purpose + verbatim source line")
+              f"shot {shot['shot_id']}: purpose + source anchor "
+              f"(lines {covered_ids})")
     check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-coverage-lines",
           len(coverage["line_coverage"]) == 8
           and all(entry.get("covered") is True
                   for entry in coverage["line_coverage"]),
-          "all 8 narration lines are covered by exactly one shot each")
+          "all 8 narration lines are covered")
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-coverage-rule-corrected",
+          validate_story_coverage(shots, voice.get("lines") or []) == [],
+          "corrected rule: every line covered by >=1 shot; every "
+          "shot covers a line or is a justified silent visual shot")
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-coverage-line-spans-shots",
+          validate_story_coverage(
+              [{"shot_id": "a", "scene_id": "SC1",
+                "prompt_record": {
+                    "narrative_purpose": "Opens on the line."},
+                "narration_line_ids": ["l1"]},
+               {"shot_id": "b", "scene_id": "SC1",
+                "prompt_record": {
+                    "narrative_purpose": "Continues the line."},
+                "narration_line_ids": ["l1"]}],
+              [{"line_id": "l1", "text": "One line."}]) == [],
+          "one narration line covered by two shots passes")
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-coverage-silent-visual-passes",
+          validate_story_coverage(
+              [{"shot_id": "w", "scene_id": "SC1",
+                "prompt_record": {
+                    "narrative_purpose": "Establishing wide."},
+                "narration_line_ids": [], "silent_visual": True,
+                "visual_purpose": "Silent location reveal."}],
+              []) == [],
+          "a justified silent visual shot passes with no narration line")
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-coverage-no-purpose-fails",
+          validate_story_coverage(
+              [{"shot_id": "x", "scene_id": "SC1",
+                "prompt_record": {},
+                "narration_line_ids": ["l1"]}],
+              [{"line_id": "l1", "text": "One line."}]) != [],
+          "a shot without any stated purpose fails validation")
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-coverage-silent-no-purpose-fails",
+          validate_story_coverage(
+              [{"shot_id": "w", "scene_id": "SC1",
+                "prompt_record": {
+                    "narrative_purpose": "Establishing wide."},
+                "narration_line_ids": [], "silent_visual": True}],
+              []) != [],
+          "a silent shot without a visual purpose fails validation")
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-coverage-uncovered-line-fails",
+          validate_story_coverage(
+              [{"shot_id": "a", "scene_id": "SC1",
+                "prompt_record": {"narrative_purpose": "Opens."},
+                "narration_line_ids": ["l1"]}],
+              [{"line_id": "l1", "text": "One line."},
+               {"line_id": "l2", "text": "Another line."}]) != [],
+          "a narration line covered by no shot fails validation")
+    check("CF-P1-006-R2-PREFLIGHT-STORYBOARD-coverage-no-one-to-one",
+          validate_story_coverage(
+              [{"shot_id": "w", "scene_id": "SC1",
+                "prompt_record": {
+                    "narrative_purpose": "Establishing wide."},
+                "narration_line_ids": [], "silent_visual": True,
+                "visual_purpose": "Silent location reveal."},
+               {"shot_id": "a", "scene_id": "SC1",
+                "prompt_record": {
+                    "narrative_purpose": "Opens on the line."},
+                "narration_line_ids": ["l1"]},
+               {"shot_id": "b", "scene_id": "SC1",
+                "prompt_record": {
+                    "narrative_purpose": "Continues the line."},
+                "narration_line_ids": ["l1"]}],
+              [{"line_id": "l1", "text": "One line."}]) == [],
+          "1:1 line-per-shot is not required: a line may span shots "
+          "and a silent visual shot may stand beside them")
 
     # --- motion prompts + no-text policy --------------------------
     for shot in shots:

@@ -3,6 +3,6 @@
 # generated (before commit). The source-ZIP hash is NOT listed
 # here: the ZIP is built from the final head after commit, so
 # its hash lives in the delivery message only.
-9d53f59e0dbd8f8958cb4e92074dac7dc6ed0845d2197a4df07b6db5548a7c9e  62478  release-manifest.json
-f9d94e89f501933d674c03864ccf41e0b141b2b923c7fd5bd1d26d16fc79b913  39797  docs/implementation/build-report.json
-64505a7d2016e018b42f1211f8f71f8a51ea7ca0dc0605405a5140fabb4680b9  76968  docs/implementation/BUILD_REPORT_P0.md
+8b09ed1cd2564f6a2133151b93525709630e5c0a9460886c88ce35788ac62261  64236  release-manifest.json
+9efdae3a0c57d4c0584f33cef8892ea4fe189c993b00b4ee5cd4c799ec86c67f  41427  docs/implementation/build-report.json
+0b284046a8399d1d40f8c894cd9c7bf5e3101e3835c887e73190ced2927bdaf4  83466  docs/implementation/BUILD_REPORT_P0.md

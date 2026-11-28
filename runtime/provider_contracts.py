@@ -1106,6 +1106,20 @@ _FAL_VIDEO_ELEMENT_MAX_REFERENCES = 3
 _FAL_VIDEO_ELEMENT_MIN_REFERENCES = 1
 _ELEMENT_REF_RE = re.compile(r"@Element(\d+)")
 
+# Element image representations (fal.ai API page for this
+# endpoint, Files section, read 2026-11-28 — see
+# validate_fal_video_elements): every file-URL attribute
+# accepts a public URL or a base64 data URI. The structural
+# check below accepts only those two forms (an http(s) URL, or
+# a data URI with a supported image mime); it does not decode
+# the base64 — the payload builder decodes from validated
+# local files. A value that is neither is refused, and the
+# refusal never echoes the value (a data URI would be the
+# whole payload).
+_FAL_VIDEO_ELEMENT_IMAGE_RE = re.compile(
+    r"^(?:https?://\S+|data:image/(?:png|jpeg|webp);base64,"
+    r"[A-Za-z0-9+/]+={0,2})$")
+
 
 def validate_fal_video_elements(elements, prompt):
     """Validate the ``elements`` array for one fal-video request.
@@ -1120,6 +1134,25 @@ def validate_fal_video_elements(elements, prompt):
     refused. The prompt must reference exactly
     ``@Element1``..``@ElementN`` — every element referenced
     once, no reference beyond the array.
+
+    Image representation (transmission contract, established
+    2026-11-28 from the official fal.ai API page for this
+    endpoint, https://fal.ai/models/fal-ai/kling-video/v3/pro/
+    image-to-video/api, Files section): "Some attributes in
+    the API accept file URLs as input. Whenever that's the case
+    you can pass your own URL or a Base64 data URI." and "You
+    can pass a Base64 data URI as a file input. The API will
+    handle the file decoding for you." ``frontal_image_url``
+    and ``reference_image_urls`` are file-URL attributes of
+    this endpoint, so BOTH representations are accepted — a
+    public URL or a base64 data URI
+    (``data:image/png|jpeg|webp;base64,...``). Anything else
+    (a bare local path, an empty string, a data URI with a
+    non-image mime or malformed base64) is refused, and the
+    refusal never echoes the supplied value. This production
+    sends base64 data URIs built from validated local files
+    (see runtime.image_to_video.build_elements_payload); no
+    reference is uploaded to a CDN first.
     """
     if not isinstance(elements, list) or not elements:
         _fail("fal video elements must be a non-empty list: one "
@@ -1155,6 +1188,11 @@ def validate_fal_video_elements(elements, prompt):
             _fail(f"fal video element {index} needs "
                   "frontal_image_url: the main frontal view of "
                   "the character")
+        if not _FAL_VIDEO_ELEMENT_IMAGE_RE.match(frontal):
+            _fail(f"fal video element {index} frontal_image_url "
+                  "is neither a public URL nor a base64 data URI: "
+                  "the provider accepts only those two "
+                  "representations for image inputs")
         if not isinstance(references, list):
             _fail(f"fal video element {index} needs "
                   "reference_image_urls: a list of 1-3 additional "
@@ -1173,6 +1211,12 @@ def validate_fal_video_elements(elements, prompt):
             if not isinstance(ref, str) or not ref:
                 _fail(f"fal video element {index} carries an "
                       "empty reference image URL")
+            if not _FAL_VIDEO_ELEMENT_IMAGE_RE.match(ref):
+                _fail(f"fal video element {index} carries a "
+                      "reference image URL that is neither a "
+                      "public URL nor a base64 data URI: the "
+                      "provider accepts only those two "
+                      "representations for image inputs")
         validated.append(
             {"frontal_image_url": frontal,
              "reference_image_urls": list(references)})
@@ -1224,8 +1268,13 @@ class FalVideoContract(ProviderContract):
     languages are auto-translated to English); ``end_image_url``
     optional; ``elements`` is a list of KlingV3ComboElementInput
     (``frontal_image_url`` required, ``reference_image_urls``
-    1-3 additional angles, at least one image per element; the
-    prompt references them as ``@Element1``, ``@Element2``, ...;
+    1-3 additional angles, at least one image per element; each
+    image field takes a public URL or a base64 data URI — the
+    fal.ai API page Files section, read 2026-11-28, accepts
+    both for every file-URL attribute, and this production
+    sends base64 data URIs built from validated local files,
+    with no CDN upload first; the prompt references them as
+    ``@Element1``, ``@Element2``, ...;
     ``video_url`` only on one element per request — refused
     here, this production uses image elements only;
     ``voice_id`` unused — generation runs with

@@ -521,10 +521,14 @@ def run_checks():
           "a shot without a voice line was not flagged")
     doubled = copy.deepcopy(shots)
     doubled[1]["line_id"] = "l1"
-    check("CF-P1-006-R1-TIMELINE-coverage-double-mapped",
-          any("l1" in e for e in tl.validate_dialogue_coverage(
+    # R1 correction: the old one-line-per-shot rule was wrong —
+    # one narration segment may span several shots, so a line
+    # mapped to two shots is allowed and produces no error for
+    # that line. (Recorded in the R1 corrections doc.)
+    check("CF-P1-006-R1-TIMELINE-coverage-line-spans-shots",
+          not any("l1" in e for e in tl.validate_dialogue_coverage(
               voice_config.get("lines") or [], doubled)),
-          "a line mapped to two shots was not flagged")
+          "a line spanning two shots was wrongly flagged")
 
     # --- still-clip generation: SHA gate and motion gate ---
     tmpdir = tempfile.mkdtemp(prefix="cf-p1006-r1-still-")

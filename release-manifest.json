@@ -2,8 +2,15 @@
   "schema_version": "2.3",
   "version": "2.4-p0",
   "branch": "feat/cf-p1-004-universal-production-brain",
-  "commit": "df741a2841724f31bc1279ba28f6030c482adf5d",
-  "github_branch_head": "df741a2841724f31bc1279ba28f6030c482adf5d",
+  "commit": "71e2db4fc6df2be9d6461ec6ef295d9752283888",
+  "github_branch_head": "ccee2ddbdf5eb9f007abe56a9da03a0ad8ca00a0",
+  "source_commit": "71e2db4fc6df2be9d6461ec6ef295d9752283888",
+  "source_tree": "c3d20d0d92a77f28860fa5c58331ea1398ba63ef",
+  "remote_branch_head": "ccee2ddbdf5eb9f007abe56a9da03a0ad8ca00a0",
+  "base_commit": "e1571db68ed87fb973c45960a4a3e27e09ba0d06",
+  "pr_number": 5,
+  "package_identity": "consistency-frame-p1-006-r2-preflight",
+  "provenance_note": "source_commit 71e2db4fc6df2be9d6461ec6ef295d9752283888 is the exact local HEAD the package was built from; remote_branch_head ccee2ddbdf5eb9f007abe56a9da03a0ad8ca00a0 is the live head of feat/cf-p1-004-universal-production-brain at generation time. The two are different commits and neither is claimed to be the other. Local commits since the last push are unpushed and the local history is not the remote history.",
   "files": [
     {
       "path": ".gitattributes",
@@ -22,8 +29,8 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "5fc444e78512704bd6600afc9f0c2e65d77610de4f10b560916fbfe0776daa56",
-      "bytes": 74494
+      "sha256": "282416e46220d4a63541a51096b1009be7332a588295e7ab432a115e58cfba8c",
+      "bytes": 78928
     },
     {
       "path": "CHANGELOG.md",
@@ -142,8 +149,8 @@
     },
     {
       "path": "docs/architecture/living-architecture-report-v2.4-p0.md",
-      "sha256": "5ae6506bf0cc1cc8ece77a53791ea3bfd8c30975957205b9284b19a691fc64a4",
-      "bytes": 37684
+      "sha256": "1d104a40046f98297492344fce63a4d633704a266fe66a618ea8723c46b90457",
+      "bytes": 38975
     },
     {
       "path": "docs/implementation/BRAIN_ARCHITECTURE_AUDIT.md",
@@ -152,8 +159,8 @@
     },
     {
       "path": "docs/implementation/BUILD_REPORT_P0.md",
-      "sha256": "64505a7d2016e018b42f1211f8f71f8a51ea7ca0dc0605405a5140fabb4680b9",
-      "bytes": 76968
+      "sha256": "0b284046a8399d1d40f8c894cd9c7bf5e3101e3835c887e73190ced2927bdaf4",
+      "bytes": 83466
     },
     {
       "path": "docs/implementation/CF-WO-P0-001-plan.md",
@@ -256,19 +263,24 @@
       "bytes": 20397
     },
     {
+      "path": "docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-R1-corrections.md",
+      "sha256": "6b5287b7809043bf06416f8a354352ce52162522bfcc9bea70c88294ee3f7086",
+      "bytes": 20579
+    },
+    {
       "path": "docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-corrections.md",
       "sha256": "e3d57905e876b19e176c86c7ea197fd3681cc91f0c5ab318e7831630d8f203f5",
       "bytes": 25439
     },
     {
       "path": "docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-gate-a-checklist.md",
-      "sha256": "d5de379277c642512ddbec5fcd296fe391c61d609793e1512d00ea2cf752bb82",
-      "bytes": 7451
+      "sha256": "06ed169793c4879fce18e9260de85de403b8c508dba105020f408ddc19f59325",
+      "bytes": 7700
     },
     {
       "path": "docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-gate-b-authorization.md",
-      "sha256": "97b2145204225115e6dc84eb290389cd24708f063936029ff494b0b257446a5f",
-      "bytes": 12647
+      "sha256": "364a2a35f5a75b6ee91ec9ab2e3884d22422373587a8dae64cdaa0cda57f9041",
+      "bytes": 14083
     },
     {
       "path": "docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-retention-assessment.md",
@@ -297,8 +309,8 @@
     },
     {
       "path": "docs/implementation/build-report.json",
-      "sha256": "f9d94e89f501933d674c03864ccf41e0b141b2b923c7fd5bd1d26d16fc79b913",
-      "bytes": 39797
+      "sha256": "9efdae3a0c57d4c0584f33cef8892ea4fe189c993b00b4ee5cd4c799ec86c67f",
+      "bytes": 41427
     },
     {
       "path": "docs/runtime/CHARACTER_CONSISTENCY_RUNTIME.md",
@@ -312,8 +324,8 @@
     },
     {
       "path": "docs/runtime/IMAGE_TO_VIDEO_RUNTIME.md",
-      "sha256": "ec1b4253e864d13c64abc1bfbce27311a0a5d85779610f563bde1dc50fceef6a",
-      "bytes": 19193
+      "sha256": "ddd80ae4f4f803b5ab71e4994b91ba0a6890065322291fdd2c196535180e28cf",
+      "bytes": 22975
     },
     {
       "path": "docs/runtime/LOCAL_SESSION_AND_TRUST_BOUNDARY.md",
@@ -332,8 +344,8 @@
     },
     {
       "path": "docs/runtime/PROVIDER_ADAPTERS.md",
-      "sha256": "447b017ba840522a27cb5e2101f8c0038119533c9d067a5930acffd024fa5295",
-      "bytes": 23531
+      "sha256": "13c124550038b3a559aadd1b786fc4f53ff14fff3a76120f49eec7635614a365",
+      "bytes": 23706
     },
     {
       "path": "docs/runtime/SCRIPT_TO_PERFORMANCE_RUNTIME.md",
@@ -417,18 +429,18 @@
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/README.md",
-      "sha256": "a11b58ffefeda7bbd1bb15273cbf332dcddfad152b1669f31c7b0aac4ec2371a",
-      "bytes": 4460
+      "sha256": "53a5b695d4c495ffc8a8300052d8f5c59390e094ea7449354bebd44c2164e57a",
+      "bytes": 4705
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/assembly-config.json",
-      "sha256": "a05a17b38a6466b1ba4865d9df4c9b8fa4e7975a39ceff2899f30a13a8015394",
-      "bytes": 1112
+      "sha256": "53b11012f91ca5982f6f726a78f39a21786af49b8058de09894ae7f57e7f2e38",
+      "bytes": 1110
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/character-appearance-map.json",
-      "sha256": "c491fce54cf7db511b4dc7f4a52e431ce7496f9267221898815cc50b8e72cb8c",
-      "bytes": 8185
+      "sha256": "7a4074ea69ec64b119944a8ebf35b4bcfe5d2e4230c2c256c7a6c25cf0774465",
+      "bytes": 10067
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/character-bible.json",
@@ -437,68 +449,68 @@
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/cost-plan.json",
-      "sha256": "ccf2c7283def6259f5ebc3a33458a4755acd143f5236894fce1d0c2a48563f45",
-      "bytes": 5666
+      "sha256": "675d2118309efb1f6bb52cec4224bf7962d7f031b3f73e13480bb91887c2a71a",
+      "bytes": 6354
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/cost-plan.md",
-      "sha256": "c5ca37bd550e8e445ef3f1db95ca3cc4a9be2625ba852bd6c3745f7407cc4161",
-      "bytes": 5304
+      "sha256": "ed2c5132796c1edcd126a504aeb78ab5d8e8d5ed333d56df7ffaca07930a197f",
+      "bytes": 5453
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/location-coverage.json",
-      "sha256": "1d8ff48638b4adab1ca4657807163679dcb8ed802cc7e0e3a2002ab70b90f6d7",
-      "bytes": 6595
+      "sha256": "e3efee64b16e5fcbcee9d34074179607a9fa8731659875b306ac87ff77e04c39",
+      "bytes": 6872
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/motion-prompts.md",
-      "sha256": "f6d7a98937115b16c87140c89f562f9f20031110dea68c38b9520765f708a5b1",
-      "bytes": 25150
+      "sha256": "cfe5ffc9064c44bfb2c78a3498b02dd0f58bfd524c9e03a3254a1b99cc573698",
+      "bytes": 32209
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/production-analysis.json",
-      "sha256": "39d3ef58146fef8123420b8eae272e3f3b27c1860d594936e054991d4cc6b525",
-      "bytes": 3816
+      "sha256": "7f34a33585e5c8fdde93a05d2eedc387114a355768c65c31a38b71d418ca4c96",
+      "bytes": 4108
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/project.json",
-      "sha256": "4d5d90231838756adb7a48ddc5f190221641775d1585f2116ba95209215218af",
-      "bytes": 2713
+      "sha256": "d70266588b4147635277f864a0405e781e0e79dc7a26ad4a21e15885984514e9",
+      "bytes": 2709
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/scene-breakdown.json",
-      "sha256": "6ad0fed381c568cfdfd7d3796c3ba1443520b5244a20950080708d93e3e12a9d",
-      "bytes": 6153
+      "sha256": "acce85fca7b02b5dbbef57446954e4882bba641467edeea72eacdc6be19e8625",
+      "bytes": 7303
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/script-breakdown.md",
-      "sha256": "15cd853c98bb62d675c27cd2dba84b745452bbfea52e8a31584c99b398aafee3",
-      "bytes": 6683
+      "sha256": "eb119f3d06a0d0bc33f3d07f80453dcfb3c3de845412c783aa16c6a57d357fd3",
+      "bytes": 7651
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/script.md",
-      "sha256": "ea691f734844c3dda057455d6018909632d723aadbd64dd95907b33a1eed31cd",
-      "bytes": 1783
+      "sha256": "2c58e9d7e6e92b9b67cb82323217e230803ef6a7f18a63ac0cebe613d3111645",
+      "bytes": 1784
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/shot-duration-plan.json",
-      "sha256": "53156a4049631d8371dcc3753e1c70fc5c66a09c51c36e556fc7ba3de29f0592",
-      "bytes": 4701
+      "sha256": "85ad0ceae4bc103c4f363273926931f3815eda33ad5fa9a799eb8ce1b507c8f1",
+      "bytes": 5906
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/shot-list.json",
-      "sha256": "6025fb5f5fcd49e49bb1cdd94b28f7192215ac5e90f1c8aeae6aa6ef8a614fbe",
-      "bytes": 54959
+      "sha256": "430c20bb7b81deaf97cd50e3886a2f772ca33eb9ebb75fbe71613e9c653375e7",
+      "bytes": 70935
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/sound-plan.json",
-      "sha256": "0305cddfae1c1d6eaa240f9925372cc884d3f748255c72bdfa2af74922411e81",
-      "bytes": 2066
+      "sha256": "533711caf6e8172a559272e53cc8e5fc39ce183c3f491fc6234f8e6e41f5a5c4",
+      "bytes": 2515
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/story-coverage-report.json",
-      "sha256": "d84a540b4f9d6793f343c171b72ecfaa46ffb8884ae8ce41944603c099e114a6",
-      "bytes": 10329
+      "sha256": "576ec635bad8acae1839433a76359c3b74bd2843e738ee82842caf28ed194d5b",
+      "bytes": 16563
     },
     {
       "path": "examples/p1006-r2-photorealistic-image-to-video/voice-config.json",
@@ -602,8 +614,8 @@
     },
     {
       "path": "runtime/image_to_video.py",
-      "sha256": "674481bba7823e544f0146d8dd7ed81d2f402072a140f73f7652b80d26659e38",
-      "bytes": 77151
+      "sha256": "58a7a74d3358baa079ca40e97dc34eb0a47031b25a398670e31768a1d3e13cc5",
+      "bytes": 120973
     },
     {
       "path": "runtime/local_session.py",
@@ -652,8 +664,8 @@
     },
     {
       "path": "runtime/production_timeline.py",
-      "sha256": "4760b6d73792366e81169f456b083a4222c209e86e03cf6189b75c20eb8c93f3",
-      "bytes": 30525
+      "sha256": "aa55980e117f7976d8f4306911c6048a9069af1689041d47ffe0d19fe74779a4",
+      "bytes": 30895
     },
     {
       "path": "runtime/production_voice.py",
@@ -662,8 +674,8 @@
     },
     {
       "path": "runtime/provider_contracts.py",
-      "sha256": "6656d7c4d383d3c6bbd9063390fd0a32f61a79105cdcc5e61502fe55fd09d2d8",
-      "bytes": 103617
+      "sha256": "337d7f6f200f81de4f1f2834496a71df2ff35ffed486e7b3fe7819e0dc4a85b3",
+      "bytes": 106295
     },
     {
       "path": "runtime/provider_url_policy.py",
@@ -692,8 +704,8 @@
     },
     {
       "path": "runtime/vertical_production.py",
-      "sha256": "a7b0a9c34469ee50fa93cae2997c0b8aac3f814ca75a4df2a2e44a7e93ce483c",
-      "bytes": 41121
+      "sha256": "e044e85b5db5b9d4ac474cd3b3dfe929438fc4b51005395d55dd585e23c29fe8",
+      "bytes": 42185
     },
     {
       "path": "schemas/README.md",
@@ -707,8 +719,8 @@
     },
     {
       "path": "schemas/build-report.json",
-      "sha256": "0cc24bf28ddbe6cb06041a4248259bfc14e104fe09c7fedb1208c99c88d27083",
-      "bytes": 3927
+      "sha256": "806e7f34533930ce9282e5730c4313bbd0ac36b88612b20e372d29a9e90ee298",
+      "bytes": 5347
     },
     {
       "path": "schemas/character-design-proposal.json",
@@ -827,8 +839,8 @@
     },
     {
       "path": "schemas/release-manifest.json",
-      "sha256": "67d8a534b56398c06a7708f637db2d357d257c5e0e3e6b76d47e664941c17c78",
-      "bytes": 1907
+      "sha256": "89b1dddd73bf960c3c90eac88e31cfbb3a81444d5045a5afe6dc8e5b215f707f",
+      "bytes": 3334
     },
     {
       "path": "schemas/scene-plan.json",
@@ -907,8 +919,8 @@
     },
     {
       "path": "scripts/generate-build-report.py",
-      "sha256": "38ba2199a8a1ac3ba17dcc06c5a00415beb500593a7f525350e7259c4e234d09",
-      "bytes": 41221
+      "sha256": "77dd0064da152ba57a565c923c6d86e7b26b87d2cc58ac073fef8fb7c35bf3ab",
+      "bytes": 56561
     },
     {
       "path": "scripts/generate-registries.py",
@@ -917,8 +929,8 @@
     },
     {
       "path": "scripts/generate-report.py",
-      "sha256": "ff75be3f3c77db6dcae9b1012e3cc49572df1bba33e23fda4f8f30bfe6487146",
-      "bytes": 19379
+      "sha256": "ca5abb5c6a1c178d6582f0d9f8f75fc1297d34d1e2d7e0679bf2bd21ba48ffda",
+      "bytes": 30970
     },
     {
       "path": "scripts/generate-routing-catalog.py",
@@ -927,13 +939,13 @@
     },
     {
       "path": "scripts/run-p1006-r1-character-render.py",
-      "sha256": "5123221d6de4490897ad5183d8abbc7a5450562fff0c841973d9f10f9d987e9a",
-      "bytes": 28988
+      "sha256": "721cbd9efe58f654a7c9d27ebc4cbe41396e1a74fb012f7802162bbedf64d790",
+      "bytes": 29052
     },
     {
       "path": "scripts/run-p1006-r2-photorealistic-render.py",
-      "sha256": "88c0fb33bc0cd022c5a998b5eac361fe884f95f0874f637308701840b7acdcf3",
-      "bytes": 16733
+      "sha256": "e8c467c5ff32c6843901a70bb24947142c27be5b22cad8defa6fbc5677012a2f",
+      "bytes": 16797
     },
     {
       "path": "scripts/run-p1006-reference-render.py",
@@ -952,8 +964,8 @@
     },
     {
       "path": "scripts/validate-repo.py",
-      "sha256": "4cb12fdd8606ebbb99ce1c81900c0f90d7b3ed7e990a23de927733630dee5c90",
-      "bytes": 29362
+      "sha256": "58a08043f537648ecc92a7fa12be89f620fcec87dd5eedb38cb3d708cb9c9c8d",
+      "bytes": 30406
     },
     {
       "path": "setup.sh",
@@ -1317,13 +1329,13 @@
     },
     {
       "path": "tests/last-run.json",
-      "sha256": "235991ed27d0ba6bce586218eae0e3e7fea93a150d2271f3084ccf68556c3e97",
-      "bytes": 19141
+      "sha256": "3f80c5cdcfbc78bd8fda1461fc4d0543b8e04b3a63a33190b90103ab2b842314",
+      "bytes": 19670
     },
     {
       "path": "tests/run-tests.sh",
-      "sha256": "1bf41b4d2135475b8db221b3cbed62a8818cf40e0812d773715b3bc12625ac83",
-      "bytes": 12072
+      "sha256": "330369b51f05d73378a7e43540dfe080752bed583c4b15e2be3c15f2d9c34371",
+      "bytes": 12352
     },
     {
       "path": "tests/test_atomic_write.py",
@@ -1432,23 +1444,38 @@
     },
     {
       "path": "tests/test_p1006_r1_character.py",
-      "sha256": "0568887c3d8386d2ba8ba651aa31dfc7106abcbb3ee5a3b211368647ecf223e9",
-      "bytes": 39536
+      "sha256": "037080a8d5dab33cf0359b8f69cd9809560128b3e76a1b8a8e54bce2af831ca1",
+      "bytes": 39792
     },
     {
       "path": "tests/test_p1006_r2_image_to_video.py",
-      "sha256": "bd6c90dbce37992ecef4288c526cd13fc17f56fe5a49311e22327d937defa7a9",
-      "bytes": 46394
+      "sha256": "9851e7f60d761c78791a1228764ce7a3e993c06c8bbb41938fbd0392826b9718",
+      "bytes": 48340
     },
     {
       "path": "tests/test_p1006_r2_preflight.py",
-      "sha256": "080773260eeb78d8407923ae1504fd7876729a1395fa5037e6ed079e95e760a8",
-      "bytes": 57117
+      "sha256": "a464cb2bf83d0205547e56c84d880a6ab3ed2b419a6152f04f36e1be886d7d4a",
+      "bytes": 58977
+    },
+    {
+      "path": "tests/test_p1006_r2_preflight_r1_auth.py",
+      "sha256": "2dadfe57ebdfd18342498f1d711456c56a5b7b0684090bba5b6d3cd69fc253a8",
+      "bytes": 30703
+    },
+    {
+      "path": "tests/test_p1006_r2_preflight_r1_elements.py",
+      "sha256": "c48d99d43523d381863196ebcbe551916cd417095c12c631198f5598788d4702",
+      "bytes": 16605
+    },
+    {
+      "path": "tests/test_p1006_r2_preflight_r1_media.py",
+      "sha256": "68ba2ab1253cd199ba2fb4e8ddcc57da7d4ecd03a1ce5134aa30676fc55c3a81",
+      "bytes": 31895
     },
     {
       "path": "tests/test_p1006_r2_preflight_storyboard.py",
-      "sha256": "8ccdd8628c08fbaf60f75ed1c95dab847e81827b475be57a12b4a90c339801dd",
-      "bytes": 22500
+      "sha256": "75a5b9d0996ccdf549b08ad2541f30fa2c8b7c6e4b8d2b5956422ebce0ea7f1f",
+      "bytes": 34970
     },
     {
       "path": "tests/test_p1006_timeline.py",
@@ -1512,8 +1539,8 @@
     },
     {
       "path": "tests/test_reports.py",
-      "sha256": "bdfb5111da893ac904774f643665fa55e38a8bbebb1433ce689e3960f440f05a",
-      "bytes": 32848
+      "sha256": "26dbed7deb6ef72144d4ec0ed57515b05db721953058946b98c8c436effc4532",
+      "bytes": 55087
     },
     {
       "path": "tests/test_routing.py",
@@ -1984,6 +2011,18 @@
       "result": "PASS"
     },
     {
+      "id": "CF-P1-006-R2-PREFLIGHT-R1-AUTH",
+      "result": "PASS"
+    },
+    {
+      "id": "CF-P1-006-R2-PREFLIGHT-R1-ELEMENTS",
+      "result": "PASS"
+    },
+    {
+      "id": "CF-P1-006-R2-PREFLIGHT-R1-MEDIA",
+      "result": "PASS"
+    },
+    {
       "id": "CF-P1-006-R2-PREFLIGHT-STORYBOARD",
       "result": "PASS"
     },
@@ -2016,5 +2055,5 @@
       "result": "PASS"
     }
   ],
-  "generated_at_utc": "2026-11-28T10:44:05Z"
+  "generated_at_utc": "2026-11-28T17:30:01Z"
 }

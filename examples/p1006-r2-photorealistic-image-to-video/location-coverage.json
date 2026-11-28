@@ -13,30 +13,29 @@
         "exterior_establishing": {
           "covered": true,
           "shots": [
-            "s1"
+            "s1w"
           ],
-          "note": "s1 is the film's first image: the terrace, river and rooftops below are in frame."
+          "note": "s1w is the film's first image: a genuine wide shot of the terrace, city and river below at dawn. s1 is a medium shot and does not count as a wide establishing shot."
         },
         "interior_establishing": {
           "covered": true,
           "shots": [],
-          "note": "Not applicable — outdoor location; no interior exists."
+          "note": "Not applicable \u2014 outdoor location; no interior exists."
         },
         "wide_environment": {
           "covered": true,
           "shots": [
-            "s1",
-            "s6a",
+            "s1w",
             "s6b"
           ],
-          "note": "River and rooftops below in s1; river lights below in s6a/s6b."
+          "note": "Wide frames: s1w (terrace, city and river at dawn); s6b (medium-wide, lantern rising into the dusk sky). s1 and s6a are medium shots and do not count as wide-environment frames."
         },
         "character_arrival": {
           "covered": true,
           "shots": [
-            "s1"
+            "s1w"
           ],
-          "note": "The film opens on her already at the terrace; no arrival beat exists in the script."
+          "note": "The film opens on her already at the terrace in the wide shot s1w; no arrival beat exists in the script."
         },
         "character_movement_through_location": {
           "covered": true,
@@ -48,9 +47,10 @@
         "relevant_objects_spatial_relationships": {
           "covered": true,
           "shots": [
+            "s1w",
             "s1"
           ],
-          "note": "Low clay table, potted plant at the left edge, round lantern centred low in frame."
+          "note": "Low clay table, potted plant at the left edge, round lantern (s1w wide, s1 medium)."
         },
         "detail_shots": {
           "covered": true,
@@ -93,7 +93,7 @@
         "interior_establishing": {
           "covered": true,
           "shots": [],
-          "note": "Not applicable — outdoor location."
+          "note": "Not applicable \u2014 outdoor location."
         },
         "wide_environment": {
           "covered": true,
@@ -159,29 +159,28 @@
         "exterior_establishing": {
           "covered": true,
           "shots": [
-            "s4"
+            "s4w"
           ],
-          "note": "Established inside s4's medium shot: stall, hanging fabrics, shoppers. No standalone wide — see story-coverage-report.json considered_and_rejected."
+          "note": "s4w is a genuine wide shot of the market street before the action: stalls, fabrics, shoppers, street receding. s4 is a medium shot with a softly blurred background and does not count as a wide establishing shot."
         },
         "interior_establishing": {
           "covered": true,
           "shots": [],
-          "note": "Not applicable — outdoor street."
+          "note": "Not applicable \u2014 outdoor street."
         },
         "wide_environment": {
           "covered": true,
           "shots": [
-            "s4",
-            "s5"
+            "s4w"
           ],
-          "note": "Established within the medium shots: street receding behind her, stalls and lights softly blurred. No standalone wide shot exists; the script gives no beat for one."
+          "note": "Wide frame: s4w only. s4 and s5 are medium shots with softly blurred backgrounds and do not count as wide-environment frames."
         },
         "character_arrival": {
           "covered": true,
           "shots": [
-            "s4"
+            "s4w"
           ],
-          "note": "Cut-in at the stall; arrival is implied by the cut, as the script jumps from the river to the market with no travel line."
+          "note": "The cut to the wide shot s4w is the arrival: she is already in the street among the stalls; the script jumps from the river to the market with no travel line."
         },
         "character_movement_through_location": {
           "covered": true,

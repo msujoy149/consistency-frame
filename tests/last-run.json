@@ -698,6 +698,24 @@
       "result": "PASS"
     },
     {
+      "id": "CF-P1-006-R2-PREFLIGHT-R1-AUTH",
+      "command": "python3 tests/test_p1006_r2_preflight_r1_auth.py",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "CF-P1-006-R2-PREFLIGHT-R1-MEDIA",
+      "command": "python3 tests/test_p1006_r2_preflight_r1_media.py",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "CF-P1-006-R2-PREFLIGHT-R1-ELEMENTS",
+      "command": "python3 tests/test_p1006_r2_preflight_r1_elements.py",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
       "id": "P0-DIFF-CHECK",
       "command": "git diff --check",
       "exit_code": 0,

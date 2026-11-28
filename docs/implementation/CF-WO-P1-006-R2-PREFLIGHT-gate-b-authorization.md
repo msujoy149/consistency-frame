@@ -24,6 +24,17 @@ the provider must not generate unintended audio), and the
 8-clip / $8.06 estimate is replaced by the dynamic storyboard
 cost plan below. Date: 2026-11-28.
 
+R1 correction (2026-11-28, work order
+CF-WO-P1-006-R2-PREFLIGHT-R1): two silent establishing wides
+were added under the corrected story-driven coverage rule
+(s1w rooftop, s4w market), so the plan is now 10 generations
+and 60 s, estimated $13.44. The $10.75 preflight figure is
+superseded for the count reason, not the rate ($0.224/s
+unchanged). Element references are corrected from "as URLs"
+to base64 data URIs (the provider supports both; this
+production sends data URIs). The authorization record now
+carries mandatory monetary limits and the approved plan hash.
+
 ## What is being asked
 
 Approval to run real image-to-video generations with a paid
@@ -59,25 +70,28 @@ DEMO-CHAR-002, project-local, never registered).
 
 | Item | Value |
 | --- | --- |
-| Number of I2V generations | **8** (one per shot: s1, s2, s3a, s3b, s4, s5, s6a, s6b) |
+| Number of I2V generations | **10** (one per shot: s1w, s1, s2, s3a, s3b, s4w, s4, s5, s6a, s6b) |
 | Duration per clip | **6 seconds** (provider enum "6", range "3"–"15") |
-| Total video runtime | **48 seconds** |
+| Total video runtime | **60 seconds** |
 | Resolution | **1080x1920 (9:16)**, up to 1080p as the provider returns it |
 | Frame rate | 30 fps (final assembly) |
 | Native audio | **No — `generate_audio: false` for every shot** (external narration handled separately by the existing voice pipeline) |
 | Start image per clip | The shot's verified photorealistic keyframe (generated after script approval, chained from the approved front reference), as a base64 data URI |
-| Character element references | Frontal @Element1 (`ref-nadia-front`) + 1 angle reference per shot (`reference_image_urls`), as URLs once generated. Element conditioning IS wired into the provider contract (`runtime/provider_contracts.py::FalVideoContract`, `validate_fal_video_elements`) and the I2V runtime (`runtime/image_to_video.py::build_shot_elements`); a shot whose element references are missing or pending BLOCKS the plan. Every shot in this production carries an element, so every shot is priced at the with-elements tier ($0.224/s, audio off). |
+| Character element references | Frontal @Element1 (`ref-nadia-front`) + 1 angle reference per shot (`reference_image_urls`), as base64 data URIs. The provider supports both public URLs and base64 data URIs for these fields (official fal.ai API page, Files section, read 2026-11-28); this production sends data URIs built from the validated local reference files — no reference is uploaded to a CDN first and no public URL for a reference is ever needed. Element conditioning IS wired into the provider contract (`runtime/provider_contracts.py::FalVideoContract`, `validate_fal_video_elements`) and the I2V runtime (`runtime/image_to_video.py::build_shot_elements`); a shot whose element references are missing or pending BLOCKS the plan. Every shot in this production carries an element, so every shot is priced at the with-elements tier ($0.224/s, audio off). |
 | End image | Not used |
 | Motion instruction per clip | The shot's structured motion prompt (subject / face / body / hand-prop / hair-cloth / environment / camera) plus the text-prohibition clause |
 | On-screen text | **None** — all six text-overlay flags are False; prompts prohibit visible text |
 
-The count (8) is script-derived, not fixed: the complete script
-and its scene/shot breakdown determine it (6 scenes, 8 shots, 8
-keyframes, 8 clips, 8 narration lines). No story event was
-omitted to reduce clips; no shot was invented to inflate the
-count. The preflight line-by-line analysis confirmed the counts
-unchanged vs the R2 draft (see
-`examples/p1006-r2-photorealistic-image-to-video/story-coverage-report.json`).
+The count (10) is script-derived, not fixed: the complete script
+and its scene/shot breakdown determine it (6 scenes, 10 shots, 10
+keyframes, 10 clips, 8 narration lines plus 2 silent visual
+shots). No story event was omitted to reduce clips; no shot was
+invented to inflate the count. The preflight line-by-line
+analysis confirmed the 8-shot R2 draft; the R1 correction round
+then added two silent establishing wides (s1w rooftop, s4w
+market) under the corrected story-driven coverage rule (see
+`examples/p1006-r2-photorealistic-image-to-video/story-coverage-report.json`
+and `docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-R1-corrections.md`).
 If the owner changes the script, the count and the cost change
 with it, and this sheet must be re-approved.
 
@@ -90,30 +104,30 @@ with it, and this sheet must be re-approved.
   and
   https://fal.ai/learn/tools/seedance-2-0-vs-kling-3-0).
   Every shot carries the Nadia character element
-  (@Element1), so the with-elements tier applies to all 8
+  (@Element1), so the with-elements tier applies to all 10
   shots. The base $0.112/s rate applies ONLY WITHOUT
   elements.
 - Per-shot cost: 6 s x $0.224/s = **$1.344**
-- Calculation: 8 clips x 6 s x $0.224/s = **$10.752, rounded $10.75**
+- Calculation: 10 clips x 6 s x $0.224/s = **$13.440, rounded $13.44**
 - Rate table (Kling 3.0 Pro, per second, 1080p): without
   elements — $0.112 audio off, $0.168 audio on, $0.196
   voice control; with elements — $0.224 audio off,
   $0.336 audio on, $0.392 voice control. With elements
-  and audio ON the same 48 s would be 48 x $0.336 =
-  $16.128 (rounded $16.13); without elements and audio ON
-  it would be 48 x $0.168 = $8.064 (rounded $8.06) — the
-  R2 figure. Audio is OFF and elements are ON in this
-  round, so the $10.75 figure applies.
-- Keyframe generation cost: **$0 billed** — keyframes (8) and
+  and audio ON the same 60 s would be 60 x $0.336 =
+  $20.160 (rounded $20.16); without elements and audio ON
+  it would be 60 x $0.168 = $10.080 (rounded $10.08) — the
+  R2 figure was $8.06 for 48 s. Audio is OFF and elements are ON in this
+  round, so the $13.44 figure applies.
+- Keyframe generation cost: **$0 billed** — keyframes (10) and
   character references (5 views) are generated with the platform
   built-in image generation, which is not a billed provider
   charge in this environment. Recorded as $0 billed /
   not-applicable rather than an invented number.
 - Retry budget: **one retry per failed shot** at that shot's own
-  cost ($1.344); maximum retry budget **$10.75** (exact
-  $10.752); worst-case total
-  (generation + full retry budget) **$21.50** (exact
-  $21.504). No second retry is
+  cost ($1.344); maximum retry budget **$13.44** (exact
+  $13.440); worst-case total
+  (generation + full retry budget) **$26.88** (exact
+  $26.880). No second retry is
   budgeted without a new approval.
 - Charging rules (provider-documented): server errors (HTTP 500+)
   are never charged; queue-wait time is never charged; a 422 may
@@ -137,7 +151,7 @@ with it, and this sheet must be re-approved.
 
 Each generation transmits its shot's verified keyframe as a
 base64 data URI (`start_image_url`), plus the character
-element references as URLs (frontal + 1 angle reference per
+element references as base64 data URIs (frontal + 1 angle reference per
 shot). The keyframes are
 generated after script approval from the approved front
 reference of a fictional adult character (Nadia, DEMO-CHAR-002);
@@ -151,8 +165,10 @@ locally and is NOT part of this paid request.
 
 - The transmitted keyframe and prompt are sent to fal.ai's queue
   API (`queue.fal.run`) over HTTPS, authenticated with the
-  allow-listed key. Inputs are sent as base64 data URIs in the
-  request body — not uploaded to the CDN first.
+  allow-listed key. Inputs — the keyframe and the element
+  references — are sent as base64 data URIs in the request body,
+  not uploaded to the CDN first. No reference file is hosted
+  anywhere before the call.
 - Every request carries `X-Fal-Store-IO: 0`, which disables
   request-history payload storage. Scope limit: it does NOT
   equal zero data retention and does NOT disable application
@@ -193,7 +209,7 @@ locally and is NOT part of this paid request.
 
 ## Expected outputs
 
-- 8 verified I2V clips (MP4, H.264, 6 s +/- 1.0 s, 1080x1920),
+- 10 verified I2V clips (MP4, H.264, 6 s +/- 1.0 s, 1080x1920),
   each motion-validated (real subject motion, not static and not
   camera-only) and human-reviewed for text. A failed or
   motion-rejected clip stops the run — no partial final video is
@@ -218,11 +234,14 @@ locally and is NOT part of this paid request.
    approved front reference and verified against the bible.
 4. Real narration WAVs are generated locally
    (VoiceStudio/OmniVoice, seed 42, non-commercial).
-5. The 8 authorized I2V generations run through
+5. The 10 authorized I2V generations run through
    `runtime/image_to_video.py::execute_i2v_plan` under the
    authorization record recorded from this approval (exact
-   provider, model, operation, 8 generations, audio off, scope =
-   the transmitted asset ids). Each clip is verified (MP4, H.264,
+   provider, model, operation, 10 generations, audio off,
+   monetary limits — maximum total spend $13.44, maximum
+   retry spend $13.44, maximum generated seconds 60,
+   maximum billable attempts 20 — the approved execution-plan
+   hash, scope = the transmitted asset ids). Each clip is verified (MP4, H.264,
    6 s +/- 1.0 s, 1080x1920) and motion-validated; a failed or
    motion-rejected clip stops the run.
 6. The clips are assembled (FFmpeg only), QC'd, and delivered
@@ -234,9 +253,9 @@ animation is substituted, and no fake final video is produced.
 
 ## What approval does NOT authorize
 
-- More than 8 generations, or any generation for a different
+- More than 10 generations, or any generation for a different
   model, provider, or operation.
-- Transmission of any reference image beyond the 8 shot
+- Transmission of any reference image beyond the 10 shot
   keyframes and the per-shot element references named above.
 - Any use of the provider key credential beyond this run, and no
   storage of the credential in the repo, reports, or packets.
@@ -245,8 +264,8 @@ animation is substituted, and no fake final video is produced.
 
 ## Decision
 
-- [ ] APPROVED — run the 8 generations as specified above
-  (estimated $10.75, audio OFF, with elements), AND I accept that the generated
+- [ ] APPROVED — run the 10 generations as specified above
+  (estimated $13.44, audio OFF, with elements), AND I accept that the generated
   clips will be public-by-link on Google Cloud Storage and
   cannot be restricted by the fal CDN access control.
 - [ ] NOT APPROVED — do not run any paid generation.

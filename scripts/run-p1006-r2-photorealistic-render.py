@@ -167,9 +167,10 @@ def main(argv=None):
             "byte-for-byte: dialogue is preserved verbatim",
             code="validation-failed")
 
-    # Dialogue coverage: every line needs exactly one shot and
-    # every shot exactly one line. A missing shot is an error,
-    # never a silent omission.
+    # Dialogue coverage: every line needs at least one shot;
+    # a line may span several shots, and a shot may be silent
+    # when it states a visual purpose. A missing shot is an
+    # error, never a silent omission.
     shots = shot_list.get("shots") or []
     coverage_errors = tl.validate_dialogue_coverage(
         voice_lines, shots)

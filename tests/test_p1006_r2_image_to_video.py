@@ -183,13 +183,47 @@ def motion_prompt(**overrides):
     return prompt
 
 
-def valid_auth(scope, max_generations=8):
+def valid_auth(scope, max_generations=10, plan_hash="0" * 64):
+    # Monetary limits cover the full 10-shot plan (initial
+    # $13.44, retry reserve $13.44, 60 s, 20 billable attempts
+    # including one retry slot per shot), so any smaller plan
+    # built from this fixture is within limits too. The
+    # plan_hash default is a placeholder: a READY plan needs
+    # the real hash — see auth_for_plan().
     return {"authorized_by": "test-user",
             "provider_id": iv.PROVIDER_ID,
             "model": iv.MODEL_ID,
             "operation": iv.OPERATION,
             "max_generations": max_generations,
+            "max_total_spend_usd": 13.44,
+            "max_retry_spend_usd": 13.44,
+            "max_generated_seconds": 60,
+            "max_billable_attempts": 20,
+            "plan_hash": plan_hash,
             "scope": list(scope)}
+
+
+def planned_kwargs(plan_hash="0" * 64, total=1.0, reserve=1.0,
+                   seconds=6, attempts=2):
+    """Planned values for direct validate_authorization calls,
+    within the valid_auth() limits above."""
+    return {"plan_hash": plan_hash,
+            "planned_total_cost_usd": total,
+            "retry_reserve_usd": reserve,
+            "planned_generated_seconds": seconds,
+            "planned_billable_attempts": attempts}
+
+
+def auth_for_plan(project, shots, scope, *, max_generations,
+                  **plan_kwargs):
+    """An authorization whose plan_hash matches the plan
+    built from these inputs (same draft-plan construction as
+    the preflight suite: generations never depend on the
+    authorization, so the draft hash is the final hash)."""
+    draft = iv.build_execution_plan(
+        project, shots, authorization=None, **plan_kwargs)
+    return valid_auth(scope, max_generations=max_generations,
+                      plan_hash=draft["plan_hash"])
 
 
 def shot(shot_id="s1", scene_id="SC1", keyframe_file=None,
@@ -331,50 +365,53 @@ def _run_checks(tmpdir):
           iv.validate_authorization(
               None, provider_id=iv.PROVIDER_ID, model=iv.MODEL_ID,
               operation=iv.OPERATION, required_generations=8,
-              scope_asset_ids=[]) != [])
+              scope_asset_ids=[], **planned_kwargs()) != [])
     check("CF-P1-006-R2-I2V-auth-wrong-provider",
           "provider" in " ".join(iv.validate_authorization(
               {**valid_auth([]), "provider_id": "provider-other"},
               provider_id=iv.PROVIDER_ID, model=iv.MODEL_ID,
               operation=iv.OPERATION, required_generations=8,
-              scope_asset_ids=[])))
+              scope_asset_ids=[], **planned_kwargs())))
     check("CF-P1-006-R2-I2V-auth-wrong-model",
           "model" in " ".join(iv.validate_authorization(
               {**valid_auth([]), "model": "wrong-model"},
               provider_id=iv.PROVIDER_ID, model=iv.MODEL_ID,
               operation=iv.OPERATION, required_generations=8,
-              scope_asset_ids=[])))
+              scope_asset_ids=[], **planned_kwargs())))
     check("CF-P1-006-R2-I2V-auth-budget-short",
           iv.validate_authorization(
               valid_auth([], max_generations=7),
               provider_id=iv.PROVIDER_ID, model=iv.MODEL_ID,
               operation=iv.OPERATION, required_generations=8,
-              scope_asset_ids=[]) != [])
+              scope_asset_ids=[], **planned_kwargs()) != [])
     check("CF-P1-006-R2-I2V-auth-scope-gap",
           "scope" in " ".join(iv.validate_authorization(
               valid_auth(["ref-nadia-front"]),
               provider_id=iv.PROVIDER_ID, model=iv.MODEL_ID,
               operation=iv.OPERATION, required_generations=8,
               scope_asset_ids=["ref-nadia-front",
-                               "ref-nadia-side"])))
+                               "ref-nadia-side"],
+              **planned_kwargs())))
     check("CF-P1-006-R2-I2V-auth-expired",
           iv.validate_authorization(
               {**valid_auth([]),
                "expires_at": "2020-01-01T00:00:00Z"},
               provider_id=iv.PROVIDER_ID, model=iv.MODEL_ID,
               operation=iv.OPERATION, required_generations=8,
-              scope_asset_ids=[]) != [])
+              scope_asset_ids=[], **planned_kwargs()) != [])
     check("CF-P1-006-R2-I2V-auth-valid",
           iv.validate_authorization(
               valid_auth(["ref-nadia-front"]),
               provider_id=iv.PROVIDER_ID, model=iv.MODEL_ID,
               operation=iv.OPERATION, required_generations=1,
-              scope_asset_ids=["ref-nadia-front"]) == [])
+              scope_asset_ids=["ref-nadia-front"],
+              **planned_kwargs()) == [])
     expect_error("CF-P1-006-R2-I2V-auth-require-raises",
                  lambda: iv.require_authorization(
                      None, provider_id=iv.PROVIDER_ID,
                      model=iv.MODEL_ID, operation=iv.OPERATION,
-                     required_generations=8, scope_asset_ids=[]))
+                     required_generations=8, scope_asset_ids=[],
+                     **planned_kwargs()))
 
     # ---- text-overlay + subtitle prohibition -------------------
     check("CF-P1-006-R2-I2V-text-policy-valid",
@@ -785,21 +822,24 @@ def _run_checks(tmpdir):
     counts = iv.derive_project_counts(
         project_config, shots, voice_lines)
     check("CF-P1-006-R2-I2V-counts-derived-from-script",
-          counts["scenes"] == 6 and counts["shots"] == 8
-          and counts["keyframes"] == 8 and counts["clips"] == 8
+          counts["scenes"] == 6 and counts["shots"] == 10
+          and counts["keyframes"] == 10 and counts["clips"] == 10
           and counts["lines"] == 8
           and counts["shots"] == counts["keyframes"]
-          == counts["clips"] == counts["lines"]
-          and counts["total_video_seconds"] == 48.0,
+          == counts["clips"]
+          and counts["total_video_seconds"] == 60.0,
           str(counts))
     coverage = tl.validate_dialogue_coverage(voice_lines, shots)
-    check("CF-P1-006-R2-I2V-dialogue-coverage-8x8",
+    # Story-driven coverage (R1): 8 narration lines span 10
+    # shots; the two silent establishing wides (s1w, s4w) carry
+    # a stated visual purpose and no line.
+    check("CF-P1-006-R2-I2V-dialogue-coverage-story-driven",
           coverage == [])
 
     # ---- execution plan: BLOCKED (real project state) ----------
-    # The plan is built WITH the Nadia identity bindings (all 8
+    # The plan is built WITH the Nadia identity bindings (all 10
     # shots use elements), so it is priced at the with-elements
-    # audio-off tier: 8 shots x 6 s x $0.224/s = $10.75.
+    # audio-off tier: 10 shots x 6 s x $0.224/s = $13.44.
     plan = iv.build_execution_plan(
         {**project_config, "voice_lines": voice_lines}, shots,
         authorization=None,
@@ -813,9 +853,9 @@ def _run_checks(tmpdir):
           and any("authorization" in r
                   for r in plan["blocked_reasons"]))
     check("CF-P1-006-R2-I2V-plan-cost",
-          plan["estimated_cost_usd"] == 10.75
+          plan["estimated_cost_usd"] == 13.44
           and plan["rate_usd_per_second"] == 0.224
-          and plan["total_seconds"] == 48.0
+          and plan["total_seconds"] == 60.0
           and all(gen.get("uses_elements") is True
                   and gen.get("rate_usd_per_second") == 0.224
                   and gen.get("estimated_cost_usd") == 1.344
@@ -835,8 +875,9 @@ def _run_checks(tmpdir):
     ready_project = {**project_config,
                      "script_status": "APPROVED",
                      "voice_lines": voice_lines[:1]}
-    ready_auth = valid_auth(["ref-nadia-front", "scene-s1"],
-                            max_generations=1)
+    ready_auth = auth_for_plan(
+        ready_project, [ready_shot],
+        ["ref-nadia-front", "scene-s1"], max_generations=1)
     ready_plan = iv.build_execution_plan(
         ready_project, [ready_shot], authorization=ready_auth)
     check("CF-P1-006-R2-I2V-plan-ready",
@@ -986,9 +1027,9 @@ def _run_checks(tmpdir):
           summary.get("final_mp4") is None
           and summary.get("qc_status") == "BLOCKED"
           and summary.get("plan_status") == "BLOCKED"
-          and summary.get("counts", {}).get("shots") == 8
-          and summary.get("counts", {}).get("clips") == 8
-          and summary.get("estimated_cost_usd") == 10.75
+          and summary.get("counts", {}).get("shots") == 10
+          and summary.get("counts", {}).get("clips") == 10
+          and summary.get("estimated_cost_usd") == 13.44
           and summary.get("rate_usd_per_second") == 0.224,
           str(summary.get("counts")))
     found_mp4 = []
@@ -999,7 +1040,7 @@ def _run_checks(tmpdir):
     keyframes_manifest = load_json(os.path.join(
         driver_work, "keyframes", "scene-keyframes.json"))
     check("CF-P1-006-R2-I2V-driver-keyframes-pending",
-          len(keyframes_manifest.get("keyframes") or []) == 8
+          len(keyframes_manifest.get("keyframes") or []) == 10
           and all(entry.get("status")
                   == "pending-generation-after-script-approval"
                   for entry in

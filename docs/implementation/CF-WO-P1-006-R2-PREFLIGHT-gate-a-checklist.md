@@ -31,9 +31,11 @@ inferred from the other.
   emotional reactions, narrative developments. Evidence:
   `examples/p1006-r2-photorealistic-image-to-video/script-breakdown.md`.
 - [ ] **Story coverage report** — every story beat mapped to its
-  shot(s); considered-and-rejected candidates with reasons; no
-  PROPOSED shot (no genuinely missing beat was found); the s2
-  lantern-continuity correction recorded. Evidence:
+  shot(s); considered-and-rejected candidates with reasons; the s2
+  lantern-continuity correction recorded. R1 story-driven coverage
+  added two silent establishing wides (s1w rooftop, s4w market)
+  that the old 1:1 line-per-shot rule had wrongly rejected; the
+  other rejected candidates stand. Evidence:
   `examples/p1006-r2-photorealistic-image-to-video/story-coverage-report.json`.
 - [ ] **Location coverage** — rooftop terrace, river (stone steps
   + water's edge), market street: establishing, wide environment,
@@ -41,10 +43,11 @@ inferred from the other.
   detail shots, reaction shots, closing / departure. Evidence:
   `examples/p1006-r2-photorealistic-image-to-video/location-coverage.json`.
 - [ ] **Dynamic scene / shot count** — 6 scenes (SC1–SC6),
-  8 shots (s1, s2, s3a, s3b, s4, s5, s6a, s6b), 8 keyframes,
-  8 clips, 48 s total. Counts are derived from the story, not
-  fixed in advance; no shot was added and none was removed vs
-  the R2 draft. Evidence:
+  10 shots (s1w, s1, s2, s3a, s3b, s4w, s4, s5, s6a, s6b),
+  10 keyframes, 10 clips, 60 s total. Counts are derived from
+  the story, not fixed in advance; R1 story-driven coverage
+  added two silent establishing wides (s1w rooftop, s4w
+  market) to the 8-shot R2 draft. Evidence:
   `examples/p1006-r2-photorealistic-image-to-video/scene-breakdown.json`
   and `shot-duration-plan.json`.
 - [ ] **Character Bible** — Nadia, DEMO-CHAR-002, fictional
@@ -104,15 +107,16 @@ inferred from the other.
   (`text_overlay_policy`) and
   `examples/p1006-r2-photorealistic-image-to-video/shot-list.json`.
 - [ ] **Shot duration plan** — 6 s per shot (provider enum "6",
-  range "3"–"15"), 48 s total, inside the 30–60 s target; every
-  narration line fits inside its 6 s shot. Evidence:
+  range "3"–"15"), 60 s total, inside the 30–60 s target; every
+  narration line fits inside its 6 s shot; the two silent wides
+  carry no narration line. Evidence:
   `examples/p1006-r2-photorealistic-image-to-video/shot-duration-plan.json`.
 - [ ] **Cost plan (for awareness; approval of the spend is Gate
-  B)** — 8 shots x 6 s x $0.224/s (audio OFF, WITH elements —
-  every shot carries the Nadia character element) = $10.75
-  (exact $10.752); keyframe
+  B)** — 10 shots x 6 s x $0.224/s (audio OFF, WITH elements —
+  every shot carries the Nadia character element) = $13.44
+  (exact $13.440); keyframe
   generation $0 billed; retry budget one retry per failed shot,
-  maximum $10.75; worst case $21.50; taxes/fees UNCONFIRMED.
+  maximum $13.44; worst case $26.88; taxes/fees UNCONFIRMED.
   Evidence:
   `examples/p1006-r2-photorealistic-image-to-video/cost-plan.json`
   and `cost-plan.md`.

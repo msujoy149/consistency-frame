@@ -7,8 +7,15 @@
   "base_branch": "main",
   "base_commit": "e1571db68ed87fb973c45960a4a3e27e09ba0d06",
   "branch": "feat/cf-p1-004-universal-production-brain",
-  "head_commit": "df741a2841724f31bc1279ba28f6030c482adf5d",
-  "github_branch_head": "df741a2841724f31bc1279ba28f6030c482adf5d",
+  "head_commit": "71e2db4fc6df2be9d6461ec6ef295d9752283888",
+  "github_branch_head": "ccee2ddbdf5eb9f007abe56a9da03a0ad8ca00a0",
+  "source_commit": "71e2db4fc6df2be9d6461ec6ef295d9752283888",
+  "source_tree": "c3d20d0d92a77f28860fa5c58331ea1398ba63ef",
+  "remote_branch_head": "ccee2ddbdf5eb9f007abe56a9da03a0ad8ca00a0",
+  "pr_number": 5,
+  "package_identity": "consistency-frame-p1-006-r2-preflight",
+  "provenance_note": "source_commit 71e2db4fc6df2be9d6461ec6ef295d9752283888 is the exact local HEAD the package was built from; remote_branch_head ccee2ddbdf5eb9f007abe56a9da03a0ad8ca00a0 is the live head of feat/cf-p1-004-universal-production-brain at generation time. The two are different commits and neither is claimed to be the other. Local commits since the last push are unpushed and the local history is not the remote history.",
+  "generated_at_utc": "2026-11-28T17:30:01Z",
   "status": "PASS",
   "changed_files": [
     ".gitattributes",
@@ -61,6 +68,7 @@
     "docs/implementation/CF-WO-P1-004-corrections.md",
     "docs/implementation/CF-WO-P1-005-corrections.md",
     "docs/implementation/CF-WO-P1-006-R1-corrections.md",
+    "docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-R1-corrections.md",
     "docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-corrections.md",
     "docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-gate-a-checklist.md",
     "docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-gate-b-authorization.md",
@@ -301,6 +309,9 @@
     "tests/test_p1006_r1_character.py",
     "tests/test_p1006_r2_image_to_video.py",
     "tests/test_p1006_r2_preflight.py",
+    "tests/test_p1006_r2_preflight_r1_auth.py",
+    "tests/test_p1006_r2_preflight_r1_elements.py",
+    "tests/test_p1006_r2_preflight_r1_media.py",
     "tests/test_p1006_r2_preflight_storyboard.py",
     "tests/test_p1006_timeline.py",
     "tests/test_p1006_voice.py",
@@ -1060,6 +1071,27 @@
     {
       "id": "CF-P1-006-R2-PREFLIGHT",
       "command": "python3 tests/test_p1006_r2_preflight.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "evidence": "tests/last-run.json"
+    },
+    {
+      "id": "CF-P1-006-R2-PREFLIGHT-R1-AUTH",
+      "command": "python3 tests/test_p1006_r2_preflight_r1_auth.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "evidence": "tests/last-run.json"
+    },
+    {
+      "id": "CF-P1-006-R2-PREFLIGHT-R1-ELEMENTS",
+      "command": "python3 tests/test_p1006_r2_preflight_r1_elements.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "evidence": "tests/last-run.json"
+    },
+    {
+      "id": "CF-P1-006-R2-PREFLIGHT-R1-MEDIA",
+      "command": "python3 tests/test_p1006_r2_preflight_r1_media.py",
       "exit_code": 0,
       "result": "PASS",
       "evidence": "tests/last-run.json"
