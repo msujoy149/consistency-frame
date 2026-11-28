@@ -1,0 +1,222 @@
+{
+  "project_id": "p1006-r2-photorealistic-image-to-video",
+  "work_order": "CF-WO-P1-006-R2-PREFLIGHT",
+  "locations": [
+    {
+      "location_id": "loc-rooftop-terrace",
+      "name": "rooftop terrace",
+      "scenes": [
+        "SC1",
+        "SC6"
+      ],
+      "coverage": {
+        "exterior_establishing": {
+          "covered": true,
+          "shots": [
+            "s1w"
+          ],
+          "note": "s1w is the film's first image: a genuine wide shot of the terrace, city and river below at dawn. s1 is a medium shot and does not count as a wide establishing shot."
+        },
+        "interior_establishing": {
+          "covered": true,
+          "shots": [],
+          "note": "Not applicable \u2014 outdoor location; no interior exists."
+        },
+        "wide_environment": {
+          "covered": true,
+          "shots": [
+            "s1w",
+            "s6b"
+          ],
+          "note": "Wide frames: s1w (terrace, city and river at dawn); s6b (medium-wide, lantern rising into the dusk sky). s1 and s6a are medium shots and do not count as wide-environment frames."
+        },
+        "character_arrival": {
+          "covered": true,
+          "shots": [
+            "s1w"
+          ],
+          "note": "The film opens on her already at the terrace in the wide shot s1w; no arrival beat exists in the script."
+        },
+        "character_movement_through_location": {
+          "covered": true,
+          "shots": [
+            "s6a"
+          ],
+          "note": "Two-handed overhead lift moves her through the terrace space."
+        },
+        "relevant_objects_spatial_relationships": {
+          "covered": true,
+          "shots": [
+            "s1w",
+            "s1"
+          ],
+          "note": "Low clay table, potted plant at the left edge, round lantern (s1w wide, s1 medium)."
+        },
+        "detail_shots": {
+          "covered": true,
+          "shots": [
+            "s1"
+          ],
+          "note": "Medium shot framing on hands, match and lantern."
+        },
+        "reaction_shots": {
+          "covered": true,
+          "shots": [
+            "s6b"
+          ],
+          "note": "Face watching the lantern rise, smiling."
+        },
+        "closing_departure": {
+          "covered": true,
+          "shots": [
+            "s6b"
+          ],
+          "note": "The film closes here: the lantern rises into the dusk sky."
+        }
+      }
+    },
+    {
+      "location_id": "loc-river",
+      "name": "river (stone steps + water's edge)",
+      "scenes": [
+        "SC2",
+        "SC3"
+      ],
+      "coverage": {
+        "exterior_establishing": {
+          "covered": true,
+          "shots": [
+            "s2"
+          ],
+          "note": "Stone steps receding to the river in a full-body shot."
+        },
+        "interior_establishing": {
+          "covered": true,
+          "shots": [],
+          "note": "Not applicable \u2014 outdoor location."
+        },
+        "wide_environment": {
+          "covered": true,
+          "shots": [
+            "s2"
+          ],
+          "note": "Steps, fallen leaves, trees, river behind her."
+        },
+        "character_arrival": {
+          "covered": true,
+          "shots": [
+            "s2",
+            "s3a"
+          ],
+          "note": "s2's walk ends at the water; the cut to s3a kneeling at the edge is the arrival."
+        },
+        "character_movement_through_location": {
+          "covered": true,
+          "shots": [
+            "s2"
+          ],
+          "note": "The full-body walk down the steps is the movement through the location."
+        },
+        "relevant_objects_spatial_relationships": {
+          "covered": true,
+          "shots": [
+            "s3a",
+            "s3b"
+          ],
+          "note": "Floating lantern on the water, ripples, her hands below her chin, lantern at the right of frame."
+        },
+        "detail_shots": {
+          "covered": true,
+          "shots": [
+            "s3a"
+          ],
+          "note": "Close-up on hands setting the lantern afloat."
+        },
+        "reaction_shots": {
+          "covered": true,
+          "shots": [
+            "s3b"
+          ],
+          "note": "Close-up on her hopeful face watching the lantern drift."
+        },
+        "closing_departure": {
+          "covered": true,
+          "shots": [
+            "s3b"
+          ],
+          "note": "Scene closes on the lantern drifting away as she watches."
+        }
+      }
+    },
+    {
+      "location_id": "loc-market-street",
+      "name": "market street",
+      "scenes": [
+        "SC4",
+        "SC5"
+      ],
+      "coverage": {
+        "exterior_establishing": {
+          "covered": true,
+          "shots": [
+            "s4w"
+          ],
+          "note": "s4w is a genuine wide shot of the market street before the action: stalls, fabrics, shoppers, street receding. s4 is a medium shot with a softly blurred background and does not count as a wide establishing shot."
+        },
+        "interior_establishing": {
+          "covered": true,
+          "shots": [],
+          "note": "Not applicable \u2014 outdoor street."
+        },
+        "wide_environment": {
+          "covered": true,
+          "shots": [
+            "s4w"
+          ],
+          "note": "Wide frame: s4w only. s4 and s5 are medium shots with softly blurred backgrounds and do not count as wide-environment frames."
+        },
+        "character_arrival": {
+          "covered": true,
+          "shots": [
+            "s4w"
+          ],
+          "note": "The cut to the wide shot s4w is the arrival: she is already in the street among the stalls; the script jumps from the river to the market with no travel line."
+        },
+        "character_movement_through_location": {
+          "covered": true,
+          "shots": [],
+          "note": "No travel beat in the script for the market: she stands at the stall (s4) and under the umbrella (s5). No movement shot is needed."
+        },
+        "relevant_objects_spatial_relationships": {
+          "covered": true,
+          "shots": [
+            "s4",
+            "s5"
+          ],
+          "note": "Marigold basket on the stall (s4); bamboo umbrella above her head, wet cobblestones below (s5)."
+        },
+        "detail_shots": {
+          "covered": true,
+          "shots": [
+            "s4"
+          ],
+          "note": "Both hands closing around the basket handle and lifting."
+        },
+        "reaction_shots": {
+          "covered": true,
+          "shots": [
+            "s5"
+          ],
+          "note": "Calm face looking into the rain."
+        },
+        "closing_departure": {
+          "covered": true,
+          "shots": [
+            "s5"
+          ],
+          "note": "Departure is the cut to rooftop dusk; the script jumps the time gap with no departure line, so no departure shot is needed."
+        }
+      }
+    }
+  ]
+}

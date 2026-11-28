@@ -25,6 +25,44 @@
       "type": "string",
       "pattern": "^[0-9a-f]{40}$"
     },
+    "source_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "The exact local HEAD commit the package was built from. Never claimed to be the remote head."
+    },
+    "source_tree": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "The tree of source_commit at generation time."
+    },
+    "remote_branch_head": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "The live remote head of the branch at generation time, verified against the remote. May differ from source_commit (snapshot-push model); when it does, provenance_note says so."
+    },
+    "base_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "The manifest base commit the package is diffed against."
+    },
+    "pr_number": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The pull-request number for the branch, or null when unknown (never invented)."
+    },
+    "package_identity": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable identity of the delivery package (e.g. consistency-frame-p1-006-r2-preflight)."
+    },
+    "provenance_note": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable provenance statement naming source_commit and remote_branch_head and explaining any difference."
+    },
     "files": {
       "type": "array",
       "items": {

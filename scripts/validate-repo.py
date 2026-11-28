@@ -66,7 +66,7 @@ ALLOWED_SCHEMA_KEYS = {
     "required", "additionalProperties", "enum", "pattern", "minLength",
     "minimum", "maximum", "exclusiveMinimum", "minItems", "items", "format",
 }
-ALLOWED_TYPES = {"object", "string", "integer", "number", "boolean", "array"}
+ALLOWED_TYPES = {"object", "string", "integer", "number", "boolean", "array", "null"}
 FORBIDDEN_ABSOLUTE_CLAIMS = [
     "100% identical", "100% reference fidelity",
     "100% realistic", "99.9% as the floor",
@@ -89,7 +89,11 @@ def check_schema(schema: dict, path: str, errors: list[str]) -> None:
             errors.append(f"{path}: unsupported schema keyword '{key}' "
                           "(validator subset — extend the validator first)")
     t = schema.get("type")
-    if t not in ALLOWED_TYPES:
+    # JSON Schema union type: every member must be an allowed
+    # type (R1: pr_number is ["integer", "null"]; the old
+    # membership test raised TypeError on the list).
+    members = t if isinstance(t, list) else [t]
+    if any(m not in ALLOWED_TYPES for m in members):
         errors.append(f"{path}: bad/missing type '{t}'")
     if t == "object":
         props = schema.get("properties")
@@ -180,9 +184,27 @@ def validate_instance(schema: dict, value, path: str, errors: list[str]) -> None
         "boolean": isinstance(value, bool),
         "array": isinstance(value, list),
     }
-    if t and not type_ok.get(t, True):
-        errors.append(f"{path}: expected {t}, got {type(value).__name__}")
-        return
+    if t:
+        if isinstance(t, list):
+            # JSON Schema union type: the value must match at
+            # least one member ("null" means the value is None).
+            # (R1: the release-manifest / build-report schemas
+            # declare pr_number as ["integer", "null"]; the old
+            # dict lookup raised TypeError on the unhashable
+            # list.)
+            def _matches(member):
+                if member == "null":
+                    return value is None
+                return type_ok.get(member, True)
+            if not any(_matches(member) for member in t):
+                errors.append(
+                    f"{path}: expected one of {t}, got "
+                    f"{type(value).__name__}")
+                return
+        elif not type_ok.get(t, True):
+            errors.append(f"{path}: expected {t}, got "
+                          f"{type(value).__name__}")
+            return
     if "enum" in schema and value not in schema["enum"]:
         errors.append(f"{path}: {value!r} not in enum {schema['enum']}")
         return

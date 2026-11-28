@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """P0-002 §7 report/provenance tests. Run via tests/run-tests.sh or
 directly: python3 tests/test_reports.py
-Exit 0 = PASS, 1 = FAIL. Test IDs: CF-P0-REPORT-001/002/003/004/005.
+Exit 0 = PASS, 1 = FAIL. Test IDs: CF-P0-REPORT-001/002/003/004/005,
+CF-P1-006-R2-PREFLIGHT-R1-MANIFEST.
 
 CF-P0-REPORT-005 (CF-WO-P0-012) checks that the README installation
 guidance matches the actual setup.sh implementation: core-only by
@@ -12,9 +13,11 @@ These tests read the GENERATED artifacts (docs/implementation/
 BUILD_REPORT_P0.md, build-report.json, CHECKSUMS.txt,
 release-manifest.json, docs/architecture/
 living-architecture-report-v2.4-p0.md) — regenerate them with
-`python3 scripts/generate-build-report.py --github-head <sha>` and
-`python3 scripts/generate-report.py --github-head <sha>` after
-changing either generator, then run this file.
+`python3 scripts/generate-build-report.py --base <sha> --branch
+<name> --pr-number <n>` and `python3 scripts/generate-report.py
+--base <sha> --branch <name> --pr-number <n>` (generate-report.py
+FIRST, generate-build-report.py LAST) after changing either
+generator, then run this file.
 """
 import hashlib
 import importlib.util
@@ -22,6 +25,7 @@ import json
 import ntpath
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -100,7 +104,96 @@ def errors_for(schema, value):
 # docs/04-additional-systems.md, docs/05-humanization-systems.md, and
 # skills/kids-family-animation/SKILL.md). No new tracked file was added;
 # the four added entries are exactly those four files. 182 before.
-MANIFEST_EXPECTED_COUNT = 186
+# 206 since CF-WO-P1-004 (2026-11-26): twenty genuinely new files —
+# five schemas (production-analysis, character-design-proposal,
+# task-packet, gate-state, provider-capability), two runtime modules
+# (production_orchestrator, task_compiler), three test files
+# (test_production_analysis, test_production_orchestrator,
+# test_task_compiler), seven fixtures, registry/providers.json,
+# docs/runtime/PRODUCTION_ORCHESTRATOR_RUNTIME.md, and
+# docs/implementation/CF-WO-P1-004-corrections.md. Every other file
+# this round touched was already in the manifest from an earlier round.
+# 216 since the combined CF-WO-P1-004-R1 + ADDENDUM-IDENTITY integration
+# (2026-11-26): ten genuinely new files — three from R1
+# (runtime/production_store.py, tests/test_production_store.py,
+# tests/test_muse_adapter_conformance.py) and seven from the identity
+# addendum (one runtime module, two schemas, two fixtures, one test
+# file, and docs/runtime/IDENTITY_RESOLUTION_RUNTIME.md). Every other
+# file this round touched was already in the manifest from an earlier
+# round.
+# 232 since CF-WO-P1-005 (2026-11-27): sixteen genuinely new files —
+# four runtime modules (media_execution, media_adapters,
+# execution_orchestrator, timeline_delivery), two schemas
+# (execution-record, human-review-handoff), four test files
+# (test_media_execution, test_ffmpeg_adapter, test_media_adapters,
+# test_timeline_delivery), two runtime docs
+# (MEDIA_EXECUTION_RUNTIME, PROVIDER_ADAPTERS), the corrections
+# record (CF-WO-P1-005-corrections), and three evidence records
+# (evidence/p1005/gap-map, evidence/p1005/local-execution-evidence,
+# evidence/p1005/vs-headers). Every other file this round touched
+# was already in the manifest from an earlier round.
+# 233 since CF-WO-P1-005-R1 (2026-11-27): one genuinely new file —
+# the CI run #263 Windows-failure evidence record
+# (evidence/p1005/ci-263-windows-failure-note). The file entered the
+# manifest only once committed: the generator counts committed files,
+# so the pre-commit regen still showed 232. Every other file this
+# round touched was already in the manifest from an earlier round.
+# 240 since CF-WO-P1-005-R4 (2026-11-27): seven genuinely new files —
+# two runtime modules (provider_url_policy, provider_contracts) and
+# five test files (test_provider_url_security,
+# test_provider_contracts, test_timeline_geometry,
+# test_voicestudio_controls, test_e2e_local). Every other file this
+# round touched was already in the manifest from an earlier round.
+# 266 since CF-WO-P1-006 (2026-11-27): twenty-six genuinely new
+# files — seven runtime modules (vertical_production,
+# production_assets, production_voice, production_audio,
+# production_timeline, production_qc, production_delivery), eight
+# test files (test_p1006_project, test_p1006_assets,
+# test_p1006_voice, test_p1006_audio, test_p1006_timeline,
+# test_p1006_assembly, test_p1006_delivery, test_p1006_e2e), the
+# reference driver (scripts/run-p1006-reference-render.py), eight
+# reference-project files (examples/p1006-vertical-explainer), and
+# two docs (CF-WO-P1-006-corrections,
+# VERTICAL_PRODUCTION_RUNTIME). Every other file this round
+# touched was already in the manifest from an earlier round.
+# 280 since CF-WO-P1-006-R1 (2026-11-27): fourteen genuinely
+# new files — one runtime module (character_consistency), one
+# runtime doc (CHARACTER_CONSISTENCY_RUNTIME), one corrections
+# record (CF-WO-P1-006-R1-corrections), the R1 driver
+# (scripts/run-p1006-r1-character-render.py), one test file
+# (test_p1006_r1_character), and nine reference-project files
+# (examples/p1006-r1-character-consistency). Every other file
+# this round touched was already in the manifest from an earlier
+# round; this file itself was already in the diff, so it adds
+# no new entry. (docs/implementation/CHECKSUMS.txt and
+# release-manifest.json are in the diff but intentionally
+# excluded from the manifest.)
+# 312 since CF-WO-P1-006-R2-PREFLIGHT (2026-11-28): sixteen
+# genuinely new files — four preflight records
+# (CF-WO-P1-006-R2-PREFLIGHT-corrections, -gate-a-checklist,
+# -gate-b-authorization, -retention-assessment), two schemas
+# (character-identity, image-to-video-job), two test files
+# (test_p1006_r2_preflight, test_p1006_r2_preflight_storyboard),
+# and eight reference-project files
+# (examples/p1006-r2-photorealistic-image-to-video:
+# story-coverage-report, scene-breakdown, location-coverage,
+# character-appearance-map, shot-duration-plan, cost-plan.json,
+# cost-plan.md, motion-prompts). Every other file this round
+# touched was already in the manifest from an earlier round;
+# this file itself was already in the diff, so it adds
+# no new entry. (docs/implementation/CHECKSUMS.txt and
+# release-manifest.json are in the diff but intentionally
+# excluded from the manifest.)
+# 316 since CF-WO-P1-006-R2-PREFLIGHT-R1 (2026-11-28): four
+# genuinely new files — three test files
+# (test_p1006_r2_preflight_r1_auth, _r1_media, _r1_elements) and
+# one corrections record
+# (docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-R1-corrections).
+# Every other file this round touched was already in the manifest
+# from an earlier round. (docs/implementation/CHECKSUMS.txt and
+# release-manifest.json are in the diff but intentionally
+# excluded from the manifest.)
+MANIFEST_EXPECTED_COUNT = 316
 MANIFEST_EXCLUDED = ("release-manifest.json",
                      "docs/implementation/CHECKSUMS.txt")
 
@@ -202,6 +295,117 @@ def verify_manifest_entries(manifest, root):
                 or re.fullmatch(r"[0-9a-f]{40}", value) is None:
             errors.append(f"manifest {field} is not a 40-char hex SHA")
     return errors
+
+
+# --- CF-P1-006-R2-PREFLIGHT-R1-MANIFEST helpers --------------------------
+# Release-manifest provenance (CF-WO-P1-006-R2-PREFLIGHT-R1): the
+# preflight manifest recorded only the local HEAD with no distinction
+# between local source and remote head, and that commit does not exist
+# in the remote PR history (snapshot-push model: a push creates a NEW
+# remote commit with the same tree; local commit SHAs are not in the
+# remote history by design). The manifest must therefore carry the
+# provenance as separate, clearly named fields, and the validator must
+# reject a manifest whose remote_branch_head does not match the live
+# remote. This validator is pure over the manifest dict (plus the
+# caller-supplied live head), so the negative tests tamper in-memory
+# copies without touching the committed manifest on disk.
+def verify_manifest_provenance(manifest, live_remote_head=None,
+                               is_ancestor=False):
+    """Return a list of error strings for the manifest's provenance
+    fields; [] means the provenance verifies. `live_remote_head` is
+    the live remote head supplied by the caller (e.g. from
+    `git ls-remote`): when given and `is_ancestor` is False, a
+    remote_branch_head that does not match it is rejected — a
+    manifest must never claim a stale or local-only commit as the
+    live remote head. When `is_ancestor` is True, the caller has
+    verified via git merge-base that the recorded remote head is
+    an ancestor of the live head (the normal case after the
+    snapshot push that CI tests: the push advances the live head
+    past the recorded generation-time head, so equality can never
+    hold in CI — see the CI-found defect in §7 item 7 of the R1
+    corrections doc). Equality is then not required; the recorded
+    head is still rejected if it is neither the live head nor its
+    ancestor, which only the caller's git check can establish.
+    When None, only the structural provenance is checked (fields
+    present, well-formed, consistent with each other)."""
+    errors = []
+    if not isinstance(manifest, dict):
+        return ["manifest is not an object"]
+    sha = re.compile(r"[0-9a-f]{40}")
+    for field in ("source_commit", "source_tree", "remote_branch_head",
+                  "base_commit"):
+        value = manifest.get(field)
+        if not isinstance(value, str) or sha.fullmatch(value) is None:
+            errors.append(f"manifest {field} is not a 40-char hex SHA")
+    # Legacy `commit` is defined as the source commit at generation
+    # time — never the remote head.
+    if manifest.get("commit") != manifest.get("source_commit"):
+        errors.append("manifest commit is not the source commit at "
+                      "generation time")
+    if manifest.get("github_branch_head") \
+            != manifest.get("remote_branch_head"):
+        errors.append("manifest github_branch_head is not the "
+                      "remote_branch_head")
+    if not isinstance(manifest.get("branch"), str) \
+            or not manifest.get("branch"):
+        errors.append("manifest branch is not a non-empty string")
+    if not isinstance(manifest.get("generated_at_utc"), str) \
+            or not manifest.get("generated_at_utc"):
+        errors.append("manifest generated_at_utc is not a non-empty "
+                      "string")
+    if not isinstance(manifest.get("package_identity"), str) \
+            or not manifest.get("package_identity"):
+        errors.append("manifest package_identity is not a non-empty "
+                      "string")
+    pr_number = manifest.get("pr_number")
+    if pr_number is not None and (not isinstance(pr_number, int)
+                                  or isinstance(pr_number, bool)
+                                  or pr_number <= 0):
+        errors.append("manifest pr_number is neither null nor a "
+                      "positive integer")
+    note = manifest.get("provenance_note")
+    if not isinstance(note, str) or not note:
+        errors.append("manifest provenance_note is not a non-empty "
+                      "string")
+    source = manifest.get("source_commit")
+    remote = manifest.get("remote_branch_head")
+    if isinstance(source, str) and isinstance(remote, str) \
+            and source != remote:
+        # The difference must be reported with BOTH values named —
+        # never conflated, never one silently standing in for the
+        # other.
+        if not isinstance(note, str) or source not in note \
+                or remote not in note:
+            errors.append("manifest provenance_note does not name both "
+                          "source_commit and remote_branch_head")
+    if live_remote_head is not None:
+        if not isinstance(live_remote_head, str) \
+                or sha.fullmatch(live_remote_head) is None:
+            errors.append("live remote head supplied to the validator "
+                          "is not a 40-char hex SHA")
+        elif not is_ancestor and remote != live_remote_head:
+            errors.append(
+                f"manifest remote_branch_head {remote} does not match "
+                f"the live remote head {live_remote_head}")
+    return errors
+
+
+def _make_stub_git(ls_remote_out, ls_remote_rc=0, fetch_rc=0,
+                   fetched_head=""):
+    """Stub (returncode, stdout) git runner for the provenance
+    resolver unit tests: canned ls-remote output, a canned fetch
+    result, and a canned FETCH_HEAD."""
+    def stub(args):
+        if not args:
+            return 1, ""
+        if args[0] == "ls-remote":
+            return ls_remote_rc, ls_remote_out
+        if args[0] == "fetch":
+            return fetch_rc, ""
+        if args[0] == "rev-parse":
+            return 0, fetched_head
+        return 1, ""
+    return stub
 
 
 def main():
@@ -393,12 +597,12 @@ def main():
     # the negative cases tamper in-memory copies without touching the
     # committed manifest on disk.
     manifest_errors = verify_manifest_entries(manifest, ROOT)
-    check("CF-P1-003-R2-MANIFEST: all 186 entries verify "
+    check("CF-P1-003-R2-MANIFEST: all 316 entries verify "
           "(existence + SHA-256 + byte count)",
           not manifest_errors, "; ".join(manifest_errors[:5]))
     manifest_paths = [f["path"] for f in manifest.get("files", [])]
     check("CF-P1-003-R2-MANIFEST: manifest scope is exactly the "
-          "186 managed files",
+          "316 managed files",
           len(manifest_paths) == MANIFEST_EXPECTED_COUNT
           and len(set(manifest_paths)) == MANIFEST_EXPECTED_COUNT,
           f"entries={len(manifest_paths)}")
@@ -556,6 +760,379 @@ def main():
                   "repository root is rejected",
                   any("escapes repository root" in e for e in errs),
                   "; ".join(errs[:3]))
+
+    # --- CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: release-manifest -------
+    # provenance (R1 correction E). The preflight manifest recorded
+    # only the local HEAD (df741a2...) with no distinction between
+    # local source and remote head, and that commit does not exist in
+    # the remote PR history (snapshot-push model). The corrected
+    # manifest carries source_commit, source_tree,
+    # remote_branch_head, base_commit, branch, pr_number,
+    # generated_at_utc and package_identity as separate fields, plus
+    # a provenance_note; the legacy `commit` is defined as the source
+    # commit at generation time. The resolver unit tests use a stub
+    # git runner (no network); the committed artifact is checked
+    # against the live remote obtained via `git ls-remote` (skipped
+    # with a printed SKIP only when the lookup itself fails — a
+    # mismatch is a failure, never a skip). The live check is
+    # ANCESTRY, not equality: the recorded remote head must be the
+    # live head or an ancestor of it, because the snapshot push
+    # that CI tests advances the live head past the recorded
+    # generation-time head (CI #282).
+    BRANCH = "feat/cf-p1-004-universal-production-brain"
+    LIVE_HEAD = "75f26f1d85710c282a7d7dd61158ae83afc07909"
+    # Generation-time pins for the R1-FIX1 regen (commit
+    # 1812954, 2026-11-28): updated on every regen, like
+    # MANIFEST_EXPECTED_COUNT — the manifest records the HEAD it
+    # was built from, and these pins must name that HEAD.
+    SOURCE_HEAD = "18129542f0ee87e5b996dada556ac13587a2f645"
+    SOURCE_TREE = "71e9b0a910e5f16b9bf7bf0cecb4fd37047bb634"
+    BASE_HEAD = "e1571db68ed87fb973c45960a4a3e27e09ba0d06"
+    for rel, mod_name in (("scripts/generate-build-report.py",
+                           "gen_build_r1"),
+                          ("scripts/generate-report.py",
+                           "gen_report_r1")):
+        mod = load_module(mod_name, rel)
+        check(f"CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: {rel} --pr-number "
+              "wins over env",
+              mod.resolve_pr_number(
+                  ["prog", "--pr-number", "5"],
+                  {"CF_PR_NUMBER": "9"}) == 5)
+        check(f"CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: {rel} CF_PR_NUMBER "
+              "is the fallback",
+              mod.resolve_pr_number(["prog"], {"CF_PR_NUMBER": "5"})
+              == 5)
+        check(f"CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: {rel} pr_number "
+              "is None when unknown (never invented)",
+              mod.resolve_pr_number(["prog"], {}) is None)
+        check(f"CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: {rel} pr_number "
+              "is None on a non-numeric value",
+              mod.resolve_pr_number(["prog", "--pr-number", "abc"], {})
+              is None)
+        check(f"CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: {rel} --branch "
+              "wins over env",
+              mod.resolve_branch(["prog", "--branch", BRANCH],
+                                 {"CF_BRANCH": "other"}) == BRANCH)
+        check(f"CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: {rel} CF_BRANCH "
+              "is the fallback",
+              mod.resolve_branch(["prog"], {"CF_BRANCH": BRANCH})
+              == BRANCH)
+        stub_live = _make_stub_git(
+            f"{LIVE_HEAD}\trefs/heads/{BRANCH}\n", fetched_head=LIVE_HEAD)
+        check(f"CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: {rel} "
+              "fetch_remote_branch_head returns the SHA when "
+              "ls-remote and fetch agree",
+              mod.fetch_remote_branch_head(BRANCH, git_fn=stub_live)
+              == LIVE_HEAD)
+        stub_disagree = _make_stub_git(
+            f"{LIVE_HEAD}\trefs/heads/{BRANCH}\n",
+            fetched_head=SOURCE_HEAD)
+        check(f"CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: {rel} "
+              "fetch_remote_branch_head returns None when the fetch "
+              "disagrees with ls-remote",
+              mod.fetch_remote_branch_head(BRANCH, git_fn=stub_disagree)
+              is None)
+        stub_down = _make_stub_git("", ls_remote_rc=1)
+        check(f"CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: {rel} "
+              "fetch_remote_branch_head returns None when ls-remote "
+              "fails",
+              mod.fetch_remote_branch_head(BRANCH, git_fn=stub_down)
+              is None)
+        check(f"CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: {rel} pinned "
+              "remote head verified against matching live remote",
+              mod.resolve_remote_branch_head(
+                  ["prog", "--remote-branch-head", LIVE_HEAD], {},
+                  BRANCH, git_fn=stub_live) == (LIVE_HEAD, True))
+        try:
+            mod.resolve_remote_branch_head(
+                ["prog", "--remote-branch-head", SOURCE_HEAD], {},
+                BRANCH, git_fn=stub_live)
+            pin_mismatch_raises = False
+        except ValueError:
+            pin_mismatch_raises = True
+        check(f"CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: {rel} pinned "
+              "remote head disagreeing with the live remote fails "
+              "closed",
+              pin_mismatch_raises)
+        check(f"CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: {rel} no pin "
+              "resolves the live remote head",
+              mod.resolve_remote_branch_head(
+                  ["prog"], {}, BRANCH, git_fn=stub_live)
+              == (LIVE_HEAD, False))
+        check(f"CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: {rel} "
+              "--github-head is accepted as the remote-head pin",
+              mod.resolve_remote_branch_head(
+                  ["prog", "--github-head", LIVE_HEAD], {}, BRANCH,
+                  git_fn=stub_live) == (LIVE_HEAD, True))
+
+    # Committed artifact: separate provenance fields, all present.
+    for field in ("source_commit", "source_tree", "remote_branch_head",
+                  "base_commit", "branch", "generated_at_utc",
+                  "package_identity", "provenance_note"):
+        check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: manifest carries "
+              f"separate field {field}",
+              field in manifest
+              and manifest.get(field) not in (None, ""))
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: manifest legacy commit "
+          "is the source commit at generation time",
+          manifest.get("commit") == manifest.get("source_commit")
+          == SOURCE_HEAD,
+          f"commit={manifest.get('commit')!r} "
+          f"source={manifest.get('source_commit')!r}")
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: manifest "
+          "github_branch_head is the remote head, not the source",
+          manifest.get("github_branch_head")
+          == manifest.get("remote_branch_head") == LIVE_HEAD
+          and manifest.get("remote_branch_head")
+          != manifest.get("source_commit"),
+          f"github={manifest.get('github_branch_head')!r} "
+          f"remote={manifest.get('remote_branch_head')!r}")
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: source_commit is the "
+          "local HEAD used to build the package",
+          manifest.get("source_commit") == SOURCE_HEAD)
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: source_tree is the "
+          "tree of the source commit",
+          manifest.get("source_tree") == SOURCE_TREE)
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: base_commit is the "
+          "--base value",
+          manifest.get("base_commit") == BASE_HEAD)
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: branch is the "
+          "feature branch",
+          manifest.get("branch") == BRANCH)
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: pr_number is 5",
+          manifest.get("pr_number") == 5)
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: package_identity is "
+          "the delivery package slug",
+          manifest.get("package_identity")
+          == "consistency-frame-p1-006-r2-preflight")
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: source != remote is "
+          "reported with both values and a provenance_note (never "
+          "conflated)",
+          manifest.get("source_commit")
+          != manifest.get("remote_branch_head")
+          and manifest.get("source_commit")
+          in (manifest.get("provenance_note") or "")
+          and manifest.get("remote_branch_head")
+          in (manifest.get("provenance_note") or "")
+          # The note states the divergence in the generator's words
+          # for the actual shape: "snapshot-push model" when both
+          # heads share a tree, "unpushed" / "not the remote
+          # history" when the histories diverged (R1 regen: trees
+          # differ, so the note uses the diverged-history wording).
+          and any(phrase in (manifest.get("provenance_note") or "")
+                  for phrase in ("snapshot-push", "unpushed",
+                                 "not the remote history")),
+          f"note={manifest.get('provenance_note')!r}"[:300])
+
+    def _git_rc(*args):
+        proc = subprocess.run(["git", "-C", ROOT, *args],
+                              capture_output=True, text=True)
+        return proc.returncode, proc.stdout.strip()
+
+    # The source commit is local-only by design under the
+    # snapshot-push model (a push creates a NEW remote commit with
+    # the same tree; local commit SHAs are never in the remote
+    # history — see the header comment of
+    # verify_manifest_provenance). Requiring it to exist in this
+    # clone therefore cannot hold in CI, where the checkout is the
+    # PR merge commit: CI run #282 failed exactly on
+    # `git cat-file -e <source_commit>` for that reason. The
+    # grounding that DOES hold in every environment is the
+    # entry-integrity check below ("all entries verify"): the
+    # manifest's file list, generated from source_tree, must match
+    # the checked-out tree file-for-file (existence + SHA-256 +
+    # byte count). The source commit's object existence is verified
+    # on the author's machine and recorded in the parent
+    # verification note; the SOURCE_HEAD/SOURCE_TREE pins above
+    # catch a mistyped source value. No git cat-file check here —
+    # it would fail every CI run by construction.
+    rc, _ = _git_rc("cat-file", "-e",
+                    f"{manifest.get('base_commit')}^{{commit}}")
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: base_commit exists "
+          "locally (git cat-file -e)", rc == 0)
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: structural provenance "
+          "verifies",
+          not verify_manifest_provenance(manifest),
+          "; ".join(verify_manifest_provenance(manifest)[:3]))
+
+    # Live remote: the committed artifact's remote_branch_head is a
+    # generation-time fact. The snapshot push that CI tests advances
+    # the live head past it, so EQUALITY with the live head can
+    # never hold in CI — CI run #282 failed exactly on that
+    # (manifest ccee2dd, live 75f26f1). The check that CAN hold is
+    # ANCESTRY: the recorded head must be the live head or an
+    # ancestor of it, i.e. the push was linear from the recorded
+    # head. A recorded head from another branch, or a rewritten
+    # history, fails this check. Determined via `git fetch` +
+    # `git merge-base --is-ancestor`; if either cannot run, the
+    # live checks are SKIPPED with a printed note (same pattern as
+    # the ls-remote failure above), never silently passed.
+    live_remote = None
+    try:
+        proc = subprocess.run(
+            ["git", "-C", ROOT, "ls-remote", "origin", BRANCH],
+            capture_output=True, text=True, timeout=120)
+        if proc.returncode == 0:
+            for line in proc.stdout.splitlines():
+                parts = line.split()
+                if len(parts) >= 2 \
+                        and parts[1] == f"refs/heads/{BRANCH}" \
+                        and re.fullmatch(r"[0-9a-f]{40}", parts[0]):
+                    live_remote = parts[0]
+    except Exception:
+        live_remote = None
+    if live_remote is None:
+        print("SKIP CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: live remote "
+              "lookup failed — live-remote checks skipped, not passed")
+    else:
+        recorded_remote = manifest.get("remote_branch_head")
+        ancestor = None
+        try:
+            fetch_proc = subprocess.run(
+                ["git", "-C", ROOT, "fetch", "origin", BRANCH],
+                capture_output=True, text=True, timeout=120)
+            if fetch_proc.returncode == 0 and isinstance(
+                    recorded_remote, str):
+                mb_proc = subprocess.run(
+                    ["git", "-C", ROOT, "merge-base", "--is-ancestor",
+                     recorded_remote, live_remote],
+                    capture_output=True, text=True, timeout=120)
+                if mb_proc.returncode == 0:
+                    ancestor = True
+                elif mb_proc.returncode == 1:
+                    ancestor = False
+        except Exception:
+            ancestor = None
+        if ancestor is None:
+            print("SKIP CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: live "
+                  "remote ancestry could not be determined (fetch "
+                  "or merge-base failed) — live-remote checks "
+                  "skipped, not passed")
+        else:
+            check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: manifest "
+                  "remote_branch_head is the live remote head or "
+                  "an ancestor of it (linear push from the "
+                  "recorded head)",
+                  ancestor,
+                  f"manifest={recorded_remote!r} "
+                  f"live={live_remote!r}")
+            check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: provenance "
+                  "verifies against the live remote head",
+                  not verify_manifest_provenance(
+                      manifest, live_remote, is_ancestor=ancestor),
+                  "; ".join(
+                      verify_manifest_provenance(
+                          manifest, live_remote,
+                          is_ancestor=ancestor)[:3]))
+    # Positive unit case for the ancestry flag: a recorded head
+    # that is an ancestor of the live head is accepted even though
+    # it does not equal the live head (the CI #282 shape:
+    # recorded ccee2dd, live 75f26f1).
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: recorded head that "
+          "is an ancestor of the live head is accepted",
+          not verify_manifest_provenance(
+              manifest, "f" * 40, is_ancestor=True),
+          "; ".join(
+              verify_manifest_provenance(
+                  manifest, "f" * 40, is_ancestor=True)[:3]))
+    # Negative checks: each tampered in-memory copy MUST fail the
+    # provenance validator against the live head (real when the
+    # lookup succeeded, a fixed stand-in otherwise — either way the
+    # validator must reject a remote head that is not the live one).
+    validator_live = live_remote if live_remote is not None \
+        else "d" * 40
+    tampered = copy.deepcopy(manifest)
+    tampered["remote_branch_head"] = tampered["source_commit"]
+    errs = verify_manifest_provenance(tampered, validator_live)
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: remote head set to "
+          "the source commit (conflation) is rejected",
+          any("does not match the live remote head" in e for e in errs),
+          "; ".join(errs[:3]))
+    tampered = copy.deepcopy(manifest)
+    tampered["remote_branch_head"] = "0" * 40
+    tampered["github_branch_head"] = "0" * 40
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: remote head that does "
+          "not match the live remote is rejected",
+          bool(verify_manifest_provenance(tampered, validator_live)))
+    tampered = copy.deepcopy(manifest)
+    del tampered["provenance_note"]
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: missing "
+          "provenance_note is rejected",
+          bool(verify_manifest_provenance(tampered)))
+    tampered = copy.deepcopy(manifest)
+    del tampered["source_commit"]
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: missing source_commit "
+          "is rejected",
+          bool(verify_manifest_provenance(tampered)))
+    tampered = copy.deepcopy(manifest)
+    tampered["commit"] = tampered["remote_branch_head"]
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: legacy commit that is "
+          "not the source commit is rejected",
+          bool(verify_manifest_provenance(tampered)))
+    for bad_pr in (0, "5", -1, True):
+        tampered = copy.deepcopy(manifest)
+        tampered["pr_number"] = bad_pr
+        check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: pr_number "
+              f"{bad_pr!r} is rejected",
+              bool(verify_manifest_provenance(tampered)))
+    tampered = copy.deepcopy(manifest)
+    tampered["pr_number"] = None
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: pr_number null "
+          "(unknown) is accepted, never invented",
+          not verify_manifest_provenance(tampered),
+          "; ".join(verify_manifest_provenance(tampered)[:3]))
+
+    # Both generators produce consistent provenance fields.
+    for field in ("source_commit", "source_tree", "remote_branch_head",
+                  "base_commit", "branch", "pr_number",
+                  "package_identity", "provenance_note",
+                  "generated_at_utc"):
+        check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: build-report.json "
+              f"carries the same {field} as release-manifest.json",
+              build_report.get(field) == manifest.get(field),
+              f"build={build_report.get(field)!r} "
+              f"manifest={manifest.get(field)!r}")
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: build-report.json "
+          "head_commit is the source commit",
+          build_report.get("head_commit") == manifest.get("commit")
+          == manifest.get("source_commit"))
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: build-report.json "
+          "github_branch_head is the remote head",
+          build_report.get("github_branch_head")
+          == manifest.get("github_branch_head")
+          == manifest.get("remote_branch_head"))
+
+    # Entry integrity under the corrected manifest (same reuse as the
+    # R2 group: no duplicates, no unsafe paths, every path exists
+    # with matching byte size and SHA-256).
+    r1_errors = verify_manifest_entries(manifest, ROOT)
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: all entries verify "
+          "(existence + SHA-256 + byte count)",
+          not r1_errors, "; ".join(r1_errors[:5]))
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: no duplicate paths",
+          len(manifest_paths) == len(set(manifest_paths)))
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: no unsafe paths",
+          not any(_is_unsafe_manifest_path(p) for p in manifest_paths))
+
+    # The human-readable reports carry the same provenance.
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: living report "
+          "records the source commit",
+          f"**Source commit:** `{manifest.get('source_commit')}`"
+          in living)
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: living report "
+          "records the remote branch head",
+          f"`{manifest.get('remote_branch_head')}`" in living
+          and "GitHub branch head" in living)
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: living report "
+          "records the package identity",
+          manifest.get("package_identity") in living)
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: BUILD_REPORT_P0.md "
+          "§12 defines the new provenance fields",
+          "source_commit" in build_md
+          and "remote_branch_head" in build_md
+          and "provenance_note" in build_md
+          and "snapshot-push" in build_md
+          and "never claimed to be the remote head" in build_md)
 
     print(f"test_reports: {'PASS' if not failures else 'FAIL'} "
           f"({len(failures)} failure(s))")
