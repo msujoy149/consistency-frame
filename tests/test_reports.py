@@ -309,15 +309,25 @@ def verify_manifest_entries(manifest, root):
 # remote. This validator is pure over the manifest dict (plus the
 # caller-supplied live head), so the negative tests tamper in-memory
 # copies without touching the committed manifest on disk.
-def verify_manifest_provenance(manifest, live_remote_head=None):
+def verify_manifest_provenance(manifest, live_remote_head=None,
+                               is_ancestor=False):
     """Return a list of error strings for the manifest's provenance
     fields; [] means the provenance verifies. `live_remote_head` is
     the live remote head supplied by the caller (e.g. from
-    `git ls-remote`): when given, a remote_branch_head that does not
-    match it is rejected — a manifest must never claim a stale or
-    local-only commit as the live remote head. When None, only the
-    structural provenance is checked (fields present, well-formed,
-    consistent with each other)."""
+    `git ls-remote`): when given and `is_ancestor` is False, a
+    remote_branch_head that does not match it is rejected — a
+    manifest must never claim a stale or local-only commit as the
+    live remote head. When `is_ancestor` is True, the caller has
+    verified via git merge-base that the recorded remote head is
+    an ancestor of the live head (the normal case after the
+    snapshot push that CI tests: the push advances the live head
+    past the recorded generation-time head, so equality can never
+    hold in CI — see the CI-found defect in §7 item 7 of the R1
+    corrections doc). Equality is then not required; the recorded
+    head is still rejected if it is neither the live head nor its
+    ancestor, which only the caller's git check can establish.
+    When None, only the structural provenance is checked (fields
+    present, well-formed, consistent with each other)."""
     errors = []
     if not isinstance(manifest, dict):
         return ["manifest is not an object"]
@@ -373,7 +383,7 @@ def verify_manifest_provenance(manifest, live_remote_head=None):
                 or sha.fullmatch(live_remote_head) is None:
             errors.append("live remote head supplied to the validator "
                           "is not a 40-char hex SHA")
-        elif remote != live_remote_head:
+        elif not is_ancestor and remote != live_remote_head:
             errors.append(
                 f"manifest remote_branch_head {remote} does not match "
                 f"the live remote head {live_remote_head}")
@@ -764,15 +774,19 @@ def main():
     # git runner (no network); the committed artifact is checked
     # against the live remote obtained via `git ls-remote` (skipped
     # with a printed SKIP only when the lookup itself fails — a
-    # mismatch is a failure, never a skip).
+    # mismatch is a failure, never a skip). The live check is
+    # ANCESTRY, not equality: the recorded remote head must be the
+    # live head or an ancestor of it, because the snapshot push
+    # that CI tests advances the live head past the recorded
+    # generation-time head (CI #282).
     BRANCH = "feat/cf-p1-004-universal-production-brain"
-    LIVE_HEAD = "ccee2ddbdf5eb9f007abe56a9da03a0ad8ca00a0"
-    # Generation-time pins for the R1 final regen (commit
-    # 71e2db4, 2026-11-28): updated on every regen, like
+    LIVE_HEAD = "75f26f1d85710c282a7d7dd61158ae83afc07909"
+    # Generation-time pins for the R1-FIX1 regen (commit
+    # 1812954, 2026-11-28): updated on every regen, like
     # MANIFEST_EXPECTED_COUNT — the manifest records the HEAD it
     # was built from, and these pins must name that HEAD.
-    SOURCE_HEAD = "71e2db4fc6df2be9d6461ec6ef295d9752283888"
-    SOURCE_TREE = "c3d20d0d92a77f28860fa5c58331ea1398ba63ef"
+    SOURCE_HEAD = "18129542f0ee87e5b996dada556ac13587a2f645"
+    SOURCE_TREE = "71e9b0a910e5f16b9bf7bf0cecb4fd37047bb634"
     BASE_HEAD = "e1571db68ed87fb973c45960a4a3e27e09ba0d06"
     for rel, mod_name in (("scripts/generate-build-report.py",
                            "gen_build_r1"),
@@ -915,16 +929,23 @@ def main():
                               capture_output=True, text=True)
         return proc.returncode, proc.stdout.strip()
 
-    rc, _ = _git_rc("cat-file", "-e",
-                    f"{manifest.get('source_commit')}^{{commit}}")
-    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: source_commit exists "
-          "locally (git cat-file -e)", rc == 0)
-    rc, tree_out = _git_rc("rev-parse",
-                           f"{manifest.get('source_commit')}^{{tree}}")
-    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: source_tree matches "
-          "the source commit's tree",
-          rc == 0 and tree_out == manifest.get("source_tree"),
-          f"tree={tree_out!r}")
+    # The source commit is local-only by design under the
+    # snapshot-push model (a push creates a NEW remote commit with
+    # the same tree; local commit SHAs are never in the remote
+    # history — see the header comment of
+    # verify_manifest_provenance). Requiring it to exist in this
+    # clone therefore cannot hold in CI, where the checkout is the
+    # PR merge commit: CI run #282 failed exactly on
+    # `git cat-file -e <source_commit>` for that reason. The
+    # grounding that DOES hold in every environment is the
+    # entry-integrity check below ("all entries verify"): the
+    # manifest's file list, generated from source_tree, must match
+    # the checked-out tree file-for-file (existence + SHA-256 +
+    # byte count). The source commit's object existence is verified
+    # on the author's machine and recorded in the parent
+    # verification note; the SOURCE_HEAD/SOURCE_TREE pins above
+    # catch a mistyped source value. No git cat-file check here —
+    # it would fail every CI run by construction.
     rc, _ = _git_rc("cat-file", "-e",
                     f"{manifest.get('base_commit')}^{{commit}}")
     check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: base_commit exists "
@@ -934,12 +955,18 @@ def main():
           not verify_manifest_provenance(manifest),
           "; ".join(verify_manifest_provenance(manifest)[:3]))
 
-    # Live remote: the committed artifact's remote_branch_head must
-    # match the live remote head of the branch right now. The
-    # manifest is a generation-time record, so this check passes in
-    # the window between regen and the next snapshot push and must
-    # be re-run after a regen — it is the fail-closed proof that a
-    # stale or local-only commit is never recorded as the live head.
+    # Live remote: the committed artifact's remote_branch_head is a
+    # generation-time fact. The snapshot push that CI tests advances
+    # the live head past it, so EQUALITY with the live head can
+    # never hold in CI — CI run #282 failed exactly on that
+    # (manifest ccee2dd, live 75f26f1). The check that CAN hold is
+    # ANCESTRY: the recorded head must be the live head or an
+    # ancestor of it, i.e. the push was linear from the recorded
+    # head. A recorded head from another branch, or a rewritten
+    # history, fails this check. Determined via `git fetch` +
+    # `git merge-base --is-ancestor`; if either cannot run, the
+    # live checks are SKIPPED with a printed note (same pattern as
+    # the ls-remote failure above), never silently passed.
     live_remote = None
     try:
         proc = subprocess.run(
@@ -958,16 +985,56 @@ def main():
         print("SKIP CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: live remote "
               "lookup failed — live-remote checks skipped, not passed")
     else:
-        check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: manifest "
-              "remote_branch_head matches the live remote head",
-              manifest.get("remote_branch_head") == live_remote,
-              f"manifest={manifest.get('remote_branch_head')!r} "
-              f"live={live_remote!r}")
-        check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: provenance "
-              "verifies against the live remote head",
-              not verify_manifest_provenance(manifest, live_remote),
-              "; ".join(
-                  verify_manifest_provenance(manifest, live_remote)[:3]))
+        recorded_remote = manifest.get("remote_branch_head")
+        ancestor = None
+        try:
+            fetch_proc = subprocess.run(
+                ["git", "-C", ROOT, "fetch", "origin", BRANCH],
+                capture_output=True, text=True, timeout=120)
+            if fetch_proc.returncode == 0 and isinstance(
+                    recorded_remote, str):
+                mb_proc = subprocess.run(
+                    ["git", "-C", ROOT, "merge-base", "--is-ancestor",
+                     recorded_remote, live_remote],
+                    capture_output=True, text=True, timeout=120)
+                if mb_proc.returncode == 0:
+                    ancestor = True
+                elif mb_proc.returncode == 1:
+                    ancestor = False
+        except Exception:
+            ancestor = None
+        if ancestor is None:
+            print("SKIP CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: live "
+                  "remote ancestry could not be determined (fetch "
+                  "or merge-base failed) — live-remote checks "
+                  "skipped, not passed")
+        else:
+            check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: manifest "
+                  "remote_branch_head is the live remote head or "
+                  "an ancestor of it (linear push from the "
+                  "recorded head)",
+                  ancestor,
+                  f"manifest={recorded_remote!r} "
+                  f"live={live_remote!r}")
+            check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: provenance "
+                  "verifies against the live remote head",
+                  not verify_manifest_provenance(
+                      manifest, live_remote, is_ancestor=ancestor),
+                  "; ".join(
+                      verify_manifest_provenance(
+                          manifest, live_remote,
+                          is_ancestor=ancestor)[:3]))
+    # Positive unit case for the ancestry flag: a recorded head
+    # that is an ancestor of the live head is accepted even though
+    # it does not equal the live head (the CI #282 shape:
+    # recorded ccee2dd, live 75f26f1).
+    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: recorded head that "
+          "is an ancestor of the live head is accepted",
+          not verify_manifest_provenance(
+              manifest, "f" * 40, is_ancestor=True),
+          "; ".join(
+              verify_manifest_provenance(
+                  manifest, "f" * 40, is_ancestor=True)[:3]))
     # Negative checks: each tampered in-memory copy MUST fail the
     # provenance validator against the live head (real when the
     # lookup succeeded, a fixed stand-in otherwise — either way the

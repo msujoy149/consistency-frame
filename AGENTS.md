@@ -1070,6 +1070,18 @@ step-by-step order for every video, in §7).
   `provenance_note`; legacy `commit` = source, `github_branch_head`
   = remote head. Works WITH the lag-one-commit pattern: a
   local-only commit is never labelled as the remote head.
+  **CI-found correction (run #282):** the validation asserted
+  live equality and local source-commit existence; both are
+  impossible in CI under the snapshot-push model (the source
+  commit is local-only, and the tested push advances the live
+  head past the recorded generation-time value). The live check
+  is now ANCESTRY (`git merge-base --is-ancestor` after fetch):
+  the recorded head must be the live head or an ancestor of it;
+  the source commit's content is grounded by the unconditional
+  manifest entry-integrity check. See the corrections doc §E
+  ("CI-found defect") and §7 item 7. Suite
+  `CF-P1-006-R2-PREFLIGHT-R1-MANIFEST`
+  (76 checks, inside `tests/test_reports.py`).
   Schemas gained the fields additively; the repo validator
   (`scripts/validate-repo.py`) was fixed to handle JSON Schema
   union types (`["integer", "null"]` previously raised

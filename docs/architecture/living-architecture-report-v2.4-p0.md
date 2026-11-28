@@ -1,6 +1,6 @@
 # Living Architecture Report — v2.4 P0 (Brain Architecture Amendment)
 
-**Generated:** 2026-11-28 17:30 UTC — from canonical records (`registry/*.json`,
+**Generated:** 2026-11-28 18:29 UTC — from canonical records (`registry/*.json`,
 `schemas/`, `architecture/*.yaml`, git state, `tests/last-run.json`). Do not edit the inventory
 numbers by hand; regenerate with `python3 scripts/generate-report.py`.
 
@@ -23,16 +23,16 @@ video production/editing). See
 **Repository:** https://github.com/msujoy149/consistency-frame
 **Base branch/commit:** `main` / `e1571db68ed87fb973c45960a4a3e27e09ba0d06`
 **Feature branch:** `feat/cf-p1-004-universal-production-brain`
-**Head commit:** `71e2db4fc6df2be9d6461ec6ef295d9752283888`
-**Source commit:** `71e2db4fc6df2be9d6461ec6ef295d9752283888` (exact local HEAD this report was built from)
-**Source tree:** `c3d20d0d92a77f28860fa5c58331ea1398ba63ef`
-**GitHub branch head:** `ccee2ddbdf5eb9f007abe56a9da03a0ad8ca00a0` (live remote head of
+**Head commit:** `18129542f0ee87e5b996dada556ac13587a2f645`
+**Source commit:** `18129542f0ee87e5b996dada556ac13587a2f645` (exact local HEAD this report was built from)
+**Source tree:** `71e9b0a910e5f16b9bf7bf0cecb4fd37047bb634`
+**GitHub branch head:** `75f26f1d85710c282a7d7dd61158ae83afc07909` (live remote head of
 `feat/cf-p1-004-universal-production-brain` at generation time, verified via ls-remote + fetch;
 pushing this regenerated report advances the branch head by one
 docs-only commit — see `docs/implementation/BUILD_REPORT_P0.md` §12)
 **Pull request:** `5` (null when unknown — never invented)
 **Package identity:** `consistency-frame-p1-006-r2-preflight`
-**Provenance:** source_commit 71e2db4fc6df2be9d6461ec6ef295d9752283888 is the exact local HEAD the package was built from; remote_branch_head ccee2ddbdf5eb9f007abe56a9da03a0ad8ca00a0 is the live head of feat/cf-p1-004-universal-production-brain at generation time. The two are different commits and neither is claimed to be the other. Local commits since the last push are unpushed and the local history is not the remote history.
+**Provenance:** source_commit 18129542f0ee87e5b996dada556ac13587a2f645 is the exact local HEAD the package was built from; remote_branch_head 75f26f1d85710c282a7d7dd61158ae83afc07909 is the live head of feat/cf-p1-004-universal-production-brain at generation time. The two are different commits and neither is claimed to be the other. Local commits since the last push are unpushed and the local history is not the remote history.
 **Architecture/report version:** v2.4 P0 (work order CF-WO-P0-001, revised)
 **Previous report:** `docs/architecture/living-architecture-report-v2.3-p0.md` — the v2.3 baseline (retained, not rewritten).
 
@@ -709,4 +709,4 @@ this branch.
 - Live repo verified: 2026-11-22 (base `e1571db68ed87fb973c45960a4a3e27e09ba0d06`).
 - Handoff package read: 2026-11-22 (all Markdown files + both DOCX
   text-extracted; ZIP snapshot identical to live `main` for tracked files).
-- Report generated: 2026-11-28 17:30 UTC.
+- Report generated: 2026-11-28 18:29 UTC.

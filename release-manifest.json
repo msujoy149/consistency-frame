@@ -2,15 +2,15 @@
   "schema_version": "2.3",
   "version": "2.4-p0",
   "branch": "feat/cf-p1-004-universal-production-brain",
-  "commit": "71e2db4fc6df2be9d6461ec6ef295d9752283888",
-  "github_branch_head": "ccee2ddbdf5eb9f007abe56a9da03a0ad8ca00a0",
-  "source_commit": "71e2db4fc6df2be9d6461ec6ef295d9752283888",
-  "source_tree": "c3d20d0d92a77f28860fa5c58331ea1398ba63ef",
-  "remote_branch_head": "ccee2ddbdf5eb9f007abe56a9da03a0ad8ca00a0",
+  "commit": "18129542f0ee87e5b996dada556ac13587a2f645",
+  "github_branch_head": "75f26f1d85710c282a7d7dd61158ae83afc07909",
+  "source_commit": "18129542f0ee87e5b996dada556ac13587a2f645",
+  "source_tree": "71e9b0a910e5f16b9bf7bf0cecb4fd37047bb634",
+  "remote_branch_head": "75f26f1d85710c282a7d7dd61158ae83afc07909",
   "base_commit": "e1571db68ed87fb973c45960a4a3e27e09ba0d06",
   "pr_number": 5,
   "package_identity": "consistency-frame-p1-006-r2-preflight",
-  "provenance_note": "source_commit 71e2db4fc6df2be9d6461ec6ef295d9752283888 is the exact local HEAD the package was built from; remote_branch_head ccee2ddbdf5eb9f007abe56a9da03a0ad8ca00a0 is the live head of feat/cf-p1-004-universal-production-brain at generation time. The two are different commits and neither is claimed to be the other. Local commits since the last push are unpushed and the local history is not the remote history.",
+  "provenance_note": "source_commit 18129542f0ee87e5b996dada556ac13587a2f645 is the exact local HEAD the package was built from; remote_branch_head 75f26f1d85710c282a7d7dd61158ae83afc07909 is the live head of feat/cf-p1-004-universal-production-brain at generation time. The two are different commits and neither is claimed to be the other. Local commits since the last push are unpushed and the local history is not the remote history.",
   "files": [
     {
       "path": ".gitattributes",
@@ -29,8 +29,8 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "282416e46220d4a63541a51096b1009be7332a588295e7ab432a115e58cfba8c",
-      "bytes": 78928
+      "sha256": "0752956777c5d0f7f9873a3227c4c8d0ab9ce0e8c0388d18e0fd72067e00e507",
+      "bytes": 79620
     },
     {
       "path": "CHANGELOG.md",
@@ -149,7 +149,7 @@
     },
     {
       "path": "docs/architecture/living-architecture-report-v2.4-p0.md",
-      "sha256": "1d104a40046f98297492344fce63a4d633704a266fe66a618ea8723c46b90457",
+      "sha256": "08341675903d705cbcbd1ba154d6c5cad6afb0d1e9b31cc8558c159ce5ee5ef0",
       "bytes": 38975
     },
     {
@@ -159,8 +159,8 @@
     },
     {
       "path": "docs/implementation/BUILD_REPORT_P0.md",
-      "sha256": "0b284046a8399d1d40f8c894cd9c7bf5e3101e3835c887e73190ced2927bdaf4",
-      "bytes": 83466
+      "sha256": "577ea1cd54fd95020fa69ca77eb459d0c4918148e6a8d0416f8947e6aa10cb46",
+      "bytes": 83745
     },
     {
       "path": "docs/implementation/CF-WO-P0-001-plan.md",
@@ -264,8 +264,8 @@
     },
     {
       "path": "docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-R1-corrections.md",
-      "sha256": "6b5287b7809043bf06416f8a354352ce52162522bfcc9bea70c88294ee3f7086",
-      "bytes": 20579
+      "sha256": "d38665304f93638c2e23c54e2bcf6dd541cd350693085d89c115d4c9acdde1f0",
+      "bytes": 24319
     },
     {
       "path": "docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-corrections.md",
@@ -309,7 +309,7 @@
     },
     {
       "path": "docs/implementation/build-report.json",
-      "sha256": "9efdae3a0c57d4c0584f33cef8892ea4fe189c993b00b4ee5cd4c799ec86c67f",
+      "sha256": "b2e61cbc4712154bec290e75d121b25d199c370487ec51a26fefdcabc07df48b",
       "bytes": 41427
     },
     {
@@ -1539,8 +1539,8 @@
     },
     {
       "path": "tests/test_reports.py",
-      "sha256": "26dbed7deb6ef72144d4ec0ed57515b05db721953058946b98c8c436effc4532",
-      "bytes": 55087
+      "sha256": "994cf1482861721412421d5a491630a5752f36e6408f372c9b202a8e02ff8a8f",
+      "bytes": 58731
     },
     {
       "path": "tests/test_routing.py",
@@ -2055,5 +2055,5 @@
       "result": "PASS"
     }
   ],
-  "generated_at_utc": "2026-11-28T17:30:01Z"
+  "generated_at_utc": "2026-11-28T18:29:02Z"
 }

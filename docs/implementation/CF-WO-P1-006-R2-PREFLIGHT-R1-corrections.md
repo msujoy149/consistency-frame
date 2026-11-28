@@ -176,9 +176,45 @@ value must match at least one member; `"null"` means the value
 is `None`). Verified directly: null and 5 accepted; `"x"` and
 `true` rejected.
 
+**CI-found defect (run #282, 2026-11-28).** The validation added
+for this correction asserted two things that cannot hold in CI
+under the snapshot-push model, and the run failed on them (6
+`test_reports.py` entries; all other jobs passed):
+
+- `source_commit exists locally (git cat-file -e)` and
+  `source_tree matches the source commit's tree`: the source
+  commit (`71e2db4`) is local-only by design — the snapshot push
+  creates a NEW remote commit (`75f26f1`) with the same tree and
+  never pushes the local commits — so the commit object does not
+  exist in the CI clone (which checks out the PR merge commit).
+- `remote_branch_head matches the live remote head` and
+  `provenance verifies against the live remote head`: the recorded
+  head (`ccee2dd`) is a generation-time fact; the very push CI
+  tests advances the live head past it (`75f26f1`), so equality
+  can never hold in CI. The check as written could only pass in
+  the pre-push window.
+
+**Fix.** The validation now asserts what the model actually
+guarantees: (1) the source commit's *content* is grounded by the
+unconditional entry-integrity check (the manifest's file list,
+generated from `source_tree`, must match the checked-out tree
+file-for-file — that check passed in CI); the source commit's
+object existence is verified on the author's machine and
+recorded in the parent verification note, and the
+`SOURCE_HEAD`/`SOURCE_TREE` pins catch a mistyped source value;
+the two `cat-file` checks are removed, not weakened — their
+guard moves to the entry-integrity check. (2) The live check is
+ANCESTRY, not equality: the recorded head must be the live head
+or an ancestor of it (`git fetch` + `git merge-base
+--is-ancestor`), i.e. the push was linear from the recorded
+head. `verify_manifest_provenance()` gains an `is_ancestor`
+flag for this; the pure-function tamper checks (a head that is
+neither live nor an ancestor) still reject. A recorded head from
+another branch, or a rewritten history, still fails.
+
 **Evidence.** New test group
 `CF-P1-006-R2-PREFLIGHT-R1-MANIFEST` in `tests/test_reports.py`,
-77 checks. Regenerated values at the time of the fix: source
+76 checks. Regenerated values at the time of the fix: source
 `64095ca`, remote `ccee2dd`, base `e1571db6`, branch
 `feat/cf-p1-004-universal-production-brain`, PR 5, generated_at
 `2026-11-28T10:55:12Z`, package
@@ -341,6 +377,13 @@ background. The I2V suite's coverage check was renamed from
    corrections doc) is recorded in the count comment. These are
    pins on the regen's outputs, not behavior: the underlying
    never-conflated property is still asserted.
+7. **CI-found validation defect (run #282).** The R1 manifest
+   validation asserted live equality and local source-commit
+   existence; both are impossible in CI under the snapshot-push
+   model. See §E ("CI-found defect") for the full account and
+   the ancestry fix. The R1 features themselves were unaffected
+   (p1-006-execution and both windows jobs passed; the failure
+   was confined to `test_reports.py`).
 
 ## §8. Superseded figures (do not present as current)
 
@@ -357,7 +400,7 @@ background. The I2V suite's coverage check was renamed from
   `CF-P1-006-R2-PREFLIGHT-R1-AUTH` 64/64,
   `CF-P1-006-R2-PREFLIGHT-R1-MEDIA` 49/49,
   `CF-P1-006-R2-PREFLIGHT-R1-ELEMENTS` 34/34,
-  `CF-P1-006-R2-PREFLIGHT-R1-MANIFEST` 77 checks (inside
+  `CF-P1-006-R2-PREFLIGHT-R1-MANIFEST` 76 checks (inside
   `tests/test_reports.py`),
   `CF-P1-006-R2-PREFLIGHT-STORYBOARD` 75/75,
   `CF-P1-006-R2-PREFLIGHT` 99/99,
@@ -365,20 +408,27 @@ background. The I2V suite's coverage check was renamed from
   `CF-P1-006-R1-CHARACTER` 69/69 (including the corrected
   line-spans-shots check).
 - Full suite: **129/129 entries PASS, 0 failures** (final run,
-  2026-11-28, after the regen + pin fixes; `tests/last-run.json`
-  records it). Per-suite counts verified individually: AUTH 64,
-  MEDIA 49, ELEMENTS 34, MANIFEST 77, STORYBOARD 75, PREFLIGHT
-  99, I2V 90, R1-CHARACTER 69. No suite-wide check total is
-  printed by `tests/run-tests.sh`, and several suites print
-  failure counts only (routing, modes, reports, validate-repo),
-  so no new check total is claimed here; the last CI-verified
-  total at the starting HEAD was 1,403 checks over 126 entries.
-  Run history: run 1 — 122/129 pass (1 P0-SCHEMA validator
-  crash, fixed in §7 item 5; 6 report entries, manifest
-  staleness before the final regen); run 2 — 123/129 pass (6
-  report entries, corrections-doc staleness from an
-  edit-after-regen sequencing slip, fixed by the post-suite
-  regen + pin update); run 3 — 129/129 clean.
+  2026-11-28, after the FIX1 regen + pin fixes;
+  `tests/last-run.json` records it). Per-suite counts verified
+  individually: AUTH 64, MEDIA 49, ELEMENTS 34, MANIFEST 76,
+  STORYBOARD 75, PREFLIGHT 99, I2V 90, R1-CHARACTER 69. No
+  suite-wide check total is printed by `tests/run-tests.sh`, and
+  several suites print failure counts only (routing, modes,
+  reports, validate-repo), so no new check total is claimed
+  here; the last CI-verified total at the starting HEAD was
+  1,403 checks over 126 entries. Run history: run 1 — 122/129
+  pass (1 P0-SCHEMA validator crash, fixed in §7 item 5; 6
+  report entries, manifest staleness before the final regen);
+  run 2 — 123/129 pass (6 report entries, corrections-doc
+  staleness from an edit-after-regen sequencing slip, fixed by
+  the post-suite regen + pin update); run 3 — 129/129 clean.
+  FIX1 runs (CI #282 validation defect, §7 item 7): run 4 —
+  123/129 pass (6 report entries only — AGENTS.md and this doc
+  edited after regen #2, so their manifest hashes went stale;
+  fixed by regen #3); run 5 — **129/129 clean** (after regen
+  #3; the ancestry fix itself verified by the 76 MANIFEST
+  checks passing, including the live-ancestry check against
+  the live head 75f26f1).
 - Driver: exit 2, plan BLOCKED, `final_mp4` null, 10 shots,
   $13.44 (verified by direct run).
 - Master Prompt v4.20 md5 `d9785e89f528081dda5064a2741a0450`
@@ -400,6 +450,21 @@ background. The I2V suite's coverage check was renamed from
   line spanning two shots is allowed. The orphan-shot check
   (a shot with no line AND no purpose) is unchanged and still
   passes.
+- `tests/test_reports.py` (MANIFEST group, CI #282 fix): the two
+  `cat-file` checks asserted the source commit exists in the
+  clone and its tree matches — impossible in CI because the
+  source commit is local-only by design under snapshot-push.
+  Their guard moves to the unconditional entry-integrity check
+  (manifest file list vs checked-out tree), which already exists
+  and passed in CI; the pins still catch a mistyped source
+  value. The two live-remote checks asserted equality with the
+  live head — impossible in CI because the tested push advances
+  the head past the recorded generation-time value. Corrected to
+  ANCESTRY (`git merge-base --is-ancestor` after fetch): the
+  recorded head must be the live head or an ancestor of it. The
+  anti-conflation protection is unchanged (a head that is
+  neither live nor an ancestor is still rejected, and the
+  tamper checks still fail it). MANIFEST check count 77 → 76.
 
 ## What is still blocked / open
 
