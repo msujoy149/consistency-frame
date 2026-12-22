@@ -720,6 +720,10 @@ def mixed_job(session, job_id="job-mixed-001", policy_value=None,
     with the policy, bundle built with the stamped registries,
     snapshot stored on the job. Returns (bundle, job)."""
     characters, voices = registries(session)
+    # These fixtures predate CF-CINEMA-1.0 shot records; keep them
+    # explicitly on the legacy import path. New-job strictness is tested
+    # by tests/test_production_orchestrator.py.
+    job_flags.setdefault("legacy_compatibility", True)
     job = create_production_job(
         session, job_id, "proj-test-001",
         {"delivery_profile": "short-form-15-60s"},
@@ -1058,7 +1062,8 @@ def _binding_group():
                 create_production_job(
                     session, "job-excluded-001", "proj-test-001",
                     {"delivery_profile": "short-form-15-60s"},
-                    identity_policy=excluded_policy),
+                    identity_policy=excluded_policy,
+                    legacy_compatibility=True),
                 "ANALYZING"),
             T.fresh_routing_plan(session), mixed_script(),
             mixed_profile(), mixed_draft(), mixed_analysis(),
@@ -1594,7 +1599,7 @@ def _new_only_group():
     job = create_production_job(
         session, "job-newonly-001", "proj-test-001",
         {"delivery_profile": "short-form-15-60s"},
-        identity_policy=new_policy)
+        identity_policy=new_policy, legacy_compatibility=True)
     job = transition_job(session, job, "ANALYZING")
     bundle, job = build_production_bundle(
         session, job, T.fresh_routing_plan(session), script, profile,
@@ -1810,7 +1815,7 @@ def _f1_plan(session, job_id, pol, script, profile, draft, analysis,
         session, job_id, "proj-test-001",
         {"delivery_profile": analysis["format_profile"][
             "delivery_profile"]},
-        identity_policy=pol)
+        identity_policy=pol, legacy_compatibility=True)
     job = transition_job(session, job, "ANALYZING")
     return plan_script_to_production(
         session, job, script, profile, draft, analysis,
