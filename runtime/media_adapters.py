@@ -1298,6 +1298,201 @@ class ComfyUILocalAdapter(MediaAdapter):
             return result, unresolved
         return value, unresolved
 
+
+    def _validate_workflow_attestation(self, workflow_path, context):
+        """Verify the operator's FREE_ONLY ComfyUI execution attestation.
+
+        This validates declarations and local hashes; it cannot prove that
+        the host firewall/container actually blocks egress. The attestation
+        therefore remains an operator-reviewed prerequisite, not a claim
+        that this Python process sandboxes custom-node code.
+        """
+        attestation_path = (context or {}).get(
+            "workflow_attestation_path")
+        if not attestation_path:
+            raise MediaExecutionError(
+                "FREE_ONLY ComfyUI execution requires a workflow "
+                "attestation file",
+                code="authorization-required")
+        attestation_file = self._workspace_file(attestation_path)
+        try:
+            with open(attestation_file, "rb") as handle:
+                attestation_bytes = handle.read(1024 * 1024 + 1)
+            if len(attestation_bytes) > 1024 * 1024:
+                raise MediaExecutionError(
+                    "ComfyUI attestation exceeds 1 MiB")
+            attestation = json.loads(attestation_bytes.decode("utf-8"))
+        except MediaExecutionError:
+            raise
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            raise MediaExecutionError(
+                "ComfyUI attestation is unreadable or invalid JSON") from exc
+        if not isinstance(attestation, dict):
+            raise MediaExecutionError(
+                "ComfyUI attestation must be a JSON object")
+        if attestation.get("schema_version") != "1.0":
+            raise MediaExecutionError(
+                "ComfyUI attestation schema_version must be '1.0'")
+        if attestation.get("provider_policy") != "FREE_ONLY":
+            raise MediaExecutionError(
+                "ComfyUI attestation must explicitly declare FREE_ONLY")
+        review = attestation.get("operator_review")
+        if (not isinstance(review, dict)
+                or review.get("license_chain_reviewed") is not True
+                or review.get("network_isolation_verified") is not True
+                or not isinstance(review.get("reviewer"), str)
+                or not review.get("reviewer").strip()):
+            raise MediaExecutionError(
+                "ComfyUI attestation needs an identified operator who "
+                "reviewed every licence and verified network isolation")
+
+        workflow_file = self._workspace_file(workflow_path)
+        with open(workflow_file, "rb") as handle:
+            workflow_bytes = handle.read(16 * 1024 * 1024 + 1)
+        if len(workflow_bytes) > 16 * 1024 * 1024:
+            raise MediaExecutionError("ComfyUI workflow exceeds 16 MiB")
+        workflow_hash = hashlib.sha256(workflow_bytes).hexdigest()
+        if attestation.get("workflow_sha256") != workflow_hash:
+            raise MediaExecutionError(
+                "ComfyUI workflow hash does not match its attestation")
+        workflow = self._load_workflow(workflow_path)
+        serialized = json.dumps(workflow, ensure_ascii=False, sort_keys=True)
+        if re.search(r"https?://", serialized, re.IGNORECASE):
+            raise MediaExecutionError(
+                "ComfyUI workflow contains a remote URL; FREE_ONLY "
+                "workflows must use local model and asset references")
+        if re.search(
+                r'"(?:api[_-]?key|authorization|bearer|password|secret|token)"',
+                serialized, re.IGNORECASE):
+            raise MediaExecutionError(
+                "ComfyUI workflow contains a credential-like field")
+
+        model_root = (context or {}).get("model_root")
+        if not isinstance(model_root, str) or not model_root:
+            raise MediaExecutionError(
+                "ComfyUI context.model_root must name the local model directory")
+        model_root_real = os.path.realpath(model_root)
+        if not os.path.isdir(model_root_real):
+            raise MediaExecutionError(
+                "ComfyUI model_root must be an existing local directory")
+        components = attestation.get("model_components")
+        if not isinstance(components, list) or not components:
+            raise MediaExecutionError(
+                "ComfyUI attestation must enumerate model components")
+        seen_models = set()
+        for component in components:
+            if not isinstance(component, dict):
+                raise MediaExecutionError(
+                    "ComfyUI model component attestations must be objects")
+            relative = component.get("path")
+            if (not isinstance(relative, str) or not relative
+                    or relative.startswith(("/", "\\\\"))
+                    or ".." in relative.replace("\\\\", "/").split("/")):
+                raise MediaExecutionError(
+                    "ComfyUI model component path must be relative and safe")
+            model_file = os.path.realpath(os.path.join(
+                model_root_real, *relative.replace("\\\\", "/").split("/")))
+            if (model_file == model_root_real
+                    or not model_file.startswith(model_root_real + os.sep)
+                    or not os.path.isfile(model_file)):
+                raise MediaExecutionError(
+                    f"ComfyUI model component is missing or outside model_root: "
+                    f"{relative!r}")
+            with open(model_file, "rb") as handle:
+                digest = hashlib.sha256(handle.read()).hexdigest()
+            if component.get("sha256") != digest:
+                raise MediaExecutionError(
+                    f"ComfyUI model component hash mismatch: {relative!r}")
+            if (not isinstance(component.get("license_spdx"), str)
+                    or not component.get("license_spdx").strip()
+                    or component.get("commercial_use_approved") is not True):
+                raise MediaExecutionError(
+                    f"ComfyUI model component lacks a reviewed commercial "
+                    f"licence declaration: {relative!r}")
+            license_url = component.get("license_url")
+            try:
+                parsed_license = urllib.parse.urlsplit(license_url)
+            except (TypeError, ValueError):
+                parsed_license = None
+            if (parsed_license is None or parsed_license.scheme != "https"
+                    or not parsed_license.hostname
+                    or parsed_license.username is not None
+                    or parsed_license.password is not None):
+                raise MediaExecutionError(
+                    f"ComfyUI model component needs an HTTPS licence source: "
+                    f"{relative!r}")
+            seen_models.add(relative)
+
+        classes = {node["class_type"] for node in workflow.values()}
+        node_records = attestation.get("nodes")
+        if not isinstance(node_records, list):
+            raise MediaExecutionError(
+                "ComfyUI attestation must enumerate workflow node packages")
+        declared = {}
+        for record in node_records:
+            if not isinstance(record, dict):
+                raise MediaExecutionError(
+                    "ComfyUI node attestations must be objects")
+            class_type = record.get("class_type")
+            if not isinstance(class_type, str) or not class_type:
+                raise MediaExecutionError(
+                    "ComfyUI node attestation is missing class_type")
+            if class_type in declared:
+                raise MediaExecutionError(
+                    f"duplicate ComfyUI node attestation: {class_type}")
+            revision = record.get("revision")
+            if (not isinstance(revision, str)
+                    or re.fullmatch(r"[0-9a-f]{40}", revision) is None):
+                raise MediaExecutionError(
+                    f"ComfyUI node {class_type!r} needs a pinned 40-char revision")
+            if (not isinstance(record.get("package"), str)
+                    or not record.get("package").strip()
+                    or not isinstance(record.get("license_spdx"), str)
+                    or not record.get("license_spdx").strip()
+                    or record.get("commercial_use_approved") is not True
+                    or record.get("network_access") != "none"):
+                raise MediaExecutionError(
+                    f"ComfyUI node {class_type!r} is not approved as a "
+                    "commercial, no-network dependency")
+            license_url = record.get("license_url")
+            try:
+                parsed_license = urllib.parse.urlsplit(license_url)
+            except (TypeError, ValueError):
+                parsed_license = None
+            if (parsed_license is None or parsed_license.scheme != "https"
+                    or not parsed_license.hostname):
+                raise MediaExecutionError(
+                    f"ComfyUI node {class_type!r} needs an HTTPS licence source")
+            declared[class_type] = record
+        missing_nodes = sorted(classes - set(declared))
+        if missing_nodes:
+            raise MediaExecutionError(
+                "ComfyUI workflow uses unattested node classes: "
+                + ", ".join(missing_nodes))
+
+        isolation = attestation.get("network_isolation")
+        methods = {"container-no-network", "vm-no-network", "host-firewall"}
+        if (not isinstance(isolation, dict)
+                or isolation.get("enabled") is not True
+                or isolation.get("egress_blocked") is not True
+                or isolation.get("method") not in methods):
+            raise MediaExecutionError(
+                "ComfyUI needs operator-verified OS/container network "
+                "isolation with outbound traffic blocked")
+        evidence_path = isolation.get("evidence_path")
+        evidence_file = self._workspace_file(evidence_path)
+        if os.path.getsize(evidence_file) <= 0:
+            raise MediaExecutionError(
+                "ComfyUI network-isolation evidence file is empty")
+        return {
+            "workflow_sha256": workflow_hash,
+            "attestation_sha256": hashlib.sha256(
+                attestation_bytes).hexdigest(),
+            "model_components": sorted(seen_models),
+            "node_classes": sorted(classes),
+            "network_isolation_method": isolation.get("method"),
+        }
+
     def preflight(self, packet, context):
         errors = super().preflight(packet, context)
         if not isinstance(context, dict):
@@ -1308,7 +1503,8 @@ class ComfyUILocalAdapter(MediaAdapter):
                 "context.workflow_path must name a saved API-format workflow")
         try:
             if context.get("workflow_path"):
-                self._load_workflow(context["workflow_path"])
+                self._validate_workflow_attestation(
+                    context["workflow_path"], context)
             self._json_request("GET", "/system_stats")
         except MediaExecutionError as exc:
             errors.extend(exc.errors)
@@ -1317,7 +1513,12 @@ class ComfyUILocalAdapter(MediaAdapter):
     def translate(self, packet, context):
         request = super().translate(packet, context)
         request["workflow_path"] = context["workflow_path"]
+        attestation = self._validate_workflow_attestation(
+            context["workflow_path"], context)
         request["workflow"] = self._load_workflow(context["workflow_path"])
+        request["workflow_sha256"] = attestation["workflow_sha256"]
+        request["workflow_attestation_sha256"] = attestation[
+            "attestation_sha256"]
         request["reference_image_paths"] = list(
             context.get("reference_image_paths") or [])
         request["execution_id"] = context.get("execution_id") or packet.get(
@@ -1406,6 +1607,15 @@ class ComfyUILocalAdapter(MediaAdapter):
         return "/".join(part for part in (subfolder, name) if part)
 
     def submit(self, request, context):
+        attestation = self._validate_workflow_attestation(
+            request.get("workflow_path"), context)
+        if (attestation["workflow_sha256"]
+                != request.get("workflow_sha256")
+                or attestation["attestation_sha256"]
+                != request.get("workflow_attestation_sha256")):
+            raise MediaExecutionError(
+                "ComfyUI workflow or attestation changed after preflight",
+                code="validation-failed")
         workflow = json.loads(json.dumps(request.get("workflow") or {}))
         execution_id = request.get("execution_id")
         if not isinstance(execution_id, str) or not re.fullmatch(

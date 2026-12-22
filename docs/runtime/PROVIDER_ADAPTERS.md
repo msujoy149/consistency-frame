@@ -314,12 +314,23 @@ models, custom nodes, or model downloads are supplied by the adapter.
 Per-prompt cancellation is refused because ComfyUI's /interrupt endpoint
 is global rather than safely scoped to one prompt.
 
-Readiness: the adapter is NOT_TESTED and therefore cannot be selected
-by FREE_ONLY production matching yet. Its mocked transport tests exercise
-the lifecycle only; this is not evidence of a model render, image/video
-quality, identity continuity, native camera controls, audio, lip-sync or
-commercial rights. The user must independently install a model/workflow,
-review the complete checkpoint/LoRA/VAE/custom-node/dataset licence chain,
-perform a local render, and pass QC before the provider record can be
-promoted. The ComfyUI application licence does not automatically license
-the model weights or custom nodes.
+Readiness: the adapter remains NOT_TESTED and cannot be selected by
+FREE_ONLY production matching. Before even a manual local workflow execution,
+it now requires a private attestation file that binds the exact workflow
+SHA-256, hashes every declared local model component, lists every workflow
+node class with its pinned package revision and licence source, records
+commercial-use approval, and points to operator evidence that outbound
+network access is blocked. Missing or changed attestations fail closed
+both at prepare and immediately before submit.
+
+Important boundary: this is a verification of local files and an operator
+declaration, not an OS sandbox. Python cannot prove that a host firewall or
+container actually blocks egress, and a malicious/custom node can execute
+arbitrary code. Run ComfyUI in a genuinely network-isolated container or VM,
+verify each model and node licence independently, and keep the provider
+NOT_TESTED until a real offline model render and the full conformance/QC
+run pass. Mocked lifecycle tests are not production evidence and do not
+establish image/video quality, identity continuity, cinematic motion,
+audio, lip-sync, human-like acting or commercial rights. The ComfyUI
+application licence does not automatically license any checkpoint,
+LoRA, VAE, custom node or dataset.

@@ -593,6 +593,53 @@ def comfyui_group(tmpdir):
         "050001a5f645400000000049454e44ae426082")
     with open(os.path.join(workspace, "references", "ref.png"), "wb") as f:
         f.write(image_bytes)
+    model_root = os.path.join(workspace, "model-root")
+    os.makedirs(model_root)
+    model_bytes = b"test-only model component"
+    with open(os.path.join(model_root, "test.safetensors"), "wb") as f:
+        f.write(model_bytes)
+    evidence_path = os.path.join(workspace, "network-isolation.txt")
+    with open(evidence_path, "w", encoding="utf-8") as f:
+        f.write("TEST FIXTURE ONLY: simulated network isolation evidence")
+    workflow_path = os.path.join(workspace, "workflows", "image.json")
+    with open(workflow_path, "rb") as f:
+        workflow_hash = hashlib.sha256(f.read()).hexdigest()
+    attestation = {
+        "schema_version": "1.0",
+        "provider_policy": "FREE_ONLY",
+        "workflow_sha256": workflow_hash,
+        "operator_review": {
+            "reviewer": "automated test fixture",
+            "license_chain_reviewed": True,
+            "network_isolation_verified": True
+        },
+        "model_components": [{
+            "path": "test.safetensors",
+            "sha256": hashlib.sha256(model_bytes).hexdigest(),
+            "license_spdx": "Apache-2.0",
+            "license_url": "https://license.example/Apache-2.0",
+            "commercial_use_approved": True
+        }],
+        "nodes": [{
+            "class_type": class_type,
+            "package": "test-fixture-" + class_type.lower(),
+            "revision": "0" * 40,
+            "license_spdx": "Apache-2.0",
+            "license_url": "https://license.example/Apache-2.0",
+            "commercial_use_approved": True,
+            "network_access": "none"
+        } for class_type in ("CLIPTextEncode", "KSampler",
+                             "LoadImage", "SaveImage")],
+        "network_isolation": {
+            "enabled": True,
+            "egress_blocked": True,
+            "method": "container-no-network",
+            "evidence_path": "network-isolation.txt"
+        }
+    }
+    with open(os.path.join(workspace, "workflows", "image.attestation.json"),
+              "w", encoding="utf-8") as f:
+        json.dump(attestation, f, sort_keys=True)
 
     seen = {"submitted": None, "uploads": 0, "retrievals": 0}
 
@@ -634,6 +681,8 @@ def comfyui_group(tmpdir):
     context = {
         "execution_id": "exec-comfy-001",
         "workflow_path": "workflows/image.json",
+        "workflow_attestation_path": "workflows/image.attestation.json",
+        "model_root": model_root,
         "reference_image_paths": ["references/ref.png"],
         "width": 512, "height": 768, "seed": 17,
     }
@@ -670,6 +719,38 @@ def comfyui_group(tmpdir):
               image_bytes).hexdigest()
           and os.path.isfile(output_path)
           and seen["retrievals"] == 1)
+    expect_error("CF-P1-005-COMFYUI: missing free-only attestation is refused",
+                 lambda: adapter.prepare(packet, {
+                     "workflow_path": "workflows/image.json",
+                     "model_root": model_root}))
+    bad_attestation = dict(attestation)
+    bad_attestation["workflow_sha256"] = "0" * 64
+    bad_path = os.path.join(workspace, "workflows", "bad.attestation.json")
+    with open(bad_path, "w", encoding="utf-8") as f:
+        json.dump(bad_attestation, f)
+    expect_error("CF-P1-005-COMFYUI: workflow hash mismatch is refused",
+                 lambda: adapter.prepare(packet, {
+                     **context,
+                     "workflow_attestation_path": "workflows/bad.attestation.json"}))
+    bad_attestation = dict(attestation)
+    bad_attestation["network_isolation"] = dict(
+        attestation["network_isolation"], egress_blocked=False)
+    with open(bad_path, "w", encoding="utf-8") as f:
+        json.dump(bad_attestation, f)
+    expect_error("CF-P1-005-COMFYUI: unverified egress blocking is refused",
+                 lambda: adapter.prepare(packet, {
+                     **context,
+                     "workflow_attestation_path": "workflows/bad.attestation.json"}))
+    bad_attestation = dict(attestation)
+    bad_attestation["nodes"] = [
+        node for node in attestation["nodes"]
+        if node["class_type"] != "KSampler"]
+    with open(bad_path, "w", encoding="utf-8") as f:
+        json.dump(bad_attestation, f)
+    expect_error("CF-P1-005-COMFYUI: unreviewed custom nodes are refused",
+                 lambda: adapter.prepare(packet, {
+                     **context,
+                     "workflow_attestation_path": "workflows/bad.attestation.json"}))
     expect_error("CF-P1-005-COMFYUI: global interrupt is never used as per-job cancel",
                  lambda: adapter.cancel("prompt-comfy-001", context))
     expect_error("CF-P1-005-COMFYUI: remote ComfyUI URLs are refused",
