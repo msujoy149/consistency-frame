@@ -948,6 +948,163 @@ class VoiceStudioAdapter(MediaAdapter):
         return artifact
 
 
+
+
+class MithiLocalTTSAdapter(MediaAdapter):
+    """Offline CLI bridge for an already-installed Mithi v2 Flash model."""
+    adapter_id = "adapter-mithi-local"
+    provider_id = "provider-mithi-v2-flash"
+    adapter_version = "local-cli-v1"
+    LANGUAGES = frozenset("bn hi en gu kn ml mr or pa ta te".split())
+    VOICES = frozenset("satvik anirban nakul vasant siddhant charvi ahana vaidehi malini jahnavi".split())
+    REQUIRED_FILES = ("run.py", "config.json", "LICENSE", "decoder.safetensors", "voices.safetensors", "writer.safetensors")
+    UNSUPPORTED = ("emotional_delivery", "pitch_range", "pauses", "vocal_characteristics", "pronunciation_preferences", "instruct", "speed", "speaking_pace")
+
+    def __init__(self, *, workspace_root, model_root=None,
+                 python_executable=None, threads=4, timeout_s=1800):
+        self.workspace_root = os.path.realpath(workspace_root)
+        self.model_root = os.path.realpath(model_root) if model_root else None
+        self.python_executable = python_executable or sys.executable
+        if type(threads) is not int or not 1 <= threads <= 64:
+            raise MediaExecutionError("Mithi threads must be from 1 to 64")
+        if type(timeout_s) is not int or not 10 <= timeout_s <= 7200:
+            raise MediaExecutionError("Mithi timeout_s must be from 10 to 7200")
+        self.threads, self.timeout_s = threads, timeout_s
+
+    def capabilities(self):
+        return {"operations": ["generate-speech"], "task_types": ["voice-generation"]}
+
+    def _model_file(self, root, name):
+        rel = name.replace("\\", "/") if isinstance(name, str) else ""
+        if not rel or os.path.isabs(name) or ".." in rel.split("/"):
+            raise MediaExecutionError("Mithi model path is unsafe")
+        path = os.path.realpath(os.path.join(root, *rel.split("/")))
+        if path == root or not path.startswith(root + os.sep) or not os.path.isfile(path):
+            raise MediaExecutionError("Mithi model file is missing or outside model_root")
+        return path
+
+    def _validate_installation(self, context):
+        context = context or {}
+        root = context.get("model_root") or self.model_root
+        if not isinstance(root, str) or not os.path.isdir(root):
+            raise MediaExecutionError("Mithi needs an installed local model_root")
+        root = os.path.realpath(root)
+        for name in self.REQUIRED_FILES:
+            self._model_file(root, name)
+        encoder = os.path.realpath(os.path.join(root, "indic_encoder"))
+        if not encoder.startswith(root + os.sep) or not os.path.isdir(encoder):
+            raise MediaExecutionError("Mithi indic_encoder is missing")
+        try:
+            with open(self._model_file(root, "LICENSE"), encoding="utf-8") as f:
+                licence = f.read(30000)
+            with open(self._model_file(root, "config.json"), encoding="utf-8") as f:
+                config = json.load(f)
+        except (OSError, ValueError, UnicodeDecodeError) as exc:
+            raise MediaExecutionError("Mithi model metadata is unreadable") from exc
+        if "Apache License" not in licence and "Apache-2.0" not in licence:
+            raise MediaExecutionError("Mithi local LICENSE is not Apache-2.0")
+        if not isinstance(config, dict):
+            raise MediaExecutionError("Mithi config.json must be an object")
+        if context.get("license_chain_reviewed") is not True:
+            raise MediaExecutionError("Mithi model/dependency licences need operator review")
+        if context.get("network_isolation_verified") is not True:
+            raise MediaExecutionError("Mithi needs OS-level offline isolation")
+        evidence = self._workspace_file(context.get("network_isolation_evidence_path"))
+        if os.path.getsize(evidence) <= 0:
+            raise MediaExecutionError("Mithi network-isolation evidence is empty")
+        if context.get("commercial_use") is True and context.get("commercial_use_approved") is not True:
+            raise MediaExecutionError("Mithi dependency licences are not cleared for commercial use")
+        return root
+
+    def preflight(self, packet, context):
+        errors = super().preflight(packet, context)
+        if not isinstance(context, dict):
+            return errors + ["Mithi execution context is required"]
+        try:
+            self._validate_installation(context)
+        except MediaExecutionError as exc:
+            errors.extend(exc.errors)
+        binding = (packet or {}).get("voice_binding") or {}
+        if binding.get("language") not in self.LANGUAGES:
+            errors.append("Mithi language code is unsupported")
+        voice = binding.get("voice_profile_id") or binding.get("voice_id")
+        if voice not in self.VOICES:
+            errors.append("Mithi voice id is unsupported")
+        for control in self.UNSUPPORTED:
+            if binding.get(control) not in (None, "", {}):
+                errors.append(f"Mithi cannot honour voice control {control!r}")
+        if not isinstance(binding.get("dialogue_text"), str) or not binding.get("dialogue_text", "").strip():
+            errors.append("Mithi requires exact dialogue_text")
+        return errors
+
+    def translate(self, packet, context):
+        request = super().translate(packet, context)
+        root = self._validate_installation(context)
+        binding = (packet or {}).get("voice_binding") or {}
+        lang = binding.get("language")
+        voice = binding.get("voice_profile_id") or binding.get("voice_id")
+        text = binding.get("dialogue_text")
+        if lang not in self.LANGUAGES or voice not in self.VOICES or not isinstance(text, str) or not text.strip():
+            raise MediaExecutionError("Mithi language, voice or dialogue is invalid")
+        for control in self.UNSUPPORTED:
+            if binding.get(control) not in (None, "", {}):
+                raise MediaExecutionError(f"Mithi cannot honour voice control {control!r}")
+        request["mithi"] = {"root": root, "lang": lang, "voice": voice, "text": text}
+        request["execution_id"] = (context or {}).get("execution_id") or packet.get("task_id")
+        return request
+
+    def submit(self, request, context):
+        root = self._validate_installation(context)
+        args = request.get("mithi") or {}
+        if args.get("root") != root:
+            raise MediaExecutionError("Mithi model root changed after preflight")
+        execution_id = request.get("execution_id")
+        if not isinstance(execution_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,100}", execution_id):
+            raise MediaExecutionError("Mithi execution id is missing or unsafe")
+        relative = os.path.join("outputs", execution_id + ".wav")
+        output = _contained_path(self.workspace_root, relative)
+        os.makedirs(os.path.dirname(output), exist_ok=True)
+        if os.path.exists(output):
+            os.unlink(output)
+        argv = [self.python_executable, self._model_file(root, "run.py"),
+                "--device", "cpu", "--threads", str(self.threads),
+                "--lang", args["lang"], "--voice", args["voice"],
+                "--text", args["text"], "--out", output]
+        env = os.environ.copy()
+        env.update({"HF_HUB_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1",
+                    "TRANSFORMERS_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1",
+                    "TOKENIZERS_PARALLELISM": "false"})
+        try:
+            result = subprocess.run(argv, cwd=root, env=env,
+                                    stdin=subprocess.DEVNULL,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                    timeout=self.timeout_s, check=False, shell=False)
+        except subprocess.TimeoutExpired as exc:
+            raise MediaExecutionError("Mithi TTS timed out", code="provider-error") from exc
+        except OSError as exc:
+            raise MediaExecutionError("Mithi local runner could not start", code="service-unavailable") from exc
+        if result.returncode:
+            detail = _redact((result.stderr or result.stdout or b"").decode("utf-8", "replace")[-1200:])
+            raise MediaExecutionError(f"Mithi TTS failed: {detail}", code="provider-error")
+        artifact = self.verify_output(relative, None, context)
+        artifact.update({"provider_model": "Mithi v2 Flash", "language": args["lang"], "voice": args["voice"]})
+        return {"provider_job_id": execution_id, "completed": True, "output": artifact, "failure": None}
+
+    def verify_output(self, path, packet, context):
+        real = _contained_path(self.workspace_root, path)
+        artifact = super().verify_output(real, packet, context)
+        artifact["path"] = path
+        try:
+            with wave.open(real, "rb") as wav:
+                frames, rate, channels = wav.getnframes(), wav.getframerate(), wav.getnchannels()
+                if rate != 24000 or channels != 1 or frames <= 0:
+                    raise MediaExecutionError("Mithi output must be non-empty 24 kHz mono WAV", code="malformed-output")
+                artifact["duration_seconds"] = frames / rate
+                artifact["audio_streams"] = [{"codec": "pcm", "sample_rate": str(rate), "channels": channels}]
+        except (wave.Error, EOFError, OSError) as exc:
+            raise MediaExecutionError("Mithi output is not a readable WAV file", code="malformed-output") from exc
+        return artifact
+
 class OpenMontageAdapter(MediaAdapter):
     """Thin wrapper around the bundled OpenMontage checkout.
 
@@ -3050,6 +3207,8 @@ def get_adapter(provider_id: str, **kwargs):
         return FFmpegAdapter(**kwargs)
     if provider_id == "provider-voicestudio-omnivoice":
         return VoiceStudioAdapter(**kwargs)
+    if provider_id == "provider-mithi-v2-flash":
+        return MithiLocalTTSAdapter(**kwargs)
     if provider_id == "provider-openmontage-assembly":
         return OpenMontageAdapter(**kwargs)
     if provider_id in ("provider-comfyui-image", "provider-comfyui-video"):
