@@ -3,8 +3,8 @@
     {
       "agent_id": "agent-antigravity",
       "formal_conformance_status": "NOT_TESTED",
-      "knowledge_pack_path": "PACKAGED (.agents/skills/ + AGENTS.md/GEMINI.md) per adapter record \u2014 not tested.",
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "knowledge_pack_path": "PACKAGED (.agents/skills/ + AGENTS.md/GEMINI.md) per adapter record — not tested.",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "Antigravity",
       "native_skill_install": "NOT_TESTED",
       "native_skill_install_evidence": "registry/adapters.json adapter-antigravity (integration PACKAGED, .agents/skills/ + AGENTS.md/GEMINI.md); architecture/platform-capabilities.md",
@@ -17,12 +17,12 @@
     {
       "agent_id": "agent-chatgpt",
       "formal_conformance_status": "NOT_TESTED",
-      "knowledge_pack_path": "PACKAGED (upload skills/ via Skills tab) per adapter record \u2014 not tested.",
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "knowledge_pack_path": "PACKAGED (upload skills/ via Skills tab) per adapter record — not tested.",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "ChatGPT",
       "native_skill_install": "NOT_TESTED",
       "native_skill_install_evidence": "registry/adapters.json adapter-chatgpt (integration PACKAGED, upload skills/ via Skills tab); architecture/platform-capabilities.md",
-      "notes": "ChatGPT is not an agent host with a native skill runtime in the Brain's sense; the packaged upload path is claimed by the adapter record only. Decisions only \u2014 never browser/UI work \u2014 per the user's standing rule for ChatGPT collaboration.",
+      "notes": "ChatGPT is not an agent host with a native skill runtime in the Brain's sense; the packaged upload path is claimed by the adapter record only. Decisions only — never browser/UI work — per the user's standing rule for ChatGPT collaboration.",
       "status": "untested",
       "verification_evidence": "none in this account (a 2026-11-22 collaboration workflow with ChatGPT was stopped by the user; no skill-install conformance test was run)",
       "verification_status": "NOT_TESTED",
@@ -31,11 +31,11 @@
     {
       "agent_id": "agent-claude",
       "formal_conformance_status": "NOT_TESTED",
-      "knowledge_pack_path": "Knowledge Pack (Brain Instructions + Skills + Project Context + Workflow Contracts) \u2014 the documented path for hosts without a native install; not tested.",
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "knowledge_pack_path": "Knowledge Pack (Brain Instructions + Skills + Project Context + Workflow Contracts) — the documented path for hosts without a native install; not tested.",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "Claude",
       "native_skill_install": "NOT_TESTED",
-      "native_skill_install_evidence": "none \u2014 no adapter record in registry/adapters.json for Claude (the app/API host, distinct from Claude Code)",
+      "native_skill_install_evidence": "none — no adapter record in registry/adapters.json for Claude (the app/API host, distinct from Claude Code)",
       "notes": "No adapter record exists yet. A knowledge pack is the intended path; it has not been tried.",
       "status": "untested",
       "verification_evidence": "none in this account",
@@ -45,8 +45,8 @@
     {
       "agent_id": "agent-claude-code",
       "formal_conformance_status": "NOT_TESTED",
-      "knowledge_pack_path": "NATIVE (plugin marketplace) per adapter record \u2014 not tested.",
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "knowledge_pack_path": "NATIVE (plugin marketplace) per adapter record — not tested.",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "Claude Code",
       "native_skill_install": "NOT_TESTED",
       "native_skill_install_evidence": "registry/adapters.json adapter-claude-code (integration NATIVE, plugin marketplace); architecture/platform-capabilities.md",
@@ -59,8 +59,8 @@
     {
       "agent_id": "agent-codex",
       "formal_conformance_status": "NOT_TESTED",
-      "knowledge_pack_path": "NATIVE (plugin manifest) per adapter record \u2014 not tested.",
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "knowledge_pack_path": "NATIVE (plugin manifest) per adapter record — not tested.",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "Codex",
       "native_skill_install": "NOT_TESTED",
       "native_skill_install_evidence": "registry/adapters.json adapter-codex (integration NATIVE, plugin manifest); architecture/platform-capabilities.md",
@@ -73,11 +73,11 @@
     {
       "agent_id": "agent-cursor",
       "formal_conformance_status": "NOT_TESTED",
-      "knowledge_pack_path": "Knowledge Pack (Brain Instructions + Skills + Project Context + Workflow Contracts) \u2014 the documented path for hosts without a native install; not tested.",
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "knowledge_pack_path": "Knowledge Pack (Brain Instructions + Skills + Project Context + Workflow Contracts) — the documented path for hosts without a native install; not tested.",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "Cursor",
       "native_skill_install": "NOT_TESTED",
-      "native_skill_install_evidence": "none \u2014 no adapter record in registry/adapters.json for Cursor",
+      "native_skill_install_evidence": "none — no adapter record in registry/adapters.json for Cursor",
       "notes": "No adapter record exists yet. A knowledge pack is the intended path; it has not been tried.",
       "status": "untested",
       "verification_evidence": "none in this account",
@@ -87,8 +87,8 @@
     {
       "agent_id": "agent-gemini-cli",
       "formal_conformance_status": "NOT_TESTED",
-      "knowledge_pack_path": "NATIVE (extension) per adapter record \u2014 not tested.",
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "knowledge_pack_path": "NATIVE (extension) per adapter record — not tested.",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "Gemini CLI",
       "native_skill_install": "NOT_TESTED",
       "native_skill_install_evidence": "registry/adapters.json adapter-gemini-cli (integration NATIVE, extension); architecture/platform-capabilities.md",
@@ -101,11 +101,11 @@
     {
       "agent_id": "agent-github-copilot",
       "formal_conformance_status": "NOT_TESTED",
-      "knowledge_pack_path": "Knowledge Pack (Brain Instructions + Skills + Project Context + Workflow Contracts) \u2014 the documented path for hosts without a native install; not tested.",
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "knowledge_pack_path": "Knowledge Pack (Brain Instructions + Skills + Project Context + Workflow Contracts) — the documented path for hosts without a native install; not tested.",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "GitHub Copilot",
       "native_skill_install": "NOT_TESTED",
-      "native_skill_install_evidence": "none \u2014 no adapter record in registry/adapters.json for GitHub Copilot",
+      "native_skill_install_evidence": "none — no adapter record in registry/adapters.json for GitHub Copilot",
       "notes": "No adapter record exists yet. A knowledge pack is the intended path; it has not been tried.",
       "status": "untested",
       "verification_evidence": "none in this account",
@@ -118,7 +118,7 @@
       "formal_conformance_status": "VERIFIED",
       "formal_conformance_test_id": "CF-P0-ADAPTER-001",
       "knowledge_pack_path": "Clone the repo into the workspace and read skills/ from there; `bash setup.sh` syncs local .agents/skills/ copies and (opt-in) the bundled components. No native custom-SKILL.md install flow is documented by Meta.",
-      "media_execution": "none \u2014 directs companions/providers only; generates no video or audio itself",
+      "media_execution": "none — directs companions/providers only; generates no video or audio itself",
       "name": "Muse",
       "native_skill_install": "UNSUPPORTED",
       "native_skill_install_evidence": "architecture/platform-capabilities.md (\"Muse correction (P0, F3)\"); registry/adapters.json adapter-muse",
@@ -132,8 +132,8 @@
     {
       "agent_id": "agent-opencode",
       "formal_conformance_status": "NOT_TESTED",
-      "knowledge_pack_path": "NATIVE (.opencode/skills) per adapter record \u2014 not tested.",
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "knowledge_pack_path": "NATIVE (.opencode/skills) per adapter record — not tested.",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "OpenCode",
       "native_skill_install": "NOT_TESTED",
       "native_skill_install_evidence": "registry/adapters.json adapter-opencode (integration NATIVE, .opencode/skills); architecture/platform-capabilities.md",
@@ -181,7 +181,7 @@
         {
           "capability": "Paid third-party provider routes (image/video/TTS/music generation via fal, Kling, Veo, Sora, OpenAI, Gemini, ElevenLabs, Lyria, LTX and others)",
           "commercial_use_approved": false,
-          "commercial_use_note": "NOT commercially approved in this registry: no live paid call was made, and no provider's commercial terms were verified here. Each route is a separate paid commercial service \u2014 its own account, keys, pricing and terms apply, and the user's explicit approval is required per call. A named provider in this list is not a verified commercial provider; do not present any of them as approved until its terms are checked and recorded.",
+          "commercial_use_note": "NOT commercially approved in this registry: no live paid call was made, and no provider's commercial terms were verified here. Each route is a separate paid commercial service — its own account, keys, pricing and terms apply, and the user's explicit approval is required per call. A named provider in this list is not a verified commercial provider; do not present any of them as approved until its terms are checked and recorded.",
           "commercial_use_reason": "unverified",
           "evidence": "components/openmontage/docs/PROVIDERS.md (provider guide, incl. \"No live paid O3 generation was validated\")",
           "evidence_level": "present_locally",
@@ -198,7 +198,7 @@
           "evidence": "components/openmontage/Makefile (setup, preflight, test, test-contracts targets)",
           "evidence_level": "exercised_recorded_run",
           "notes": "Recorded 2026-11-12: `make setup` / `make preflight` passed on this machine. Not re-run in the v2.4 P0; the record stands from 2026-11-12.",
-          "run_reference": "2026-11-12 \u2014 `make setup` / `make preflight` passed on this machine; recorded in the project record (2026-11-12). Not re-run in the v2.4 P0; the record stands from 2026-11-12."
+          "run_reference": "2026-11-12 — `make setup` / `make preflight` passed on this machine; recorded in the project record (2026-11-12). Not re-run in the v2.4 P0; the record stands from 2026-11-12."
         }
       ],
       "commercial_use_approved": false,
@@ -227,7 +227,7 @@
           "notes": "animated-explainer, animation, avatar-spokesperson, character-animation, cinematic, clip-factory, documentary-montage, framework-smoke, hybrid, localization-dub, podcast-repurpose, screen-demo, talking-head."
         },
         {
-          "evidence": "components/openmontage/requirements.txt (fastapi, uvicorn, watchfiles \u2014 \"Backlot - the living storyboard (local board server)\")",
+          "evidence": "components/openmontage/requirements.txt (fastapi, uvicorn, watchfiles — \"Backlot - the living storyboard (local board server)\")",
           "evidence_level": "present_locally",
           "name": "Local board server (\"Backlot\")",
           "notes": "Local-only server; not a hosted service."
@@ -247,7 +247,7 @@
       ],
       "licence": "AGPL-3.0",
       "licence_evidence": "components/openmontage/LICENSE (GNU AFFERO GENERAL PUBLIC LICENSE v3); README badge \"license-AGPLv3\"",
-      "licence_scope": "OpenMontage application code only (AGPL-3.0; commercial use of the application itself is permitted under AGPL terms \u2014 see components/openmontage/LICENSE). OpenMontage bundles no voice/video model weights, so it carries no model-weight noncommercial restriction of its own. Paid third-party provider routes are separate commercial services with their own terms, accounts and keys (see the paid-routes capability below).",
+      "licence_scope": "OpenMontage application code only (AGPL-3.0; commercial use of the application itself is permitted under AGPL terms — see components/openmontage/LICENSE). OpenMontage bundles no voice/video model weights, so it carries no model-weight noncommercial restriction of its own. Paid third-party provider routes are separate commercial services with their own terms, accounts and keys (see the paid-routes capability below).",
       "local_path": "components/openmontage",
       "name": "OpenMontage",
       "pinned_commit": "fecb9a1e3cc23ef84de30b272059457a427f16f8",
@@ -272,7 +272,7 @@
           "evidence": "components/voicestudio/backend/engines/omnivoice_gguf/, omnivoice_subprocess/; backend/api/routers/generation.py, tts_stream.py",
           "evidence_level": "exercised_recorded_run",
           "notes": "OmniVoice model (3,267,470,260 B, CC-BY-NC, Hugging Face download, never bundled) generated Bengali, English and Hindi speech in the recorded 2026-11-12/13 runs; user verdict on Bengali output \"very beautiful, very natural\". Instruct tags are FIXED (gender + age + pitch); free-form instruct text is unsupported.",
-          "run_reference": "2026-11-12/13 \u2014 OmniVoice model (3,267,470,260 B, CC-BY-NC, Hugging Face download, never bundled) generated Bengali, English and Hindi speech in the recorded runs; user verdict on Bengali output 'very beautiful, very natural', recorded in the project record (2026-11-12/13)."
+          "run_reference": "2026-11-12/13 — OmniVoice model (3,267,470,260 B, CC-BY-NC, Hugging Face download, never bundled) generated Bengali, English and Hindi speech in the recorded runs; user verdict on Bengali output 'very beautiful, very natural', recorded in the project record (2026-11-12/13)."
         },
         {
           "capability": "Zero-shot voice cloning from reference audio",
@@ -282,7 +282,7 @@
           "evidence": "components/voicestudio/backend/mcp_server.py (clone_voice); backend/api/routers/voice_convert.py, profiles.py",
           "evidence_level": "exercised_recorded_run",
           "notes": "Three unnamed test voices (9-year-old girl, 30-year-old man, 70-year-old woman) cloned and used across Bengali/English/Hindi in the 2026-11-13 sound test; user verdict \"Good\". Cloning needs rights/consent for a real person's voice (see schemas/voice-profile.json).",
-          "run_reference": "2026-11-13 \u2014 sound test: three unnamed test voices (9-year-old girl, 30-year-old man, 70-year-old woman) cloned and used across Bengali/English/Hindi; user verdict 'Good', recorded in the project record (2026-11-13)."
+          "run_reference": "2026-11-13 — sound test: three unnamed test voices (9-year-old girl, 30-year-old man, 70-year-old woman) cloned and used across Bengali/English/Hindi; user verdict 'Good', recorded in the project record (2026-11-13)."
         },
         {
           "capability": "Voice design from a text description",
@@ -323,7 +323,7 @@
         {
           "capability": "Additional TTS engines (CosyVoice, IndexTTS, DotsTTS, MossTTS, PocketTTS, Supertonic, VoxCPM, Confucius4, MingTTS, Audiocpp)",
           "commercial_use_approved": false,
-          "commercial_use_note": "NOT commercially approved: none of these engines has a reviewed commercial clearance in this registry. components/voicestudio/backend/config/model_licenses.json lists every model with commercial_use false and review_status unreviewed (metadata labels only, e.g. apache-2.0 / mit / cc-by-4.0) except the noncommercial ones (k2-fsa/OmniVoice, Serveurperso/OmniVoice-GGUF, facebook/nllb-200-distilled-600M, mlx-community/Llama-OuteTTS-1.0-1B-4bit, csukuangfj2/sherpa-onnx-pocket-tts-int8-2026-01-26); its scope note states 'No commercial clearance is asserted by the initial inventory'. A permissive-looking metadata label is NOT permission \u2014 each engine's weights, tokenizer and component chain must be reviewed per model before any commercial use. No commercially usable alternative was verified in this task.",
+          "commercial_use_note": "NOT commercially approved: none of these engines has a reviewed commercial clearance in this registry. components/voicestudio/backend/config/model_licenses.json lists every model with commercial_use false and review_status unreviewed (metadata labels only, e.g. apache-2.0 / mit / cc-by-4.0) except the noncommercial ones (k2-fsa/OmniVoice, Serveurperso/OmniVoice-GGUF, facebook/nllb-200-distilled-600M, mlx-community/Llama-OuteTTS-1.0-1B-4bit, csukuangfj2/sherpa-onnx-pocket-tts-int8-2026-01-26); its scope note states 'No commercial clearance is asserted by the initial inventory'. A permissive-looking metadata label is NOT permission — each engine's weights, tokenizer and component chain must be reviewed per model before any commercial use. No commercially usable alternative was verified in this task.",
           "commercial_use_reason": "unverified",
           "evidence": "components/voicestudio/backend/engines/ (cosyvoice_gguf, cosyvoice_subprocess, indextts, dots_tts, moss_tts_nano_subprocess, moss_tts_v15, pockettts, supertonic3, voxcpm2_subprocess, confucius4, ming_tts, audiocpp)",
           "evidence_level": "present_locally",
@@ -349,7 +349,7 @@
         }
       ],
       "commercial_use_approved": false,
-      "commercial_use_note": "No voice model in this companion is cleared for commercial production. The default model (k2-fsa/OmniVoice) has CC-BY-NC weights \u2014 non-commercial only \u2014 so monetised/commercial YouTube production MUST NOT use it. No commercially usable voice provider has been verified in this registry; the commercial voice adapter is unsupported until one is. See `models` below.",
+      "commercial_use_note": "No voice model in this companion is cleared for commercial production. The default model (k2-fsa/OmniVoice) has CC-BY-NC weights — non-commercial only — so monetised/commercial YouTube production MUST NOT use it. No commercially usable voice provider has been verified in this registry; the commercial voice adapter is unsupported until one is. See `models` below.",
       "commercial_use_reason": "noncommercial_licence",
       "companion_id": "companion-voicestudio",
       "explicitly_not_claimed": [
@@ -370,13 +370,13 @@
           "evidence_level": "exercised_recorded_run",
           "name": "HTTP API (FastAPI)",
           "notes": "Local API on 127.0.0.1:3900 in the recorded runs. `bun run setup:api` / `dev:api` per docs/06-installation.md.",
-          "run_reference": "2026-11-12/13 \u2014 OmniVoice TTS runs via the local API on 127.0.0.1:3900 (Bengali, English, Hindi speech generated); user verdict recorded in the project record (2026-11-12/13)."
+          "run_reference": "2026-11-12/13 — OmniVoice TTS runs via the local API on 127.0.0.1:3900 (Bengali, English, Hindi speech generated); user verdict recorded in the project record (2026-11-12/13)."
         },
         {
           "evidence": "components/voicestudio/backend/mcp_server.py (create_mcp_server; 11 tools)",
           "evidence_level": "present_locally",
           "name": "MCP server",
-          "notes": "Tools on disk \u2014 generate_speech, list_voices, list_personalities, list_languages, transcribe, check_health, get_voice, get_recent_history, clone_voice, describe_voice, design_voice."
+          "notes": "Tools on disk — generate_speech, list_voices, list_personalities, list_languages, transcribe, check_health, get_voice, get_recent_history, clone_voice, describe_voice, design_voice."
         },
         {
           "evidence": "components/voicestudio/cli/",
@@ -399,17 +399,17 @@
         {
           "code_licence": "Apache-2.0",
           "commercial_use_approved": false,
-          "commercial_use_evidence": "Model card licence section, https://huggingface.co/k2-fsa/OmniVoice \u2014 'Our code is released under the Apache 2.0 License. The pre-trained model is licensed under the CC-BY-NC due to constraints from its training data (e.g., Emilia).' (fetched 2026-11-22). Corroborated locally: components/voicestudio/LICENSE-NOTICE.md ('The default k2-fsa/OmniVoice model card identifies its code as Apache-2.0 and pretrained weights as CC-BY-NC'); components/voicestudio/backend/config/model_licenses.json entry k2-fsa/OmniVoice (license 'CC-BY-NC (version unspecified); Higgs Audio 2; Meta Llama 3', commercial_use false, review_status noncommercial, commercial_inference restricted, commercial_outputs unknown).",
+          "commercial_use_evidence": "Model card licence section, https://huggingface.co/k2-fsa/OmniVoice — 'Our code is released under the Apache 2.0 License. The pre-trained model is licensed under the CC-BY-NC due to constraints from its training data (e.g., Emilia).' (fetched 2026-11-22). Corroborated locally: components/voicestudio/LICENSE-NOTICE.md ('The default k2-fsa/OmniVoice model card identifies its code as Apache-2.0 and pretrained weights as CC-BY-NC'); components/voicestudio/backend/config/model_licenses.json entry k2-fsa/OmniVoice (license 'CC-BY-NC (version unspecified); Higgs Audio 2; Meta Llama 3', commercial_use false, review_status noncommercial, commercial_inference restricted, commercial_outputs unknown).",
           "commercial_use_reason": "noncommercial_licence",
           "model": "k2-fsa/OmniVoice",
           "model_version": "pinned revision c5fdb5ccb189668d56333f77ba2629f4cd7535f4 (per components/voicestudio/backend/config/model_licenses.json; runtime pin in backend/services/hf_revisions.py)",
-          "role": "Default TTS model weights \u2014 downloaded from Hugging Face at install, never bundled in the repo",
+          "role": "Default TTS model weights — downloaded from Hugging Face at install, never bundled in the repo",
           "weights_licence": "CC-BY-NC (CC version unspecified on the model card)"
         },
         {
           "code_licence": "Apache-2.0 (upstream OmniVoice code; GGUF runtime omnivoice.cpp is MIT)",
           "commercial_use_approved": false,
-          "commercial_use_evidence": "components/voicestudio/backend/config/model_licenses.json entry Serveurperso/OmniVoice-GGUF (license 'CC-BY-NC-4.0; Higgs Audio 2; Meta Llama 3', commercial_use false, review_status noncommercial, commercial_inference restricted); components/voicestudio/docs/model-credits.md ('its metadata names CC BY-NC 4.0'); components/voicestudio/docs/engines/omnivoice-gguf.md (GPU prompt 'says that the GGUF model is licensed for noncommercial use only'). Live Hugging Face page https://huggingface.co/Serveurperso/OmniVoice-GGUF could NOT be fetched on 2026-11-22 (HTTP 429 after 3 attempts) \u2014 the CC-BY-NC-4.0 record rests on the three local sources above, not on a live fetch.",
+          "commercial_use_evidence": "components/voicestudio/backend/config/model_licenses.json entry Serveurperso/OmniVoice-GGUF (license 'CC-BY-NC-4.0; Higgs Audio 2; Meta Llama 3', commercial_use false, review_status noncommercial, commercial_inference restricted); components/voicestudio/docs/model-credits.md ('its metadata names CC BY-NC 4.0'); components/voicestudio/docs/engines/omnivoice-gguf.md (GPU prompt 'says that the GGUF model is licensed for noncommercial use only'). Live Hugging Face page https://huggingface.co/Serveurperso/OmniVoice-GGUF could NOT be fetched on 2026-11-22 (HTTP 429 after 3 attempts) — the CC-BY-NC-4.0 record rests on the three local sources above, not on a live fetch.",
           "commercial_use_reason": "noncommercial_licence",
           "licence_conflict_note": "CONFLICT, unresolved in favour of the restrictive record: components/voicestudio/backend/engines/omnivoice_gguf/README.md claims the GGUF weights are Apache-2.0 ('Same license as the upstream k2-fsa/OmniVoice it derives from'). That claim is contradicted by model_licenses.json, model-credits.md and docs/engines/omnivoice-gguf.md (all CC-BY-NC / noncommercial only), and the upstream VoiceStudio README now says only 'review the derivative model terms' for the GGUF engine. The Apache-2.0 claim for the GGUF weights is NOT adopted here; the noncommercial record governs until primary upstream evidence proves otherwise.",
           "model": "Serveurperso/OmniVoice-GGUF",
@@ -420,11 +420,11 @@
         {
           "code_licence": "Apache-2.0",
           "commercial_use_approved": false,
-          "commercial_use_evidence": "components/voicestudio/LICENSE-NOTICE.md ('The bundled omnivoice/ Python package \u2014 the underlying TTS model by Han Zhu \u2014 is separately licensed under Apache License 2.0'). The Apache-2.0 code licence does not clear the CC-BY-NC weights the code loads.",
+          "commercial_use_evidence": "components/voicestudio/LICENSE-NOTICE.md ('The bundled omnivoice/ Python package — the underlying TTS model by Han Zhu — is separately licensed under Apache License 2.0'). The Apache-2.0 code licence does not clear the CC-BY-NC weights the code loads.",
           "commercial_use_reason": "unverified",
           "model": "bundled omnivoice Python package (Han Zhu)",
           "role": "Underlying TTS model code bundled with VoiceStudio",
-          "weights_licence": "not_applicable \u2014 code package only; weights are the k2-fsa/OmniVoice weights above"
+          "weights_licence": "not_applicable — code package only; weights are the k2-fsa/OmniVoice weights above"
         },
         {
           "commercial_use_approved": false,
@@ -446,13 +446,13 @@
       ],
       "source": "https://github.com/debpalash/VoiceStudio",
       "version": "0.5.8",
-      "version_evidence": "components/voicestudio/CHANGELOG.md (## [0.5.8] \u2014 2026-11-12); backend/core/version.py _FALLBACK_VERSION \"0.5.8\""
+      "version_evidence": "components/voicestudio/CHANGELOG.md (## [0.5.8] — 2026-11-12); backend/core/version.py _FALLBACK_VERSION \"0.5.8\""
     }
   ],
   "graph": {
     "conditional_parallel_groups": [
       {
-        "condition": "ONLY when the character is ALREADY registered: resolving the stored\nvisual record and loading the stored voice profile are independent\nreads. For a NEW character this group does NOT apply \u2014 the voice\nprofile is fixed per registered character (voice-consistency \u00a71), so\ncharacter registration runs first (edge character-consistency ->\nvoice-consistency).",
+        "condition": "ONLY when the character is ALREADY registered: resolving the stored\nvisual record and loading the stored voice profile are independent\nreads. For a NEW character this group does NOT apply — the voice\nprofile is fixed per registered character (voice-consistency §1), so\ncharacter registration runs first (edge character-consistency ->\nvoice-consistency).",
         "name": "existing-character-prep",
         "reason": "Independent registry reads for an already-registered character.",
         "skills": [
@@ -463,14 +463,14 @@
     ],
     "cross_cutting": [
       {
-        "note": "Consulted at every phase boundary (resource-management \u00a71-\u00a73): voice\nplugin only for voice work, video plugin only for video assembly,\nworking memory only for the current phase. Never a pipeline stage;\nnever used to cut quality or skip QC (\u00a78).",
+        "note": "Consulted at every phase boundary (resource-management §1-§3): voice\nplugin only for voice work, video plugin only for video assembly,\nworking memory only for the current phase. Never a pipeline stage;\nnever used to cut quality or skip QC (§8).",
         "skill": "resource-management"
       }
     ],
     "edges": [
       {
         "from": "character-consistency",
-        "reason": "The model is a registered character, created through the Character Generator (agency-advertising intro; character-consistency \u00a712.2).",
+        "reason": "The model is a registered character, created through the Character Generator (agency-advertising intro; character-consistency §12.2).",
         "to": "agency-advertising"
       },
       {
@@ -480,7 +480,7 @@
       },
       {
         "from": "character-consistency",
-        "reason": "The photo is used exactly as given, per the Character Generator user-supplied picture rule (realistic-person \u00a71; character-consistency \u00a712.1).",
+        "reason": "The photo is used exactly as given, per the Character Generator user-supplied picture rule (realistic-person §1; character-consistency §12.1).",
         "to": "realistic-person"
       },
       {
@@ -490,12 +490,12 @@
       },
       {
         "from": "character-consistency",
-        "reason": "A voice profile is fixed per registered character (voice-consistency \u00a71); cloning needs the character name plus ID (voice-consistency \u00a713).",
+        "reason": "A voice profile is fixed per registered character (voice-consistency §1); cloning needs the character name plus ID (voice-consistency §13).",
         "to": "voice-consistency"
       },
       {
         "from": "cinematic-power",
-        "reason": "Builds on cinematic-power \u2014 style lock, music-beat editing, scale and colour scripting (registry/skills.json; emotional-performance intro).",
+        "reason": "Builds on cinematic-power — style lock, music-beat editing, scale and colour scripting (registry/skills.json; emotional-performance intro).",
         "to": "emotional-performance"
       },
       {
@@ -505,87 +505,87 @@
       },
       {
         "from": "cinematic-power",
-        "reason": "Builds on cinematic-power \u2014 style lock, creature performance, trailer structure, scale and colour scripting (registry/skills.json; live-action-vfx intro).",
+        "reason": "Builds on cinematic-power — style lock, creature performance, trailer structure, scale and colour scripting (registry/skills.json; live-action-vfx intro).",
         "to": "live-action-vfx"
       },
       {
         "from": "command-authority",
-        "reason": "Router selects the advertising layer for agency campaigns (command-authority \u00a72 step 3).",
+        "reason": "Router selects the advertising layer for agency campaigns (command-authority §2 step 3).",
         "to": "agency-advertising"
       },
       {
         "from": "command-authority",
-        "reason": "Router selects the character skill first for any video with a registered character (command-authority \u00a72 step 2-3).",
+        "reason": "Router selects the character skill first for any video with a registered character (command-authority §2 step 2-3).",
         "to": "character-consistency"
       },
       {
         "from": "command-authority",
-        "reason": "Router selects the cinematic-power layer for trailer/music-video quality (command-authority \u00a72 step 3).",
+        "reason": "Router selects the cinematic-power layer for trailer/music-video quality (command-authority §2 step 3).",
         "to": "cinematic-power"
       },
       {
         "from": "command-authority",
-        "reason": "Router selects the emotional-performance layer for musical/intimate scenes (command-authority \u00a72 step 3).",
+        "reason": "Router selects the emotional-performance layer for musical/intimate scenes (command-authority §2 step 3).",
         "to": "emotional-performance"
       },
       {
         "from": "command-authority",
-        "reason": "Router selects the explainer skill for teaching/explainer animation (command-authority \u00a72 step 3).",
+        "reason": "Router selects the explainer skill for teaching/explainer animation (command-authority §2 step 3).",
         "to": "explainer-animation"
       },
       {
         "from": "command-authority",
-        "reason": "Router selects the humanization layer, which applies to every project (command-authority \u00a72 step 3; humanized-production intro).",
+        "reason": "Router selects the humanization layer, which applies to every project (command-authority §2 step 3; humanized-production intro).",
         "to": "humanized-production"
       },
       {
         "from": "command-authority",
-        "reason": "Router selects this skill for kids/family animation, which also explicitly builds on command-authority (command-authority \u00a72; kids-family-animation intro; registry/skills.json).",
+        "reason": "Router selects this skill for kids/family animation, which also explicitly builds on command-authority (command-authority §2; kids-family-animation intro; registry/skills.json).",
         "to": "kids-family-animation"
       },
       {
         "from": "command-authority",
-        "reason": "Router selects the language skill when dialogue spans languages (command-authority \u00a72 step 3).",
+        "reason": "Router selects the language skill when dialogue spans languages (command-authority §2 step 3).",
         "to": "language-authenticity"
       },
       {
         "from": "command-authority",
-        "reason": "Router selects the live-action/VFX layer for live-action hybrid footage (command-authority \u00a72 step 3).",
+        "reason": "Router selects the live-action/VFX layer for live-action hybrid footage (command-authority §2 step 3).",
         "to": "live-action-vfx"
       },
       {
         "from": "command-authority",
-        "reason": "Router selects the production layer for every series/episode production (command-authority \u00a72 step 3).",
+        "reason": "Router selects the production layer for every series/episode production (command-authority §2 step 3).",
         "to": "production-systems"
       },
       {
         "from": "command-authority",
-        "reason": "Router selects the realistic-person skill for photo-to-person video (command-authority \u00a72 step 3).",
+        "reason": "Router selects the realistic-person skill for photo-to-person video (command-authority §2 step 3).",
         "to": "realistic-person"
       },
       {
         "from": "command-authority",
-        "reason": "Router consults resource discipline at every phase (command-authority \u00a72; resource-management \u00a71).",
+        "reason": "Router consults resource discipline at every phase (command-authority §2; resource-management §1).",
         "to": "resource-management"
       },
       {
         "from": "command-authority",
-        "reason": "Router selects the regeneration workflow when the user uploads a video to regenerate (command-authority \u00a72 step 3).",
+        "reason": "Router selects the regeneration workflow when the user uploads a video to regenerate (command-authority §2 step 3).",
         "to": "video-regeneration"
       },
       {
         "from": "command-authority",
-        "reason": "Router selects the voice skill for any video with speaking characters (command-authority \u00a72 step 3).",
+        "reason": "Router selects the voice skill for any video with speaking characters (command-authority §2 step 3).",
         "to": "voice-consistency"
       },
       {
         "from": "humanized-production",
-        "reason": "Builds on humanized-production \u2014 performance, micro-motion, sound, editing (registry/skills.json; cinematic-power intro).",
+        "reason": "Builds on humanized-production — performance, micro-motion, sound, editing (registry/skills.json; cinematic-power intro).",
         "to": "cinematic-power"
       },
       {
         "from": "humanized-production",
-        "reason": "Builds on humanized-production \u2014 performance, micro-motion, sound, editing (registry/skills.json; emotional-performance intro).",
+        "reason": "Builds on humanized-production — performance, micro-motion, sound, editing (registry/skills.json; emotional-performance intro).",
         "to": "emotional-performance"
       },
       {
@@ -595,12 +595,12 @@
       },
       {
         "from": "humanized-production",
-        "reason": "Builds on humanized-production \u2014 performance, physics, editing (registry/skills.json; live-action-vfx intro).",
+        "reason": "Builds on humanized-production — performance, physics, editing (registry/skills.json; live-action-vfx intro).",
         "to": "live-action-vfx"
       },
       {
         "from": "humanized-production",
-        "reason": "Backgrounds are detailed, deep, and alive per humanized-production (realistic-person \u00a75; humanized-production \u00a730.36).",
+        "reason": "Backgrounds are detailed, deep, and alive per humanized-production (realistic-person §5; humanized-production §30.36).",
         "to": "realistic-person"
       },
       {
@@ -610,32 +610,32 @@
       },
       {
         "from": "language-authenticity",
-        "reason": "Lip-sync follows the sounds of the language being spoken (realistic-person \u00a74; language-authenticity \u00a76).",
+        "reason": "Lip-sync follows the sounds of the language being spoken (realistic-person §4; language-authenticity §6).",
         "to": "realistic-person"
       },
       {
         "from": "production-systems",
-        "reason": "Builds on production-systems \u2014 style bible, camera language, shot list, angles (registry/skills.json; cinematic-power intro).",
+        "reason": "Builds on production-systems — style bible, camera language, shot list, angles (registry/skills.json; cinematic-power intro).",
         "to": "cinematic-power"
       },
       {
         "from": "production-systems",
-        "reason": "Builds on production-systems \u2014 style bible, camera language, shot list, angles (registry/skills.json; emotional-performance intro).",
+        "reason": "Builds on production-systems — style bible, camera language, shot list, angles (registry/skills.json; emotional-performance intro).",
         "to": "emotional-performance"
       },
       {
         "from": "production-systems",
-        "reason": "Defers-to \u2014 the episode QC checklist and script-driven colour grading live in production-systems (humanized-production \u00a730.11, \u00a730.15; production-systems A11, C7).",
+        "reason": "Defers-to — the episode QC checklist and script-driven colour grading live in production-systems (humanized-production §30.11, §30.15; production-systems A11, C7).",
         "to": "humanized-production"
       },
       {
         "from": "production-systems",
-        "reason": "Captions and dubbing packs per language (language-authenticity \u00a77; production-systems B15, D2).",
+        "reason": "Captions and dubbing packs per language (language-authenticity §7; production-systems B15, D2).",
         "to": "language-authenticity"
       },
       {
         "from": "production-systems",
-        "reason": "Builds on production-systems \u2014 camera language, shot list, angles (registry/skills.json; live-action-vfx intro).",
+        "reason": "Builds on production-systems — camera language, shot list, angles (registry/skills.json; live-action-vfx intro).",
         "to": "live-action-vfx"
       },
       {
@@ -645,7 +645,7 @@
       },
       {
         "from": "voice-consistency",
-        "reason": "The ad voice tone is performance direction only; the model's base voice stays fixed per voice-consistency (agency-advertising \u00a71).",
+        "reason": "The ad voice tone is performance direction only; the model's base voice stays fixed per voice-consistency (agency-advertising §1).",
         "to": "agency-advertising"
       },
       {
@@ -655,22 +655,22 @@
       },
       {
         "from": "voice-consistency",
-        "reason": "Defers-to \u2014 the full dialogue, non-verbal voice, drift, and mix rules live in voice-consistency (humanized-production \u00a730.2, \u00a730.6, \u00a730.12, \u00a730.32).",
+        "reason": "Defers-to — the full dialogue, non-verbal voice, drift, and mix rules live in voice-consistency (humanized-production §30.2, §30.6, §30.12, §30.32).",
         "to": "humanized-production"
       },
       {
         "from": "voice-consistency",
-        "reason": "Builds on voice-consistency (registry/skills.json; kids-family-animation intro; \u00a78).",
+        "reason": "Builds on voice-consistency (registry/skills.json; kids-family-animation intro; §8).",
         "to": "kids-family-animation"
       },
       {
         "from": "voice-consistency",
-        "reason": "The same character voice profile speaks each language (language-authenticity \u00a75; voice-consistency \u00a79).",
+        "reason": "The same character voice profile speaks each language (language-authenticity §5; voice-consistency §9).",
         "to": "language-authenticity"
       },
       {
         "from": "voice-consistency",
-        "reason": "The voice belongs to that person via a supplied/cloned voice (realistic-person \u00a74; voice-consistency \u00a713).",
+        "reason": "The voice belongs to that person via a supplied/cloned voice (realistic-person §4; voice-consistency §13).",
         "to": "realistic-person"
       },
       {
@@ -774,7 +774,7 @@
     "parallel_groups": [
       {
         "name": "composable-pathways-different-shots",
-        "reason": "No dependency between them, and no true conflict between them at\nproduction level: the former video-type skills may run in parallel\nonly for DIFFERENT shots (or different subjects) of one video \u2014 a\nflat-2D explainer scene, an animated scene, a digital-human shot,\nand an ad cut-down in one production. True conflicts TC-2..TC-9\nstill apply to the SAME subject in the SAME shot.",
+        "reason": "No dependency between them, and no true conflict between them at\nproduction level: the former video-type skills may run in parallel\nonly for DIFFERENT shots (or different subjects) of one video — a\nflat-2D explainer scene, an animated scene, a digital-human shot,\nand an ad cut-down in one production. True conflicts TC-2..TC-9\nstill apply to the SAME subject in the SAME shot.",
         "skills": [
           "kids-family-animation",
           "explainer-animation",
@@ -844,11 +844,11 @@
         "source": "schemas/production-profile.json"
       },
       "style_profiles": {
-        "description": "One or more visual-style profiles layer onto the primary pathway\n(e.g. the flat-2D explainer profile, an anime profile). A profile\ncontributes its style lock, palette, and craft rules; it never\nvetoes an unrelated layer. A profile's style lock binds the shots\nit covers, per subject per shot \u2014 see true_conflicts TC-3/TC-4/TC-5.",
+        "description": "One or more visual-style profiles layer onto the primary pathway\n(e.g. the flat-2D explainer profile, an anime profile). A profile\ncontributes its style lock, palette, and craft rules; it never\nvetoes an unrelated layer. A profile's style lock binds the shots\nit covers, per subject per shot — see true_conflicts TC-3/TC-4/TC-5.",
         "values": "VISUAL_STYLE vocabulary (see SKILL_ROUTING_MATRIX.yaml header)"
       },
       "subject_capabilities": {
-        "description": "Subject capabilities layer per subject: animal and creature\nperformance, real-animal handling, age performance, instrument\nperformance, and similar capabilities apply to the subjects they\ndescribe, in the shots those subjects appear in. Articulation\nfollows the subject's own anatomy \u2014 see true_conflicts TC-1/TC-10."
+        "description": "Subject capabilities layer per subject: animal and creature\nperformance, real-animal handling, age performance, instrument\nperformance, and similar capabilities apply to the subjects they\ndescribe, in the shots those subjects appear in. Articulation\nfollows the subject's own anatomy — see true_conflicts TC-1/TC-10."
       },
       "true_conflicts_only": {
         "description": "A conflict exists only when two rules genuinely cannot both hold\nfor the same subject in the same shot. The absence of a stated\nconflict is not a conflict. A conflict is resolved by choosing\nper shot (or per subject), recording the choice, and never by\nsilently dropping a rule. See true_conflicts below."
@@ -857,7 +857,7 @@
     "sequential_chains": [
       {
         "name": "advertising-campaign",
-        "note": "Model registered first (character-consistency \u00a712.2), brand kit locked, then campaign; client approval of the exact version precedes publish (agency-advertising \u00a77).",
+        "note": "Model registered first (character-consistency §12.2), brand kit locked, then campaign; client approval of the exact version precedes publish (agency-advertising §7).",
         "skills": [
           "command-authority",
           "character-consistency",
@@ -895,7 +895,7 @@
       },
       {
         "name": "explainer-animation",
-        "note": "Explainer-animation states no builds-on dependency; production-systems supplies the planning layer (shot list, format) and command-authority routes. Voice/language apply via command-authority routing if the explainer has dialogue \u2014 not stated in the skill (see NOTES.md).",
+        "note": "Explainer-animation states no builds-on dependency; production-systems supplies the planning layer (shot list, format) and command-authority routes. Voice/language apply via command-authority routing if the explainer has dialogue — not stated in the skill (see NOTES.md).",
         "skills": [
           "command-authority",
           "production-systems",
@@ -904,7 +904,7 @@
       },
       {
         "name": "kids-family-animation",
-        "note": "Follows the registry builds-on chain for kids-family-animation; the user gives only the script (kids-family-animation \u00a715).",
+        "note": "Follows the registry builds-on chain for kids-family-animation; the user gives only the script (kids-family-animation §15).",
         "skills": [
           "command-authority",
           "character-consistency",
@@ -917,7 +917,7 @@
       },
       {
         "name": "live-action-plate-with-creature-and-titles",
-        "note": "Captured plate plus CG creature (live-action-vfx) with scale/colour and title cards (cinematic-power). Source_media is recorded honestly per element \u2014 generated creature never passed off as captured.",
+        "note": "Captured plate plus CG creature (live-action-vfx) with scale/colour and title cards (cinematic-power). Source_media is recorded honestly per element — generated creature never passed off as captured.",
         "skills": [
           "command-authority",
           "character-consistency",
@@ -943,7 +943,7 @@
       },
       {
         "name": "realistic-person-video",
-        "note": "Follows realistic-person \u00a71/\u00a74/\u00a75 references; consent record required before generation (\u00a71).",
+        "note": "Follows realistic-person §1/§4/§5 references; consent record required before generation (§1).",
         "skills": [
           "command-authority",
           "character-consistency",
@@ -955,7 +955,7 @@
       },
       {
         "name": "registration",
-        "note": "REGISTER_CHARACTER then REGISTER_VOICE_PROFILE; voice profile is fixed per registered character (voice-consistency \u00a71).",
+        "note": "REGISTER_CHARACTER then REGISTER_VOICE_PROFILE; voice profile is fixed per registered character (voice-consistency §1).",
         "skills": [
           "command-authority",
           "character-consistency",
@@ -964,7 +964,7 @@
       },
       {
         "name": "scripted-series-episode",
-        "note": "Core pipeline for a scripted episode; append the primary pathway and the layers the script requires \u2014 several may combine (e.g. kids-family-animation + emotional-performance + cinematic-power). True conflicts (TC-1..TC-10) are resolved per subject per shot, never by dropping a layer globally. Final QC is production-systems A11 plus each applied skill's own checks.",
+        "note": "Core pipeline for a scripted episode; append the primary pathway and the layers the script requires — several may combine (e.g. kids-family-animation + emotional-performance + cinematic-power). True conflicts (TC-1..TC-10) are resolved per subject per shot, never by dropping a layer globally. Final QC is production-systems A11 plus each applied skill's own checks.",
         "skills": [
           "command-authority",
           "character-consistency",
@@ -977,7 +977,7 @@
       },
       {
         "name": "video-regeneration",
-        "note": "video-regeneration BRACKETS the workflow rather than sitting only at\nthe end: its \u00a71 complete reference analysis runs FIRST (before any\ngeneration), the foundation skills then supply identity/voice/planning/\nhumanization, and its \u00a78 mandatory QC runs LAST. Working order,\nalways: analyse, plan, generate, inspect and correct (video-regeneration\nintro; \u00a79).",
+        "note": "video-regeneration BRACKETS the workflow rather than sitting only at\nthe end: its §1 complete reference analysis runs FIRST (before any\ngeneration), the foundation skills then supply identity/voice/planning/\nhumanization, and its §8 mandatory QC runs LAST. Working order,\nalways: analyse, plan, generate, inspect and correct (video-regeneration\nintro; §9).",
         "skills": [
           "command-authority",
           "character-consistency",
@@ -991,8 +991,8 @@
     "true_conflicts": [
       {
         "id": "TC-1",
-        "resolution": "choose per subject per shot \u2014 real behaviour OR anthropomorphic direction \u2014 and record the choice.",
-        "rule": "Real-animal non-speaking performance cut from real behaviour\n(live-action-vfx \u00a76) vs anthropomorphic speaking-animal/creature\ndirection (cinematic-power \u00a72). A real animal must not be directed\nto speak with human lips, and a real animal and a CG creature must\nnot be mixed into one animal (live-action-vfx \u00a76).",
+        "resolution": "choose per subject per shot — real behaviour OR anthropomorphic direction — and record the choice.",
+        "rule": "Real-animal non-speaking performance cut from real behaviour\n(live-action-vfx §6) vs anthropomorphic speaking-animal/creature\ndirection (cinematic-power §2). A real animal must not be directed\nto speak with human lips, and a real animal and a CG creature must\nnot be mixed into one animal (live-action-vfx §6).",
         "scope": "same animal/creature subject, same shot",
         "skills": [
           "live-action-vfx",
@@ -1001,8 +1001,8 @@
       },
       {
         "id": "TC-2",
-        "resolution": "choose per subject per shot \u2014 captured footage OR generated digital human \u2014 and record the choice; record source_media honestly per element.",
-        "rule": "Captured live-action footage of a real shoot (live-action-vfx: real\nfootage is the input) vs a generated digital human from a still\nphoto (realistic-person \u00a76: neither animation nor live-action\nfootage). A generated element is never passed off as captured, and\ncaptured footage is never described as generated (source honesty).",
+        "resolution": "choose per subject per shot — captured footage OR generated digital human — and record the choice; record source_media honestly per element.",
+        "rule": "Captured live-action footage of a real shoot (live-action-vfx: real\nfootage is the input) vs a generated digital human from a still\nphoto (realistic-person §6: neither animation nor live-action\nfootage). A generated element is never passed off as captured, and\ncaptured footage is never described as generated (source honesty).",
         "scope": "same subject, same shot",
         "skills": [
           "live-action-vfx",
@@ -1012,7 +1012,7 @@
       {
         "id": "TC-3",
         "resolution": "choose the style per shot and record it; other cinematic-power layers (music-beat, title cards) may still apply to other shots.",
-        "rule": "Flat-2D-vector style lock (explainer-animation \u00a71, \u00a77) vs anime /\nstylized-3D / photorealistic styling (cinematic-power \u00a71 style-lock\nchoices). One shot cannot hold both style locks.",
+        "rule": "Flat-2D-vector style lock (explainer-animation §1, §7) vs anime /\nstylized-3D / photorealistic styling (cinematic-power §1 style-lock\nchoices). One shot cannot hold both style locks.",
         "scope": "same shot, visual_style dimension",
         "skills": [
           "explainer-animation",
@@ -1032,7 +1032,7 @@
       {
         "id": "TC-5",
         "resolution": "choose the style per shot and record it.",
-        "rule": "Flat-2D explainer profile (explainer-animation \u00a71: no anime\nstyling, no 3D look, no photorealism; the two character designs\nkept apart) vs an anime / 3D / photorealistic kids-family style in\nthe same shot. A flat-2D kids-family scene does NOT conflict \u2014 the\nconflict is only the style values in the same shot.",
+        "rule": "Flat-2D explainer profile (explainer-animation §1: no anime\nstyling, no 3D look, no photorealism; the two character designs\nkept apart) vs an anime / 3D / photorealistic kids-family style in\nthe same shot. A flat-2D kids-family scene does NOT conflict — the\nconflict is only the style values in the same shot.",
         "scope": "same shot, visual_style dimension",
         "skills": [
           "explainer-animation",
@@ -1042,7 +1042,7 @@
       {
         "id": "TC-6",
         "resolution": "choose the representation per subject per shot and record it.",
-        "rule": "Animated character (kids-family-animation \u00a72) vs photorealistic\ndigital human from a real person's photo (realistic-person \u00a71).\nOne subject in one shot cannot be both.",
+        "rule": "Animated character (kids-family-animation §2) vs photorealistic\ndigital human from a real person's photo (realistic-person §1).\nOne subject in one shot cannot be both.",
         "scope": "same subject, same shot, visual_style dimension",
         "skills": [
           "kids-family-animation",
@@ -1052,7 +1052,7 @@
       {
         "id": "TC-7",
         "resolution": "choose the representation per subject per shot and record it.",
-        "rule": "2D/3D-animation styling (cinematic-power \u00a71: 2D anime, 3D stylized\nCG) vs photorealistic digital human (realistic-person \u00a76: not\n2D/3D animation). One subject in one shot cannot be both.",
+        "rule": "2D/3D-animation styling (cinematic-power §1: 2D anime, 3D stylized\nCG) vs photorealistic digital human (realistic-person §6: not\n2D/3D animation). One subject in one shot cannot be both.",
         "scope": "same subject, same shot, visual_style dimension",
         "skills": [
           "cinematic-power",
@@ -1061,8 +1061,8 @@
       },
       {
         "id": "TC-8",
-        "resolution": "choose per subject \u2014 synthetic spokesperson OR real-person digital human \u2014 and record the choice; consent rules for the real-person path still apply.",
-        "rule": "Synthetic spokesperson who must never resemble a real person\n(agency-advertising \u00a75) vs a photorealistic digital human built\nfrom a real person's photo (realistic-person \u00a71). One subject\ncannot be both synthetic and a real person's likeness.",
+        "resolution": "choose per subject — synthetic spokesperson OR real-person digital human — and record the choice; consent rules for the real-person path still apply.",
+        "rule": "Synthetic spokesperson who must never resemble a real person\n(agency-advertising §5) vs a photorealistic digital human built\nfrom a real person's photo (realistic-person §1). One subject\ncannot be both synthetic and a real person's likeness.",
         "scope": "same subject",
         "skills": [
           "agency-advertising",
@@ -1082,7 +1082,7 @@
       {
         "id": "TC-10",
         "resolution": "set articulation_target per subject from its anatomy (schemas/character.json, schemas/performance-plan.json); reject a line whose articulation target contradicts its subject.",
-        "rule": "Articulation target must match the subject's own anatomy:\nhuman-mouth-lips only for human/digital-human subjects, bird-beak\nfor birds, animal-muzzle for animals, creature-jaw-mandibles for\ncreatures. Human lip-sync on a bird (or beak articulation on a\nhuman) is invalid. This is a dimension rule, not a skill-vs-skill\nexclusion \u2014 the three skills constrain it jointly, so it is not\nmirrored in any single skill's `conflicts` list.",
+        "rule": "Articulation target must match the subject's own anatomy:\nhuman-mouth-lips only for human/digital-human subjects, bird-beak\nfor birds, animal-muzzle for animals, creature-jaw-mandibles for\ncreatures. Human lip-sync on a bird (or beak articulation on a\nhuman) is invalid. This is a dimension rule, not a skill-vs-skill\nexclusion — the three skills constrain it jointly, so it is not\nmirrored in any single skill's `conflicts` list.",
         "scope": "same subject, same shot (per dialogue line)",
         "skills": [
           "character-consistency",
@@ -1094,7 +1094,7 @@
   },
   "integrity": {
     "algorithm": "sha256-canonical-json-v1",
-    "fingerprint": "70742688ab4b4307adedd15d874be8e3d3a2b9a9b49ec0bc0f2ff1f19276296a"
+    "fingerprint": "c7e72bbd3f696aee24bbec3fc11d7c97b0a991ac3793db1846ba8d6d5d29ee95"
   },
   "intent_modes": {
     "EDIT_EXISTING_MEDIA": {
@@ -1267,13 +1267,13 @@
       "is_agent_host": false,
       "kind": "model-routing layer",
       "name": "OpenRouter",
-      "notes": "OpenRouter routes model calls; it is NOT an agent host and NOT a Brain host. Integrate via the actual Agent Runtime that hosts the Brain \u2014 never treat OpenRouter as a place where skills install or run."
+      "notes": "OpenRouter routes model calls; it is NOT an agent host and NOT a Brain host. Integrate via the actual Agent Runtime that hosts the Brain — never treat OpenRouter as a place where skills install or run."
     }
   ],
-  "note": "Generated by scripts/generate-routing-catalog.py \u2014 never edit by hand.",
+  "note": "Generated by scripts/generate-routing-catalog.py — never edit by hand.",
   "skills": [
     {
-      "activation_trigger": "MUST run first for every video and task: the repo is the command master\nand every video is made by reading and using the repo's skills FIRST\n(command-authority \u00a71-\u00a72). It also runs whenever no skill covers the\nwork, to issue the generation command (\u00a75), the distilled common core\n(\u00a78), or \"do it yourself\" with quality commands and the main flow (\u00a77).",
+      "activation_trigger": "MUST run first for every video and task: the repo is the command master\nand every video is made by reading and using the repo's skills FIRST\n(command-authority §1-§2). It also runs whenever no skill covers the\nwork, to issue the generation command (§5), the distilled common core\n(§8), or \"do it yourself\" with quality commands and the main flow (§7).",
       "applicable_modes": [
         "UPLOAD_ONLY",
         "TEMPORARY_ASSET_USE",
@@ -1289,25 +1289,25 @@
         "REMAKE_OR_TRANSFORM",
         "REPORT_UPDATE_ONLY"
       ],
-      "approval_conditions": "User approval before anything is locked in (\u00a75 Verify; \u00a77 step 9), and\nbefore any draft becomes a permanent canonical skill (\u00a79B).",
+      "approval_conditions": "User approval before anything is locked in (§5 Verify; §7 step 9), and\nbefore any draft becomes a permanent canonical skill (§9B).",
       "conflicts": [],
       "dependencies": [],
       "expected_outputs": [
-        "selected skill(s) and their order for the task (\u00a72)",
-        "OR a generation command for a missing system (\u00a75)",
-        "OR the distilled common core for a new task type (\u00a78)",
-        "OR \"do it yourself\" plus quality commands plus the main flow (\u00a77)",
-        "task-local draft of a missing skill, written BEFORE any video is made from it (\u00a79)",
+        "selected skill(s) and their order for the task (§2)",
+        "OR a generation command for a missing system (§5)",
+        "OR the distilled common core for a new task type (§8)",
+        "OR \"do it yourself\" plus quality commands plus the main flow (§7)",
+        "task-local draft of a missing skill, written BEFORE any video is made from it (§9)",
         "primary pathway, style profiles, subject capabilities, and compatible layers chosen, with the per-character / per-shot representation recorded"
       ],
-      "non_trigger": "It never generates a video itself while a skill with the command exists\n\u2014 skill commands take priority whenever they exist (\u00a72 step 2). It is\nnot a substitute for a type skill.",
+      "non_trigger": "It never generates a video itself while a skill with the command exists\n— skill commands take priority whenever they exist (§2 step 2). It is\nnot a substitute for a type skill.",
       "path": "skills/command-authority/SKILL.md",
       "precedence": 1,
-      "quality_gate": "The skill-first loop (\u00a79): no video is ever improvised, and no draft\nbecomes a permanent canonical skill without the user's explicit\nauthorisation (\u00a79B).",
+      "quality_gate": "The skill-first loop (§9): no video is ever improvised, and no draft\nbecomes a permanent canonical skill without the user's explicit\nauthorisation (§9B).",
       "required_inputs": [
-        "user script and named video type (\u00a72 step 1)",
+        "user script and named video type (§2 step 1)",
         "repo skill inventory (skills/ plus registry/skills.json)",
-        "repo comments and notes on the topic (README, docs, AGENTS.md) (\u00a73)",
+        "repo comments and notes on the topic (README, docs, AGENTS.md) (§3)",
         {
           "production profile dimensions for the task": "visual_style, production_medium, source_media, motion_method, subject_kind per subject, interaction_pattern per scene, plus the per-character / per-shot representation (schemas/production-profile.json)"
         }
@@ -1393,7 +1393,7 @@
       "skill_id": "skill-command-authority"
     },
     {
-      "activation_trigger": "Consulted at every phase of every job: each phase loads only what it\nneeds \u2014 the voice plugin only for voice work, the video plugin only\nfor video assembly, and working memory only for the current phase\n(resource-management \u00a71-\u00a73).",
+      "activation_trigger": "Consulted at every phase of every job: each phase loads only what it\nneeds — the voice plugin only for voice work, the video plugin only\nfor video assembly, and working memory only for the current phase\n(resource-management §1-§3).",
       "applicable_modes": [
         "TEMPORARY_ASSET_USE",
         "PROJECT_CONSISTENCY",
@@ -1406,30 +1406,30 @@
         "VIDEO_QC",
         "REMAKE_OR_TRANSFORM"
       ],
-      "approval_conditions": "none \u2014 not_stated_in_skill; it imposes no approval of its own and only\nsequences loads; approval is governed by the skills it serves.",
+      "approval_conditions": "none — not_stated_in_skill; it imposes no approval of its own and only\nsequences loads; approval is governed by the skills it serves.",
       "conflicts": [],
       "dependencies": [],
       "expected_outputs": [
         {
-          "phase load plan": "which plugin runs and which stays off (\u00a73)"
+          "phase load plan": "which plugin runs and which stays off (§3)"
         },
-        "stop actions at the end of each phase (\u00a77)",
-        "quality-guard decision when a step genuinely needs both plugins (\u00a78)"
+        "stop actions at the end of each phase (§7)",
+        "quality-guard decision when a step genuinely needs both plugins (§8)"
       ],
-      "non_trigger": "Must NOT run as a standalone production step, and must never be used\nto cut quality, skip checks, or degrade output (\u00a78). Never loads both\nplugins \"just in case\" (\u00a74).",
+      "non_trigger": "Must NOT run as a standalone production step, and must never be used\nto cut quality, skip checks, or degrade output (§8). Never loads both\nplugins \"just in case\" (§4).",
       "path": "skills/resource-management/SKILL.md",
       "precedence": 2,
-      "quality_gate": "Quality guard (\u00a78): resource discipline never degrades quality \u2014 the\nepisode QC checklist is never skipped to save resources.",
+      "quality_gate": "Quality guard (§8): resource discipline never degrades quality — the\nepisode QC checklist is never skipped to save resources.",
       "required_inputs": [
-        "current phase (planning / voice generation / video assembly / QC and delivery) (\u00a73)",
-        "which plugin(s) that phase genuinely needs (\u00a73-\u00a74)"
+        "current phase (planning / voice generation / video assembly / QC and delivery) (§3)",
+        "which plugin(s) that phase genuinely needs (§3-§4)"
       ],
       "sha256": "58bfffd7c2d97cd2d20d8e33b34be86921e7863da5271d8c175b1df5b7e43105",
       "skill": "resource-management",
       "skill_id": "skill-resource-management"
     },
     {
-      "activation_trigger": "MUST run whenever a registered character appears, is resolved from a\nscript name, or is registered: it keeps every registered character\nvisually identical across all videos and episodes\n(character-consistency intro; \u00a73).",
+      "activation_trigger": "MUST run whenever a registered character appears, is resolved from a\nscript name, or is registered: it keeps every registered character\nvisually identical across all videos and episodes\n(character-consistency intro; §3).",
       "applicable_modes": [
         "TEMPORARY_ASSET_USE",
         "PROJECT_CONSISTENCY",
@@ -1439,28 +1439,28 @@
         "VIDEO_QC",
         "REMAKE_OR_TRANSFORM"
       ],
-      "approval_conditions": "Explicit authorisation required for permanent registration (\u00a72, all\nthree conditions), for any modification or deletion of a character\nrecord (\u00a71), and for a generated character to become permanent \u2014 the\nuser's explicit \"done\" (\u00a712.3).",
+      "approval_conditions": "Explicit authorisation required for permanent registration (§2, all\nthree conditions), for any modification or deletion of a character\nrecord (§1), and for a generated character to become permanent — the\nuser's explicit \"done\" (§12.3).",
       "conflicts": [],
       "dependencies": [],
       "expected_outputs": [
-        "resolved character record (ID, references, voice profile, fixed prompt block) per script name (\u00a73)",
-        "fixed prompt block and fixed seed injected into every generation (\u00a74)",
-        "expression library entries reused, or generated from the definitive reference and saved (\u00a716)",
-        "character QC result against the model sheet (\u00a710)",
-        "wardrobe/outfit record per character per scene (\u00a713)"
+        "resolved character record (ID, references, voice profile, fixed prompt block) per script name (§3)",
+        "fixed prompt block and fixed seed injected into every generation (§4)",
+        "expression library entries reused, or generated from the definitive reference and saved (§16)",
+        "character QC result against the model sheet (§10)",
+        "wardrobe/outfit record per character per scene (§13)"
       ],
-      "non_trigger": "Must NOT run to register a character when any of the three conditions\nis missing (reference image, name plus unique ID, explicit\nauthorisation) \u2014 ask instead (\u00a72). Must NOT treat a temporarily used\nimage as a permanent registration (\u00a72). Must NOT substitute, merge, or\nsilently replace one character with another (\u00a73, \u00a711).",
+      "non_trigger": "Must NOT run to register a character when any of the three conditions\nis missing (reference image, name plus unique ID, explicit\nauthorisation) — ask instead (§2). Must NOT treat a temporarily used\nimage as a permanent registration (§2). Must NOT substitute, merge, or\nsilently replace one character with another (§3, §11).",
       "path": "skills/character-consistency/SKILL.md",
       "precedence": 3,
-      "quality_gate": "\u00a710/\u00a715: faces and heights verified against the model sheet and the\nmatching-angle/expression panels, with face-embedding similarity above\nthe project threshold, before delivery.",
+      "quality_gate": "§10/§15: faces and heights verified against the model sheet and the\nmatching-angle/expression panels, with face-embedding similarity above\nthe project threshold, before delivery.",
       "required_inputs": [
-        "character name and/or unique ID (\u00a73)",
+        "character name and/or unique ID (§3)",
         {
-          "approved reference images, 3-4 minimum": "front view, three-quarter view, full body, expressions sheet (\u00a71)"
+          "approved reference images, 3-4 minimum": "front view, three-quarter view, full body, expressions sheet (§1)"
         },
-        "character.yaml record including fixed prompt block and fixed seed (\u00a71, \u00a74)",
-        "model-sheet.jpg turnaround plus detail sheet (\u00a76)",
-        "script names to resolve (\u00a73)",
+        "character.yaml record including fixed prompt block and fixed seed (§1, §4)",
+        "model-sheet.jpg turnaround plus detail sheet (§6)",
+        "script names to resolve (§3)",
         {
           "per-character representation": "subject_kind, visual_style, production_medium, source_media, motion_method, articulation_target (schemas/character.json; production-profile per_subject_overrides)"
         }
@@ -1530,7 +1530,7 @@
       "skill_id": "skill-character-consistency"
     },
     {
-      "activation_trigger": "MUST run whenever a registered character speaks or a voice profile is\ncreated: it keeps every character's voice identical across all\nepisodes, like their visual identity (voice-consistency intro; \u00a71).",
+      "activation_trigger": "MUST run whenever a registered character speaks or a voice profile is\ncreated: it keeps every character's voice identical across all\nepisodes, like their visual identity (voice-consistency intro; §1).",
       "applicable_modes": [
         "PROJECT_CONSISTENCY",
         "REGISTER_VOICE_PROFILE",
@@ -1539,33 +1539,33 @@
         "VIDEO_QC",
         "REMAKE_OR_TRANSFORM"
       ],
-      "approval_conditions": "A voice clone is locked only on the user's explicit approval after a\ntest line (\u00a713); never swap voices between characters without the user\nexplicitly asking (\u00a71).",
+      "approval_conditions": "A voice clone is locked only on the user's explicit approval after a\ntest line (§13); never swap voices between characters without the user\nexplicitly asking (§1).",
       "conflicts": [],
       "dependencies": [
         "character-consistency"
       ],
       "expected_outputs": [
-        "fixed per-character voice profile reused every episode (\u00a71)",
-        "generated lines built from the saved reference audio (\u00a72)",
-        "single-pass multi-speaker dialogue (\u00a75)",
-        "voice-drift scores recorded in the provenance log (\u00a77)",
-        "cloned voice locked only after user approval of a test line (\u00a713)"
+        "fixed per-character voice profile reused every episode (§1)",
+        "generated lines built from the saved reference audio (§2)",
+        "single-pass multi-speaker dialogue (§5)",
+        "voice-drift scores recorded in the provenance log (§7)",
+        "cloned voice locked only after user approval of a test line (§13)"
       ],
-      "non_trigger": "Must NOT swap voices between characters or assign one character's\ndialogue to another without the user explicitly asking (\u00a71). Must NOT\nregenerate a character's voice from scratch for every line \u2014 reuse the\nsaved reference audio (\u00a72). Must NOT use the bundled OmniVoice weights\nfor commercial voice work (CC-BY-NC, \u00a73).",
+      "non_trigger": "Must NOT swap voices between characters or assign one character's\ndialogue to another without the user explicitly asking (§1). Must NOT\nregenerate a character's voice from scratch for every line — reuse the\nsaved reference audio (§2). Must NOT use the bundled OmniVoice weights\nfor commercial voice work (CC-BY-NC, §3).",
       "path": "skills/voice-consistency/SKILL.md",
       "precedence": 4,
-      "quality_gate": "\u00a77/\u00a712: speaker-embedding similarity and prosody fingerprint per line\nand per episode against the reference audio, confirmed by a human\nlistening check, before delivery.",
+      "quality_gate": "§7/§12: speaker-embedding similarity and prosody fingerprint per line\nand per episode against the reference audio, confirmed by a human\nlistening check, before delivery.",
       "required_inputs": [
-        "registered character (name plus ID) (\u00a71)",
+        "registered character (name plus ID) (§1)",
         {
-          "fixed voice profile": "voice ID, tags, seed, reference audio (\u00a71)"
+          "fixed voice profile": "voice ID, tags, seed, reference audio (§1)"
         },
-        "script dialogue per character, with emotion per line (\u00a74)",
-        "voice/video order decision for the project, voice-first or video-first (\u00a78)",
+        "script dialogue per character, with emotion per line (§4)",
+        "voice/video order decision for the project, voice-first or video-first (§8)",
         {
-          "for cloning": "clean recording, whose voice, character name plus ID, transcript/ref_text (\u00a713)"
+          "for cloning": "clean recording, whose voice, character name plus ID, transcript/ref_text (§13)"
         },
-        "articulation_target per speaking subject, from the subject's anatomy (\u00a7C8; schemas/character.json)"
+        "articulation_target per speaking subject, from the subject's anatomy (§C8; schemas/character.json)"
       ],
       "routing_dimensions": {
         "articulation_target": [
@@ -1611,7 +1611,7 @@
       "skill_id": "skill-voice-consistency"
     },
     {
-      "activation_trigger": "MUST run for every series/episode production: the professional\nproduction layer \u2014 style bible, camera language and shot list, sound,\nmusic, story bible, continuity tracker, dialogue rules, lip-sync\nworkflow, and the episode QC checklist\n(production-systems intro; A1-A12, B1-B18, C1-C7).",
+      "activation_trigger": "MUST run for every series/episode production: the professional\nproduction layer — style bible, camera language and shot list, sound,\nmusic, story bible, continuity tracker, dialogue rules, lip-sync\nworkflow, and the episode QC checklist\n(production-systems intro; A1-A12, B1-B18, C1-C7).",
       "applicable_modes": [
         "TEMPORARY_ASSET_USE",
         "PROJECT_CONSISTENCY",
@@ -1621,7 +1621,7 @@
         "VIDEO_QC",
         "REMAKE_OR_TRANSFORM"
       ],
-      "approval_conditions": "User approves the finished episode before lock-in (command-authority\n\u00a77 step 9); missing intake answers must be asked, not guessed (C3); no\nseparate per-system approval stated in skill.",
+      "approval_conditions": "User approves the finished episode before lock-in (command-authority\n§7 step 9); missing intake answers must be asked, not guessed (C3); no\nseparate per-system approval stated in skill.",
       "conflicts": [],
       "dependencies": [],
       "expected_outputs": [
@@ -1634,10 +1634,10 @@
         "distribution package in the requested ratio (B16, D3)",
         "production profile record with per-subject / per-shot overrides (schemas/production-profile.json)"
       ],
-      "non_trigger": "Must NOT run as a replacement for character, voice, or humanization\nrules \u2014 it sits alongside them (intro). Must NOT treat character\nconsistency as a minor visual preference (Part E). Must NOT add\ncaptions automatically \u2014 captions are opt-in (D1). Must NOT assume\n\"Made for Kids\" (B16).",
+      "non_trigger": "Must NOT run as a replacement for character, voice, or humanization\nrules — it sits alongside them (intro). Must NOT treat character\nconsistency as a minor visual preference (Part E). Must NOT add\ncaptions automatically — captions are opt-in (D1). Must NOT assume\n\"Made for Kids\" (B16).",
       "path": "skills/production-systems/SKILL.md",
       "precedence": 5,
-      "quality_gate": "A11 episode QC checklist \u2014 faces, voices, emotions, dialogue exact, no\ndefects, clothing, sound, story-bible/continuity agreement \u2014 before\ndelivery; never deliver a failed check without telling the user.",
+      "quality_gate": "A11 episode QC checklist — faces, voices, emotions, dialogue exact, no\ndefects, clothing, sound, story-bible/continuity agreement — before\ndelivery; never deliver a failed check without telling the user.",
       "required_inputs": [
         "user script and video type",
         {
@@ -1731,7 +1731,7 @@
       "skill_id": "skill-production-systems"
     },
     {
-      "activation_trigger": "MUST run whenever dialogue is spoken in a language other than the\ndefault, a video is delivered in more than one language, or\nper-character languages differ: every language is spoken the way its\nnative speakers speak it, with lip-sync matched to that language's\nsounds (language-authenticity intro; \u00a71, \u00a74, \u00a76).",
+      "activation_trigger": "MUST run whenever dialogue is spoken in a language other than the\ndefault, a video is delivered in more than one language, or\nper-character languages differ: every language is spoken the way its\nnative speakers speak it, with lip-sync matched to that language's\nsounds (language-authenticity intro; §1, §4, §6).",
       "applicable_modes": [
         "PROJECT_CONSISTENCY",
         "GENERATE_FROM_SCRIPT",
@@ -1739,29 +1739,29 @@
         "VIDEO_QC",
         "REMAKE_OR_TRANSFORM"
       ],
-      "approval_conditions": "User names the languages to deliver (\u00a74); no separate approval gate\nstated in skill \u2014 a version failing either \u00a78 check must not be\ndelivered without telling the user what failed.",
+      "approval_conditions": "User names the languages to deliver (§4); no separate approval gate\nstated in skill — a version failing either §8 check must not be\ndelivered without telling the user what failed.",
       "conflicts": [],
       "dependencies": [
         "voice-consistency",
         "production-systems"
       ],
       "expected_outputs": [
-        "dialogue performed in each language's native pattern (\u00a71-\u00a72)",
+        "dialogue performed in each language's native pattern (§1-§2)",
         {
-          "one complete video version per requested language": "dialogue, voice, lip-sync, on-screen text, captions (\u00a74, \u00a77)"
+          "one complete video version per requested language": "dialogue, voice, lip-sync, on-screen text, captions (§4, §7)"
         },
-        "per-language QC result (\u00a78)"
+        "per-language QC result (§8)"
       ],
-      "non_trigger": "Must NOT force all characters into one language unless the user asks\n(\u00a73). Must NOT deliver a version in the wrong language or promise the\nremaining languages later without saying so (\u00a74). Must NOT burn one\nlanguage's text over another language's version (\u00a77).",
+      "non_trigger": "Must NOT force all characters into one language unless the user asks\n(§3). Must NOT deliver a version in the wrong language or promise the\nremaining languages later without saying so (§4). Must NOT burn one\nlanguage's text over another language's version (§7).",
       "path": "skills/language-authenticity/SKILL.md",
       "precedence": 6,
-      "quality_gate": "\u00a78: native-plausibility listening test plus per-line lip-sync check\nfor every language version before delivery.",
+      "quality_gate": "§8: native-plausibility listening test plus per-line lip-sync check\nfor every language version before delivery.",
       "required_inputs": [
         "per-character language(s) (production-systems D2)",
         "script dialogue per character per language",
-        "fixed voice profile per character (voice-consistency \u00a71)",
-        "language version(s) requested by the user (\u00a74)",
-        "articulation_target per speaking subject, matched to the language's sounds (\u00a76)"
+        "fixed voice profile per character (voice-consistency §1)",
+        "language version(s) requested by the user (§4)",
+        "articulation_target per speaking subject, matched to the language's sounds (§6)"
       ],
       "routing_dimensions": {
         "articulation_target": [
@@ -1807,30 +1807,30 @@
         "VIDEO_QC",
         "REMAKE_OR_TRANSFORM"
       ],
-      "approval_conditions": "Human review gate before release (\u00a730.28 blind-test; production-systems\nA11); no separate per-system approval stated in skill.",
+      "approval_conditions": "Human review gate before release (§30.28 blind-test; production-systems\nA11); no separate per-system approval stated in skill.",
       "conflicts": [],
       "dependencies": [
         "production-systems",
         "voice-consistency"
       ],
       "expected_outputs": [
-        "performance, micro-motion, and gaze specs per shot (\u00a730.1-\u00a730.7)",
-        "four-layer sound plan (\u00a730.5, \u00a730.19)",
-        "film-finish pipeline output (\u00a730.11)",
-        "drift and artifact QC findings (\u00a730.12-\u00a730.13, \u00a730.21, \u00a730.29)",
-        "blind-test \"felt off\" notes acted on (\u00a730.28)",
-        "imperfection budget and failure-playbook entries (\u00a730.31, \u00a730.33)"
+        "performance, micro-motion, and gaze specs per shot (§30.1-§30.7)",
+        "four-layer sound plan (§30.5, §30.19)",
+        "film-finish pipeline output (§30.11)",
+        "drift and artifact QC findings (§30.12-§30.13, §30.21, §30.29)",
+        "blind-test \"felt off\" notes acted on (§30.28)",
+        "imperfection budget and failure-playbook entries (§30.31, §30.33)"
       ],
-      "non_trigger": "Must NOT be skipped for any video type. Must NOT patch temporal\nproblems in grading (\u00a730.11). Must NOT present a detector score as a\nverdict (\u00a730.21). Must NOT use a real person's photo or voice without\npermission (\u00a730.34).",
+      "non_trigger": "Must NOT be skipped for any video type. Must NOT patch temporal\nproblems in grading (§30.11). Must NOT present a detector score as a\nverdict (§30.21). Must NOT use a real person's photo or voice without\npermission (§30.34).",
       "path": "skills/humanized-production/SKILL.md",
       "precedence": 7,
-      "quality_gate": "\u00a730.13/\u00a730.21/\u00a730.28: temporal-artifact scrub of every take and clip\njoin, detector self-QC as triage only, and the human blind-test gate\nbefore release.",
+      "quality_gate": "§30.13/§30.21/§30.28: temporal-artifact scrub of every take and clip\njoin, detector self-QC as triage only, and the human blind-test gate\nbefore release.",
       "required_inputs": [
         "locked style and shot list (production-systems A1/A2/A12)",
         "fixed character and voice references",
         "script emotion per line",
-        "sound spotting plan per shot (\u00a730.19)",
-        "pinned model versions and golden set (\u00a730.25)",
+        "sound spotting plan per shot (§30.19)",
+        "pinned model versions and golden set (§30.25)",
         {
           "production profile dimensions for the shots it covers": "visual_style, production_medium, source_media, motion_method, subject_kind, interaction_pattern (schemas/production-profile.json)"
         }
@@ -1916,7 +1916,7 @@
       "skill_id": "skill-humanized-production"
     },
     {
-      "activation_trigger": "MUST run when the video needs feature-trailer or music-video quality:\nstyle locked first, animals/creatures performing, cuts on the musical\nbeat, trailer structure, or scripted scale and colour\n(cinematic-power intro; \u00a71-\u00a75).",
+      "activation_trigger": "MUST run when the video needs feature-trailer or music-video quality:\nstyle locked first, animals/creatures performing, cuts on the musical\nbeat, trailer structure, or scripted scale and colour\n(cinematic-power intro; §1-§5).",
       "applicable_modes": [
         "TEMPORARY_ASSET_USE",
         "PROJECT_CONSISTENCY",
@@ -1924,30 +1924,30 @@
         "VIDEO_QC",
         "REMAKE_OR_TRANSFORM"
       ],
-      "approval_conditions": "A style change is a deliberate, recorded decision (\u00a71) \u2014 user-directed;\nno separate approval gate stated in skill.",
+      "approval_conditions": "A style change is a deliberate, recorded decision (§1) — user-directed;\nno separate approval gate stated in skill.",
       "conflicts": [],
       "dependencies": [
         "production-systems",
         "humanized-production"
       ],
       "expected_outputs": [
-        "style lock held in every shot (\u00a71)",
-        "creature performance per record (\u00a72)",
-        "music-beat edit with one shared ensemble timing reference (\u00a73)",
-        "six-beat trailer/teaser structure with title and release cards (\u00a74)",
-        "scale and colour script for the whole piece (\u00a75)"
+        "style lock held in every shot (§1)",
+        "creature performance per record (§2)",
+        "music-beat edit with one shared ensemble timing reference (§3)",
+        "six-beat trailer/teaser structure with title and release cards (§4)",
+        "scale and colour script for the whole piece (§5)"
       ],
-      "non_trigger": "Must NOT run as a standalone video type \u2014 a trailer/teaser belongs\nINSIDE a web-series/episode production (\u00a74). Must NOT drift between\nstyles inside one video (\u00a71). Its anime / 3D / photorealistic\nstyle-lock rules must NOT be applied inside a flat-2D explainer shot\n(true conflict TC-3, same shot) \u2014 anime/3D styles live here instead\n(explainer-animation \u00a71); its other layers (music-beat, title cards)\nmay still combine with an explainer profile in other shots.",
+      "non_trigger": "Must NOT run as a standalone video type — a trailer/teaser belongs\nINSIDE a web-series/episode production (§4). Must NOT drift between\nstyles inside one video (§1). Its anime / 3D / photorealistic\nstyle-lock rules must NOT be applied inside a flat-2D explainer shot\n(true conflict TC-3, same shot) — anime/3D styles live here instead\n(explainer-animation §1); its other layers (music-beat, title cards)\nmay still combine with an explainer profile in other shots.",
       "path": "skills/cinematic-power/SKILL.md",
       "precedence": 8,
-      "quality_gate": "\u00a71/\u00a73/\u00a74/\u00a75 Checks: style lock holds in every shot, cuts and ensemble\nmovements land on the musical beat, all six trailer beats in order\nwith the ending unrevealed, palettes change only at planned transitions.",
+      "quality_gate": "§1/§3/§4/§5 Checks: style lock holds in every shot, cuts and ensemble\nmovements land on the musical beat, all six trailer beats in order\nwith the ending unrevealed, palettes change only at planned transitions.",
       "required_inputs": [
         {
-          "locked visual style choice": "2D anime, 3D stylized CG, or photorealistic (\u00a71)"
+          "locked visual style choice": "2D anime, 3D stylized CG, or photorealistic (§1)"
         },
         "style bible and shot list (production-systems A1/A2/A12)",
-        "song structure (verse, chorus, drop) for music-driven pieces (\u00a73)",
-        "creature records (<creature-id>) (\u00a72)",
+        "song structure (verse, chorus, drop) for music-driven pieces (§3)",
+        "creature records (<creature-id>) (§2)",
         {
           "production profile dimensions for the shots it covers": "visual_style, production_medium, source_media, motion_method, subject_kind, interaction_pattern (schemas/production-profile.json)"
         }
@@ -2018,7 +2018,7 @@
       "skill_id": "skill-cinematic-power"
     },
     {
-      "activation_trigger": "MUST run for musical and intimate scenes: a live stage performance\nwith an arc, a crowd reacting in waves, a long two-person scene held on\nthe faces, age performed through movement/voice/face/memory, hands\nplaying the instrument heard, a song as the plot, or a culturally\nspecific world where objects carry history\n(emotional-performance intro; \u00a71-\u00a77).",
+      "activation_trigger": "MUST run for musical and intimate scenes: a live stage performance\nwith an arc, a crowd reacting in waves, a long two-person scene held on\nthe faces, age performed through movement/voice/face/memory, hands\nplaying the instrument heard, a song as the plot, or a culturally\nspecific world where objects carry history\n(emotional-performance intro; §1-§7).",
       "applicable_modes": [
         "TEMPORARY_ASSET_USE",
         "PROJECT_CONSISTENCY",
@@ -2026,7 +2026,7 @@
         "VIDEO_QC",
         "REMAKE_OR_TRANSFORM"
       ],
-      "approval_conditions": "not_stated_in_skill \u2014 no separate approval gate; user approves the\nfinished video before lock-in via the command-authority flow.",
+      "approval_conditions": "not_stated_in_skill — no separate approval gate; user approves the\nfinished video before lock-in via the command-authority flow.",
       "conflicts": [],
       "dependencies": [
         "production-systems",
@@ -2035,24 +2035,24 @@
         "voice-consistency"
       ],
       "expected_outputs": [
-        "stage arc, nervous start to groove to triumph, with lighting, body, and crowd rising (\u00a71)",
-        "distinct crowd individuals reacting in waves, with a mood arc per beat (\u00a72)",
-        "planned beat-by-beat intimate arc with real touch at the climax (\u00a73)",
-        "age-matched movement, voice, face, and memory (\u00a74)",
-        "instrument sync verified against the audio (\u00a75)",
-        "song-as-plot arc (\u00a76)",
-        "one-culture world with object state per shot (\u00a77)"
+        "stage arc, nervous start to groove to triumph, with lighting, body, and crowd rising (§1)",
+        "distinct crowd individuals reacting in waves, with a mood arc per beat (§2)",
+        "planned beat-by-beat intimate arc with real touch at the climax (§3)",
+        "age-matched movement, voice, face, and memory (§4)",
+        "instrument sync verified against the audio (§5)",
+        "song-as-plot arc (§6)",
+        "one-culture world with object state per shot (§7)"
       ],
-      "non_trigger": "Must NOT run for scenes with no musical or intimate-emotional content\n\u2014 it adds only the emotional-performance layer on top of the\nfoundation (intro). Must NOT let the crowd react as one block (\u00a72).\nMust NOT talk over the scene's own emotional turn (\u00a73).",
+      "non_trigger": "Must NOT run for scenes with no musical or intimate-emotional content\n— it adds only the emotional-performance layer on top of the\nfoundation (intro). Must NOT let the crowd react as one block (§2).\nMust NOT talk over the scene's own emotional turn (§3).",
       "path": "skills/emotional-performance/SKILL.md",
       "precedence": 9,
-      "quality_gate": "\u00a71-\u00a77 Checks: visible stage arc, distinct crowd reacting in waves,\nfaces held close and still through a planned turn, age-matched\nperformance, instrument sync in every hand close-up, song turning\npoint equals scene turning point, one culture and fixed hero props.",
+      "quality_gate": "§1-§7 Checks: visible stage arc, distinct crowd reacting in waves,\nfaces held close and still through a planned turn, age-matched\nperformance, instrument sync in every hand close-up, song turning\npoint equals scene turning point, one culture and fixed hero props.",
       "required_inputs": [
-        "style bible and shot list with a beat-by-beat emotional arc (\u00a73)",
-        "fixed character voices including age/state variants (voice-consistency \u00a78)",
-        "song and its beats recorded alongside the story's beats (\u00a76)",
-        "hero prop/object state per shot (\u00a77)",
-        "instrument identity (\u00a75)",
+        "style bible and shot list with a beat-by-beat emotional arc (§3)",
+        "fixed character voices including age/state variants (voice-consistency §8)",
+        "song and its beats recorded alongside the story's beats (§6)",
+        "hero prop/object state per shot (§7)",
+        "instrument identity (§5)",
         {
           "production profile dimensions for the shots it covers": "visual_style, production_medium, source_media, motion_method, subject_kind, interaction_pattern (schemas/production-profile.json)"
         }
@@ -2116,7 +2116,7 @@
       "skill_id": "skill-emotional-performance"
     },
     {
-      "activation_trigger": "MUST run for live-action and VFX hybrid footage: real humans\nperforming with CG creatures, water/wetness continuity, real locations\nextended with CG, stunts, or real animals (live-action-vfx intro; \u00a71-\u00a76).",
+      "activation_trigger": "MUST run for live-action and VFX hybrid footage: real humans\nperforming with CG creatures, water/wetness continuity, real locations\nextended with CG, stunts, or real animals (live-action-vfx intro; §1-§6).",
       "applicable_modes": [
         "TEMPORARY_ASSET_USE",
         "PROJECT_CONSISTENCY",
@@ -2124,7 +2124,7 @@
         "VIDEO_QC",
         "REMAKE_OR_TRANSFORM"
       ],
-      "approval_conditions": "not_stated_in_skill \u2014 no separate approval gate; user approves the\nfinished video before lock-in via the command-authority flow.",
+      "approval_conditions": "not_stated_in_skill — no separate approval gate; user approves the\nfinished video before lock-in via the command-authority flow.",
       "conflict_scope": "TC-2 (same subject, same shot, source_media)",
       "conflicts": [
         "realistic-person"
@@ -2135,23 +2135,23 @@
         "cinematic-power"
       ],
       "expected_outputs": [
-        "physically possible human performance with visible effort (\u00a71)",
-        "CG creatures sharing the plate's light, shadow, reflections, eyelines, scale, and contact (\u00a72)",
-        "wet-state continuity per shot (\u00a73)",
-        "seamless set extension with no visible join (\u00a74)",
-        "choreographed stunts with invisible safety and readable characters (\u00a75)",
-        "real-animal performance cut from real behaviour (\u00a76)"
+        "physically possible human performance with visible effort (§1)",
+        "CG creatures sharing the plate's light, shadow, reflections, eyelines, scale, and contact (§2)",
+        "wet-state continuity per shot (§3)",
+        "seamless set extension with no visible join (§4)",
+        "choreographed stunts with invisible safety and readable characters (§5)",
+        "real-animal performance cut from real behaviour (§6)"
       ],
-      "non_trigger": "Must NOT run on a shot whose subject is a generated digital human\nfrom a still photo (true conflict TC-2, same subject same shot) or\non an animated shot with no captured plate \u2014 real footage is the\ninput (realistic-person \u00a76). Must NOT mix a real animal and a CG\ncreature in one animal (\u00a76), and must NOT give a real animal\nanthropomorphic speaking direction in the same shot (TC-1). Must NOT\nfake an impact the body cannot survive (\u00a75).",
+      "non_trigger": "Must NOT run on a shot whose subject is a generated digital human\nfrom a still photo (true conflict TC-2, same subject same shot) or\non an animated shot with no captured plate — real footage is the\ninput (realistic-person §6). Must NOT mix a real animal and a CG\ncreature in one animal (§6), and must NOT give a real animal\nanthropomorphic speaking direction in the same shot (TC-1). Must NOT\nfake an impact the body cannot survive (§5).",
       "path": "skills/live-action-vfx/SKILL.md",
       "precedence": 10,
-      "quality_gate": "\u00a71-\u00a76 Checks: physically possible performance, CG creatures sharing\nthe plate's light, shadow, scale, and eyelines, wet-state continuity,\ninvisible set-extension seams, choreographed stunts, real-animal\nbodies preserved.",
+      "quality_gate": "§1-§6 Checks: physically possible performance, CG creatures sharing\nthe plate's light, shadow, scale, and eyelines, wet-state continuity,\ninvisible set-extension seams, choreographed stunts, real-animal\nbodies preserved.",
       "required_inputs": [
         "live plate / real footage",
-        "shot list with beat-by-beat stunt choreography (\u00a75)",
-        "CG creature records with fixed scale against the actor (\u00a72)",
-        "wet-state record per shot (\u00a73)",
-        "real location and CG extension plan (\u00a74)",
+        "shot list with beat-by-beat stunt choreography (§5)",
+        "CG creature records with fixed scale against the actor (§2)",
+        "wet-state record per shot (§3)",
+        "real location and CG extension plan (§4)",
         {
           "production profile dimensions for the shots it covers": "visual_style, production_medium, source_media, motion_method, subject_kind, interaction_pattern (schemas/production-profile.json)"
         }
@@ -2210,7 +2210,7 @@
       "skill_id": "skill-live-action-vfx"
     },
     {
-      "activation_trigger": "MUST run for professional kids and family animation: short-form videos\nfor children and young audiences across the 14 animation methods, with\none locked visual style, the camera decision system, 3D/2D craft,\nstory templates, and animation QC (kids-family-animation intro; \u00a72-\u00a712).",
+      "activation_trigger": "MUST run for professional kids and family animation: short-form videos\nfor children and young audiences across the 14 animation methods, with\none locked visual style, the camera decision system, 3D/2D craft,\nstory templates, and animation QC (kids-family-animation intro; §2-§12).",
       "applicable_modes": [
         "TEMPORARY_ASSET_USE",
         "PROJECT_CONSISTENCY",
@@ -2220,7 +2220,7 @@
         "VIDEO_QC",
         "REMAKE_OR_TRANSFORM"
       ],
-      "approval_conditions": "User gives only the script (\u00a715) \u2014 ask only the smallest necessary\nclarification; Made for Kids applies to kids content (\u00a71); Part 2 /\nvote-prompt endings only when the next part genuinely exists or the\nvote genuinely decides something (\u00a717.3); no separate approval gate\nstated in skill.",
+      "approval_conditions": "User gives only the script (§15) — ask only the smallest necessary\nclarification; Made for Kids applies to kids content (§1); Part 2 /\nvote-prompt endings only when the next part genuinely exists or the\nvote genuinely decides something (§17.3); no separate approval gate\nstated in skill.",
       "conflicts": [],
       "dependencies": [
         "command-authority",
@@ -2230,24 +2230,24 @@
         "cinematic-power"
       ],
       "expected_outputs": [
-        "storyboard and shot list with camera angles per \u00a75",
-        "animated video per the chosen method (\u00a73-\u00a74)",
-        "shot-level sound plan (\u00a79)",
-        "short-form structure with a first-second hook (\u00a710)",
-        "animation QC result across six groups (\u00a712)",
-        "production summary (\u00a715 step 15)"
+        "storyboard and shot list with camera angles per §5",
+        "animated video per the chosen method (§3-§4)",
+        "shot-level sound plan (§9)",
+        "short-form structure with a first-second hook (§10)",
+        "animation QC result across six groups (§12)",
+        "production summary (§15 step 15)"
       ],
-      "non_trigger": "Must NOT run for a real person's photo turned into a realistic moving\nperson for the SAME subject in the SAME shot \u2014 that is a different\nrepresentation (true conflict TC-6; realistic-person, \u00a72). A production\nmay still combine kids animation with a realistic-person shot for a\ndifferent subject or shot. Must NOT copy\na reference creator's characters, scripts, dialogue, music, logos, or\nprotected assets (\u00a71). Must NOT guarantee virality or monetisation\n(\u00a71). Must NOT use frightening, crude, or age-inappropriate content (\u00a71).",
+      "non_trigger": "Must NOT run for a real person's photo turned into a realistic moving\nperson for the SAME subject in the SAME shot — that is a different\nrepresentation (true conflict TC-6; realistic-person, §2). A production\nmay still combine kids animation with a realistic-person shot for a\ndifferent subject or shot. Must NOT copy\na reference creator's characters, scripts, dialogue, music, logos, or\nprotected assets (§1). Must NOT guarantee virality or monetisation\n(§1). Must NOT use frightening, crude, or age-inappropriate content (§1).",
       "path": "skills/kids-family-animation/SKILL.md",
       "precedence": 11,
-      "quality_gate": "\u00a712 QC checklist \u2014 character, camera, animation, visual, audio, and\nstory groups \u2014 before delivery; never claim a pass unless the actual\noutput was inspected.",
+      "quality_gate": "§12 QC checklist — character, camera, animation, visual, audio, and\nstory groups — before delivery; never claim a pass unless the actual\noutput was inspected.",
       "required_inputs": [
-        "script \u2014 the user gives only the script (\u00a715)",
-        "chosen animation method, 1 of 14, plus locked visual style (\u00a72)",
+        "script — the user gives only the script (§15)",
+        "chosen animation method, 1 of 14, plus locked visual style (§2)",
         "registered characters and voices",
-        "camera decision answers, 8 questions (\u00a75.6)",
-        "story template, 1 of 10 (\u00a77)",
-        "reference library records where applicable (\u00a713-\u00a714)",
+        "camera decision answers, 8 questions (§5.6)",
+        "story template, 1 of 10 (§7)",
+        "reference library records where applicable (§13-§14)",
         {
           "production profile dimensions for the shots it covers": "visual_style, production_medium, source_media, motion_method, subject_kind, interaction_pattern (schemas/production-profile.json)"
         }
@@ -2322,7 +2322,7 @@
       "skill_id": "skill-kids-family-animation"
     },
     {
-      "activation_trigger": "MUST run when the user asks for a teaching/explainer animation: one\nidea told through 2D flat cartoon / stick-figure animation, vertical\nshort-form (explainer-animation intro; \u00a71-\u00a73).",
+      "activation_trigger": "MUST run when the user asks for a teaching/explainer animation: one\nidea told through 2D flat cartoon / stick-figure animation, vertical\nshort-form (explainer-animation intro; §1-§3).",
       "applicable_modes": [
         "TEMPORARY_ASSET_USE",
         "PROJECT_CONSISTENCY",
@@ -2330,29 +2330,29 @@
         "VIDEO_QC",
         "REMAKE_OR_TRANSFORM"
       ],
-      "approval_conditions": "not_stated_in_skill \u2014 no separate approval gate; user approves the\nfinished video before lock-in via the command-authority flow.",
+      "approval_conditions": "not_stated_in_skill — no separate approval gate; user approves the\nfinished video before lock-in via the command-authority flow.",
       "conflict_scope": "TC-4 (same subject, same shot, visual_style)",
       "conflicts": [
         "realistic-person"
       ],
       "dependencies": [],
       "expected_outputs": [
-        "flat 2D vector video with thick black outlines, small palette, two character designs kept apart (\u00a71)",
-        "visual metaphors readable with the sound off (\u00a72)",
-        "slow push-ins/pans with few hard cuts (\u00a74)",
-        "expression-driven meaning (\u00a75)",
-        "QC result (\u00a77)"
+        "flat 2D vector video with thick black outlines, small palette, two character designs kept apart (§1)",
+        "visual metaphors readable with the sound off (§2)",
+        "slow push-ins/pans with few hard cuts (§4)",
+        "expression-driven meaning (§5)",
+        "QC result (§7)"
       ],
-      "non_trigger": "The flat-2D profile must NOT be applied to a shot whose visual_style\nis anime / 3D CG / photorealistic or whose source is captured\nlive-action footage (true conflicts TC-3, TC-4, TC-5, TC-9, same\nshot) \u2014 it is none of those (intro). Other shots in the same\nproduction may use those styles. Must NOT mix the two character\ndesigns, fuller figure versus stick figures (\u00a71). Must NOT use anime\nstyling, a 3D look, or photorealism (\u00a71, \u00a77).",
+      "non_trigger": "The flat-2D profile must NOT be applied to a shot whose visual_style\nis anime / 3D CG / photorealistic or whose source is captured\nlive-action footage (true conflicts TC-3, TC-4, TC-5, TC-9, same\nshot) — it is none of those (intro). Other shots in the same\nproduction may use those styles. Must NOT mix the two character\ndesigns, fuller figure versus stick figures (§1). Must NOT use anime\nstyling, a 3D look, or photorealism (§1, §7).",
       "path": "skills/explainer-animation/SKILL.md",
       "precedence": 12,
-      "quality_gate": "\u00a77: style lock holds across every scene, metaphor stays readable with\nthe sound off, no anime styling, 3D look, or photorealism leaking in.",
+      "quality_gate": "§7: style lock holds across every scene, metaphor stays readable with\nthe sound off, no anime styling, 3D look, or photorealism leaking in.",
       "required_inputs": [
         "the one idea to teach",
         {
-          "script/story beats": "one idea per scene, about 10 s per scene, 4-6 scenes (\u00a73)"
+          "script/story beats": "one idea per scene, about 10 s per scene, 4-6 scenes (§3)"
         },
-        "metaphor per abstract idea (\u00a72)",
+        "metaphor per abstract idea (§2)",
         {
           "production profile dimensions for the shots it covers": "visual_style flat-2d-vector, production_medium 2d-drawn-vector, source_media, motion_method, subject_kind, interaction_pattern (schemas/production-profile.json)"
         }
@@ -2397,7 +2397,7 @@
       "skill_id": "skill-explainer-animation"
     },
     {
-      "activation_trigger": "MUST run when a real person's photo is to become a realistic video of\nperson moving and speaking naturally \u2014 the face never changes,\nonly movement and speech are added (realistic-person intro; \u00a71-\u00a75).\nThis IS animation (a generated digital human, not live-action footage\nof a real shoot) \u2014 P0-006.",
+      "activation_trigger": "MUST run when a real person's photo is to become a realistic video of\nperson moving and speaking naturally — the face never changes,\nonly movement and speech are added (realistic-person intro; §1-§5).\nThis IS animation (a generated digital human, not live-action footage\nof a real shoot) — P0-006.",
       "applicable_modes": [
         "TEMPORARY_ASSET_USE",
         "PROJECT_CONSISTENCY",
@@ -2405,7 +2405,7 @@
         "VIDEO_QC",
         "REMAKE_OR_TRANSFORM"
       ],
-      "approval_conditions": "Consent required: animate a real person only with that person's\npermission, for the agreed use, with a consent record (\u00a71); user\napproves the finished video before lock-in.",
+      "approval_conditions": "Consent required: animate a real person only with that person's\npermission, for the agreed use, with a consent record (§1); user\napproves the finished video before lock-in.",
       "conflict_scope": "TC-2 (same subject, same shot, source_media), TC-4 (same subject, same shot, visual_style)",
       "conflicts": [
         "explainer-animation",
@@ -2419,20 +2419,20 @@
       ],
       "expected_outputs": [
         "realistic moving/speaking video of the person in the photo (intro)",
-        "natural movement with weight (\u00a73)",
-        "speech in the person's own language with lip-sync matched to its sounds (\u00a74)",
-        "QC result across face, movement, lip-sync, and defects (\u00a77)"
+        "natural movement with weight (§3)",
+        "speech in the person's own language with lip-sync matched to its sounds (§4)",
+        "QC result across face, movement, lip-sync, and defects (§7)"
       ],
-      "non_trigger": "Must NOT direct the same subject in the same shot with 2D/3D-animation\nstyling \u2014 use the cinematic-power style lock instead (\u00a76) (true\nconflict TC-7). Must NOT run on captured live-action footage of a real\nshoot for the same subject in the same shot \u2014 use live-action-vfx\ninstead (\u00a76) (TC-2). Must NOT animate a real person\nwithout permission (\u00a71). Must NOT beautify, reshape, slim, age, or\nredesign the face (\u00a72).",
+      "non_trigger": "Must NOT direct the same subject in the same shot with 2D/3D-animation\nstyling — use the cinematic-power style lock instead (§6) (true\nconflict TC-7). Must NOT run on captured live-action footage of a real\nshoot for the same subject in the same shot — use live-action-vfx\ninstead (§6) (TC-2). Must NOT animate a real person\nwithout permission (§1). Must NOT beautify, reshape, slim, age, or\nredesign the face (§2).",
       "path": "skills/realistic-person/SKILL.md",
       "precedence": 13,
-      "quality_gate": "\u00a77: face versus the supplied photo, natural movement, per-line\nlip-sync, no defects \u2014 all four checks before delivery.",
+      "quality_gate": "§7: face versus the supplied photo, natural movement, per-line\nlip-sync, no defects — all four checks before delivery.",
       "required_inputs": [
         {
-          "real person's photo": "clear, well-lit, face to camera; several angles more reliable (\u00a71)"
+          "real person's photo": "clear, well-lit, face to camera; several angles more reliable (§1)"
         },
-        "consent record for photo and voice (\u00a71)",
-        "the person's own language and approved voice (\u00a74)",
+        "consent record for photo and voice (§1)",
+        "the person's own language and approved voice (§4)",
         "script/dialogue",
         {
           "production profile dimensions for the shots it covers": "visual_style photorealistic-digital-human, production_medium ai-digital-human, source_media, motion_method, subject_kind digital-human, interaction_pattern (schemas/production-profile.json)"
@@ -2478,41 +2478,41 @@
       "skill_id": "skill-realistic-person"
     },
     {
-      "activation_trigger": "MUST run when a registered AI-generated model is used as an agency\nspokesperson across advertising campaigns for a business's services\n(agency-advertising intro; \u00a71-\u00a77).",
+      "activation_trigger": "MUST run when a registered AI-generated model is used as an agency\nspokesperson across advertising campaigns for a business's services\n(agency-advertising intro; §1-§7).",
       "applicable_modes": [
         "PROJECT_CONSISTENCY",
         "REGISTER_CHARACTER",
         "GENERATE_FROM_SCRIPT",
         "VIDEO_QC"
       ],
-      "approval_conditions": "Client approval of the exact version before publish (\u00a77) \u2014 approval\ncovers exactly one version; every revision is a new draft requiring\nre-approval; the client must be told the spokesperson is AI-generated\nbefore approving (\u00a75).",
+      "approval_conditions": "Client approval of the exact version before publish (§7) — approval\ncovers exactly one version; every revision is a new draft requiring\nre-approval; the client must be told the spokesperson is AI-generated\nbefore approving (§5).",
       "conflicts": [],
       "dependencies": [
         "character-consistency",
         "voice-consistency"
       ],
       "expected_outputs": [
-        "ads composed for the platform format, with hook in the first 3 s, service shown, and CTA (\u00a72)",
-        "campaign cut-downs (6/15/30 s) and A/B variants with variant IDs (\u00a73)",
-        "disclosure set on the platform (\u00a75)",
-        "client approval record per version (\u00a77)",
-        "published approved version only (\u00a77)"
+        "ads composed for the platform format, with hook in the first 3 s, service shown, and CTA (§2)",
+        "campaign cut-downs (6/15/30 s) and A/B variants with variant IDs (§3)",
+        "disclosure set on the platform (§5)",
+        "client approval record per version (§7)",
+        "published approved version only (§7)"
       ],
-      "non_trigger": "Must NOT run for a real person's face \u2014 the spokesperson is synthetic\nand must never resemble a real person (\u00a75). The same subject cannot be\nboth a synthetic spokesperson and a real-person digital human (true\nconflict TC-8). Must NOT run with assets\nfrom another client \u2014 stop and ask if any asset belongs to another\nclient's workspace (\u00a74). Must NOT publish any ad before client\napproval (\u00a77). Must NOT remove AI watermarks or provenance (\u00a75).",
+      "non_trigger": "Must NOT run for a real person's face — the spokesperson is synthetic\nand must never resemble a real person (§5). The same subject cannot be\nboth a synthetic spokesperson and a real-person digital human (true\nconflict TC-8). Must NOT run with assets\nfrom another client — stop and ask if any asset belongs to another\nclient's workspace (§4). Must NOT publish any ad before client\napproval (§7). Must NOT remove AI watermarks or provenance (§5).",
       "path": "skills/agency-advertising/SKILL.md",
       "precedence": 14,
-      "quality_gate": "\u00a71-\u00a77 Checks: brand-kit match, platform format with hook/CTA/safe\nzones, variant tracking, client isolation, disclosure and likeness,\ncampaign lock, and client approval of the exact published version.",
+      "quality_gate": "§1-§7 Checks: brand-kit match, platform format with hook/CTA/safe\nzones, variant tracking, client isolation, disclosure and likeness,\ncampaign lock, and client approval of the exact published version.",
       "required_inputs": [
-        "registered model (character ID) created via the Character Generator, \u00a712.2 (character-consistency)",
+        "registered model (character ID) created via the Character Generator, §12.2 (character-consistency)",
         {
-          "brand kit, brand-kit.yaml": "logo, exact hex colours, tagline, fonts, voice tone profile (\u00a71)"
+          "brand kit, brand-kit.yaml": "logo, exact hex colours, tagline, fonts, voice tone profile (§1)"
         },
-        "client workspace ID (\u00a74)",
+        "client workspace ID (§4)",
         {
-          "campaign record": "master ad, CTA, locked product shots/wording/prices/claims (\u00a73, \u00a76)"
+          "campaign record": "master ad, CTA, locked product shots/wording/prices/claims (§3, §6)"
         },
         {
-          "platform and format": "9:16, 1:1, or 16:9 (\u00a72)"
+          "platform and format": "9:16, 1:1, or 16:9 (§2)"
         },
         {
           "production profile dimensions for the shots it covers": "visual_style, production_medium, source_media, motion_method, subject_kind, interaction_pattern (schemas/production-profile.json)"
@@ -2566,7 +2566,7 @@
       "skill_id": "skill-agency-advertising"
     },
     {
-      "activation_trigger": "MUST run when the user uploads a video and asks for it to be\nregenerated: first analyse the reference in full, then create a NEW\noriginal video preserving its core story, emotional impact, narrative\nstructure, and creative direction (video-regeneration intro; \u00a71-\u00a72).",
+      "activation_trigger": "MUST run when the user uploads a video and asks for it to be\nregenerated: first analyse the reference in full, then create a NEW\noriginal video preserving its core story, emotional impact, narrative\nstructure, and creative direction (video-regeneration intro; §1-§2).",
       "applicable_modes": [
         "TEMPORARY_ASSET_USE",
         "PROJECT_CONSISTENCY",
@@ -2574,7 +2574,7 @@
         "VIDEO_QC",
         "REMAKE_OR_TRANSFORM"
       ],
-      "approval_conditions": "User approves before lock-in; any change the user explicitly requests\nwins (\u00a72); defects must be corrected, regenerated, or reported, never\nsilently accepted (\u00a78).",
+      "approval_conditions": "User approves before lock-in; any change the user explicitly requests\nwins (§2); defects must be corrected, regenerated, or reported, never\nsilently accepted (§8).",
       "conflicts": [],
       "dependencies": [
         "character-consistency",
@@ -2583,22 +2583,22 @@
         "production-systems"
       ],
       "expected_outputs": [
-        "complete reference analysis covering every scene in order (\u00a71)",
-        "chronological storyboard with all eight items per shot (\u00a76)",
+        "complete reference analysis covering every scene in order (§1)",
+        "chronological storyboard with all eight items per shot (§6)",
         {
-          "NEW original video": "same story and emotional journey, not a copy, in the reference's aspect ratio, pacing, and platform (\u00a72, \u00a79)"
+          "NEW original video": "same story and emotional journey, not a copy, in the reference's aspect ratio, pacing, and platform (§2, §9)"
         },
-        "\u00a78 QC result, with defects corrected, regenerated, or reported"
+        "§8 QC result, with defects corrected, regenerated, or reported"
       ],
-      "non_trigger": "Must NOT reproduce the reference frame for frame or reproduce\ncopyrighted footage, songs, or exact recordings (\u00a72, \u00a77). Must NOT\ninvent visual details that cannot be verified from the reference (\u00a71).\nMust NOT treat a remake as skill learning by default (intro;\nREMAKE_OR_TRANSFORM mode rule).",
+      "non_trigger": "Must NOT reproduce the reference frame for frame or reproduce\ncopyrighted footage, songs, or exact recordings (§2, §7). Must NOT\ninvent visual details that cannot be verified from the reference (§1).\nMust NOT treat a remake as skill learning by default (intro;\nREMAKE_OR_TRANSFORM mode rule).",
       "path": "skills/video-regeneration/SKILL.md",
       "precedence": 15,
-      "quality_gate": "\u00a78: mandatory final QC pass \u2014 identity, hands, object transfers,\nbackgrounds, lighting, audio sync, transitions, story order \u2014 no\ndefective shot silently accepted.",
+      "quality_gate": "§8: mandatory final QC pass — identity, hands, object transfers,\nbackgrounds, lighting, audio sync, transitions, story order — no\ndefective shot silently accepted.",
       "required_inputs": [
         "user's uploaded reference video",
-        "regeneration request, including any explicitly requested changes (\u00a72)",
+        "regeneration request, including any explicitly requested changes (§2)",
         "registered characters and voices for the new video (intro)",
-        "storyboard plan per \u00a76",
+        "storyboard plan per §6",
         "production profile dimensions for the new video, including per-subject / per-shot overrides where the remake changes representation (schemas/production-profile.json)"
       ],
       "routing_dimensions": {
@@ -2686,7 +2686,7 @@
       "version": "2.4"
     },
     "architecture/COMPANION_CAPABILITY_REGISTRY.yaml": {
-      "sha256": "d1dc742bea4b224a1ab34d44e29dc8861b384a97db9f0054e8fc804b2222ca4a",
+      "sha256": "8d66074342a1fd5c38749e69cbface5e617713c295a8c4c46d44b38d179b69ab",
       "version": "2.4"
     },
     "architecture/SKILL_ROUTING_MATRIX.yaml": {
