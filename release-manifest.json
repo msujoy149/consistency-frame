@@ -564,8 +564,8 @@
     },
     {
       "path": "registry/adapters.json",
-      "sha256": "76a72fa7a6127890a22f9f2acc78580bd8edacb814c43acb784aacd105da42f2",
-      "bytes": 19526
+      "sha256": "9000b566dadb6bf42b7d3ca96e8b64b0215183fcdf0085d8f0ea1dc1fcdfdc47",
+      "bytes": 19473
     },
     {
       "path": "registry/features.json",

@@ -382,7 +382,7 @@
       },
       "integration": "HOST_RUNTIME",
       "kind": "host",
-      "licence_notes": "Ollama application/runtime licence and each model's own licence are independent; review the exact model before use.",
+      "licence_notes": "component licences intact (see LICENSE and component licences)",
       "limitations": [
         "Loopback-only local reasoning bridge. Requires an already-installed Ollama model; it never downloads or pulls models and never falls back to cloud. Mocked API tests only; JSON-schema compliance, vision model quality, hardware performance and live local reasoning are not conformance-tested."
       ],
