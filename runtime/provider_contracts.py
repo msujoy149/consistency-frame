@@ -984,6 +984,8 @@ _FAL_VIDEO_START_IMAGE_MAX_BYTES = 50 * 1024 * 1024
 #   never claims ZDR.
 FAL_STORE_IO_HEADER = "X-Fal-Store-IO"
 FAL_STORE_IO_DISABLED = "0"
+FAL_NO_RETRY_HEADER = "X-Fal-No-Retry"
+FAL_NO_RETRY_VALUE = "1"
 FAL_LIFECYCLE_HEADER = "X-Fal-Object-Lifecycle-Preference"
 # 7 days, matching the documented fal CDN retention floor
 # (>= 7 days). Overridable per request via the context keys
@@ -1000,9 +1002,12 @@ FAL_VIDEO_GCS_OUTPUT_EXAMPLE = (
 def fal_retention_headers(context=None):
     """The fal retention headers for one fal-video request.
 
-    Returns ``{header: value}``: ``X-Fal-Store-IO: 0`` plus the
-    JSON ``X-Fal-Object-Lifecycle-Preference`` (expiration +
-    initial ACL). The caller may override the expiration
+    Returns ``{header: value}``: ``X-Fal-Store-IO: 0``,
+    ``X-Fal-No-Retry: 1`` and the JSON
+    ``X-Fal-Object-Lifecycle-Preference`` (expiration + initial
+    ACL). The no-retry header is important because the queue
+    otherwise performs provider-side retries that bypass this
+    runtime's persistent paid-attempt accounting. The caller may override the expiration
     (``lifecycle_expiration_seconds``, a positive integer) and
     the ACL (``lifecycle_initial_acl``, a dict with a
     ``default`` decision of allow/forbid/hide and optional
@@ -1045,6 +1050,7 @@ def fal_retention_headers(context=None):
     preference = {"expiration_duration_seconds": expiration,
                   "initial_acl": acl}
     return {FAL_STORE_IO_HEADER: FAL_STORE_IO_DISABLED,
+            FAL_NO_RETRY_HEADER: FAL_NO_RETRY_VALUE,
             FAL_LIFECYCLE_HEADER: json.dumps(preference)}
 
 
@@ -1055,6 +1061,11 @@ def fal_retention_truth_table():
     runtime never claims more than this table states.
     """
     return [
+        {"item": "X-Fal-No-Retry: 1",
+         "status": "sent on every fal-video queue request",
+         "scope": "disables automatic provider queue retries so each "
+                  "billable attempt remains visible to the local "
+                  "authorization and persistent ledger"},
         {"item": "X-Fal-Store-IO: 0",
          "status": "sent on every fal-video request",
          "scope": "disables request-history payload storage "
@@ -2379,6 +2390,8 @@ __all__ = [
     "CONTRACT_AUDIT_DATE",
     "API_REVISION_GEMINI",
     "FAL_STORE_IO_HEADER",
+    "FAL_NO_RETRY_HEADER",
+    "FAL_NO_RETRY_VALUE",
     "FAL_LIFECYCLE_HEADER",
     "FAL_ZDR_STATUS",
     "FAL_VIDEO_GCS_OUTPUT_EXAMPLE",

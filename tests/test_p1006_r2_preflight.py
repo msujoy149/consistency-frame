@@ -543,6 +543,8 @@ def _run_checks(tmpdir):
     ready_project = {"project_id": PROJECT_ID,
                      "script_status": "APPROVED",
                      "text_overlay_policy": iv.TEXT_OVERLAY_POLICY,
+                     "output_profile": {"aspect_ratio": "9:16",
+                                        "width": 1080, "height": 1920},
                      "voice_lines": [{"line_id": "l1"}]}
     scope = ["ref-nadia-front", "ref-nadia-angle-1",
              "ref-nadia-angle-2", "ref-nadia-front",
@@ -627,7 +629,7 @@ def _run_checks(tmpdir):
     # own elements usage and its plan-level rate is None (no
     # single rate covers both tiers).
     check("CF-P1-006-R2-PREFLIGHT-plan-cost-with-elements",
-          ready_plan["estimated_cost_usd"] == 1.34
+          ready_plan["estimated_cost_usd"] == 1.344
           and ready_plan["rate_usd_per_second"] == 0.224
           and ready_plan["generations"][0]["uses_elements"]
           is True
@@ -638,7 +640,7 @@ def _run_checks(tmpdir):
           str(ready_plan.get("estimated_cost_usd")))
     check("CF-P1-006-R2-PREFLIGHT-plan-cost-no-character",
           env_plan["status"] == "READY"
-          and env_plan["estimated_cost_usd"] == 0.67
+          and env_plan["estimated_cost_usd"] == 0.672
           and env_plan["rate_usd_per_second"] == 0.112
           and env_plan["generations"][0]["uses_elements"]
           is False
@@ -656,7 +658,7 @@ def _run_checks(tmpdir):
     check("CF-P1-006-R2-PREFLIGHT-plan-cost-legacy-no-bindings",
           legacy_plan["status"] == "READY"
           and "elements" not in legacy_plan["generations"][0]
-          and legacy_plan["estimated_cost_usd"] == 0.67
+          and legacy_plan["estimated_cost_usd"] == 0.672
           and legacy_plan["rate_usd_per_second"] == 0.112
           and legacy_plan["generations"][0]["uses_elements"]
           is False
@@ -676,7 +678,7 @@ def _run_checks(tmpdir):
     mixed_gens = mixed_plan["generations"]
     check("CF-P1-006-R2-PREFLIGHT-plan-cost-mixed-elements",
           mixed_plan["status"] == "READY"
-          and mixed_plan["estimated_cost_usd"] == 2.02
+          and mixed_plan["estimated_cost_usd"] == 2.016
           and mixed_plan["rate_usd_per_second"] is None
           and mixed_gens[0]["uses_elements"] is True
           and mixed_gens[0]["rate_usd_per_second"] == 0.224
@@ -1054,6 +1056,8 @@ def _run_checks(tmpdir):
     headers = fal_retention_headers()
     check("CF-P1-006-R2-PREFLIGHT-store-io-zero",
           headers.get("X-Fal-Store-IO") == "0")
+    check("CF-P1-006-R2-PREFLIGHT-provider-retry-disabled",
+          headers.get("X-Fal-No-Retry") == "1")
     lifecycle = json.loads(
         headers.get("X-Fal-Object-Lifecycle-Preference", "{}"))
     check("CF-P1-006-R2-PREFLIGHT-lifecycle-header",
@@ -1081,10 +1085,11 @@ def _run_checks(tmpdir):
         generate_audio=False)["headers"]
     check("CF-P1-006-R2-PREFLIGHT-request-carries-retention",
           built_headers.get("X-Fal-Store-IO") == "0"
+          and built_headers.get("X-Fal-No-Retry") == "1"
           and "X-Fal-Object-Lifecycle-Preference" in built_headers)
     table = fal_retention_truth_table()
     check("CF-P1-006-R2-PREFLIGHT-truth-table-shape",
-          len(table) == 5
+          len(table) == 6
           and all(set(row.keys()) == {"item", "status", "scope"}
                   for row in table))
     zdr_row = [row for row in table if row["item"].startswith("ZDR")]
@@ -1136,8 +1141,10 @@ def _run_checks(tmpdir):
     make_mp4(mock_clip)
     mock_exec = MockAdapter(clip_path=mock_clip)
     executed = iv.execute_i2v_plan(
-        ready_plan, adapter=mock_exec, delivery_root=delivery_root,
-        ledger=iv.SubmissionLedger(), output_dir=output_dir,
+        ready_plan, authorization=ready_auth, adapter=mock_exec,
+        delivery_root=delivery_root,
+        ledger=iv.SubmissionLedger(os.path.join(tmpdir, "preflight-ledger.json")),
+        output_dir=output_dir,
         work_dir=os.path.join(tmpdir, "exec-work"),
         poll_interval_s=0)
     check("CF-P1-006-R2-PREFLIGHT-mock-execute-with-elements",

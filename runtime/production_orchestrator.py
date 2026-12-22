@@ -70,6 +70,7 @@ from . import identity_resolution
 from . import local_session
 from . import script_to_performance
 from . import task_compiler
+from . import cinematic_direction
 from .task_compiler import (
     canonical_json,
     compile_regeneration_packets,
@@ -437,6 +438,13 @@ def validate_analysis_bundle_references(analysis, production_bundle) \
         errors.append("production_analysis.character_resolutions: "
                       "no resolution covers required identities "
                       + ", ".join(missing))
+    if analysis.get("cinematography_standard") == cinematic_direction.STANDARD_ID:
+        missing_cinematic = sorted(set(plan_shots) - seen_shots)
+        if missing_cinematic:
+            errors.append(
+                "production_analysis.shot_direction: professional cinematic "
+                "direction must cover every Shot Plan shot; missing "
+                + ", ".join(missing_cinematic))
     return errors
 
 
@@ -536,6 +544,26 @@ def validate_production_analysis(analysis, script=None) -> list[str]:
             errors.append("production_analysis.scenes: scene "
                           f"{scene_id!r} has unknown provenance "
                           f"{scene.get('provenance')!r}")
+    if ("cinematography_standard" in analysis
+            and analysis.get("cinematography_standard") is None):
+        errors.append("production_analysis.cinematography_standard may be omitted but not null")
+    for direction in analysis.get("shot_direction") or []:
+        if not isinstance(direction, dict):
+            continue
+        if ("cinematic_direction" in direction
+                and direction.get("cinematic_direction") is None):
+            errors.append(
+                "production_analysis.shot_direction: cinematic_direction "
+                "may be omitted but not null")
+    if analysis.get("cinematography_standard") is not None:
+        if analysis.get("cinematography_standard") != cinematic_direction.STANDARD_ID:
+            errors.append("production_analysis.cinematography_standard is unsupported")
+        for direction in analysis.get("shot_direction") or []:
+            if not isinstance(direction, dict):
+                continue
+            errors.extend(cinematic_direction.validate_cinematic_direction(
+                direction.get("cinematic_direction"),
+                direction.get("shot_id", "unknown")))
     for resolution in analysis.get("character_resolutions") or []:
         if not isinstance(resolution, dict):
             continue

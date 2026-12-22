@@ -36,6 +36,8 @@ from runtime.local_session import (  # noqa: E402
     start_session)
 from runtime.production_orchestrator import (  # noqa: E402
     validate_character_design_proposal, validate_production_analysis)
+from test_cinematic_direction import direction as valid_cinematic_direction  # noqa: E402
+from runtime import cinematic_direction as cinematic_direction_runtime  # noqa: E402
 
 failures = []
 _checks = [0]
@@ -252,6 +254,7 @@ def _analysis_group():
 # ---------------------------------------------------------------------------
 
 NULL_CASES = [
+    "cinematography_standard",
     "character_resolutions[i].cast_class",
     "character_resolutions[i].proposal_id",
     "character_resolutions[i].provenance_note",
@@ -290,6 +293,8 @@ NULL_CASES = [
     "scenes[i].transition_to_next",
     "scenes[i].weather",
     "shot_direction",
+    "shot_direction[i].cinematic_direction",
+    "shot_direction[i].cinematic_direction.focus_transition_target",
     "shot_direction[i].angle",
     "shot_direction[i].lighting_intent",
     "shot_direction[i].movement",
@@ -378,7 +383,17 @@ def _ensure_asset_ref(record):
 def _ensure_present(record, path):
     """Set a valid value for a path the short fixture does not
     carry, so the 'present' check has something to validate."""
-    if path == "character_resolutions[i].cast_class":
+    if path == "cinematography_standard":
+        record["cinematography_standard"] = cinematic_direction_runtime.STANDARD_ID
+        for item in record.get("shot_direction") or []:
+            item["cinematic_direction"] = valid_cinematic_direction()
+    elif path == "shot_direction[i].cinematic_direction":
+        record["shot_direction"][0]["cinematic_direction"] = valid_cinematic_direction()
+    elif path == "shot_direction[i].cinematic_direction.focus_transition_target":
+        item = valid_cinematic_direction(focus_behavior="locked")
+        item.pop("focus_transition_target", None)
+        record["shot_direction"][0]["cinematic_direction"] = item
+    elif path == "character_resolutions[i].cast_class":
         record["character_resolutions"][0]["cast_class"] = \
             "VISIBLE_CHARACTER"
     elif path == "character_resolutions[i].proposal_id":
@@ -508,7 +523,7 @@ def _null_group():
     check("CF-P1-004-ANALYSIS-NULL: declared matrix covers exactly "
           "the optional schema paths",
           set(exercised) == discovered
-          and len(NULL_CASES) == 55 and len(exercised) == 55,
+          and len(NULL_CASES) == 58 and len(exercised) == 58,
           f"declared={len(NULL_CASES)} exercised={len(exercised)} "
           f"discovered={len(discovered)} "
           f"missing={sorted(discovered - set(exercised))} "

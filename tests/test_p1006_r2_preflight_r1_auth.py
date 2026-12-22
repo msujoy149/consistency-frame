@@ -31,6 +31,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 ROOT_ABS = os.path.abspath(ROOT)
@@ -217,6 +218,18 @@ def _run_checks(tmpdir):
     request = {"contract_request": {"mock": True}}
     context = {"execution_id": "mock-exec-1"}
 
+    # Direct helper calls are not a production execution path. Only the
+    # executor may submit after it has independently revalidated the full
+    # plan and authorization snapshot.
+    direct_adapter = CountingMockAdapter()
+    expect_code(f"{SUITE}-direct-submit-entrypoint-disabled",
+                lambda: iv.submit_i2v_generation(
+                    direct_adapter, request, context,
+                    ledger=iv.SubmissionLedger(), key="direct-bypass"),
+                "authorization-denied")
+    check(f"{SUITE}-direct-submit-no-adapter-call",
+          direct_adapter.submit_calls == 0)
+
     # ---- (1) authorization without monetary limits rejected --
     no_money = {"authorized_by": "test-user",
                 "provider_id": iv.PROVIDER_ID,
@@ -294,9 +307,9 @@ def _run_checks(tmpdir):
         generate_audio=False)
     check(f"{SUITE}-plan-within-limits-ready",
           ready_plan["status"] == "READY"
-          and ready_plan["estimated_cost_usd"] == 0.67
-          and ready_plan["retry_reserve_usd"] == 0.67
-          and ready_plan["worst_case_cost_usd"] == 1.34
+          and ready_plan["estimated_cost_usd"] == 0.672
+          and ready_plan["retry_reserve_usd"] == 0.672
+          and ready_plan["worst_case_cost_usd"] == 1.344
           and ready_plan["planned_billable_attempts"] == 2
           and ready_plan["total_seconds"] == 6.0
           and len(ready_plan["plan_hash"]) == 64,
@@ -305,7 +318,9 @@ def _run_checks(tmpdir):
           ready_plan["plan_hash"]
           == iv.compute_plan_hash(
               PROJECT_ID, iv.PROVIDER_ID, iv.MODEL_ID,
-              iv.OPERATION, ready_plan["generations"])
+              iv.OPERATION, ready_plan["generations"],
+              output_profile=ready_plan["output_profile"],
+              scope_asset_ids=ready_plan["scope_asset_ids"])
           and ready_plan["plan_hash"]
           == iv.build_execution_plan(
               ready_project, [ready_shot],
@@ -388,7 +403,7 @@ def _run_checks(tmpdir):
     fail_first = CountingMockAdapter(fail_first=True)
     key = "r1-auth-key-retry-budget"
     expect_error(f"{SUITE}-retry-budget-first-attempt-fails",
-                 lambda: iv.submit_i2v_generation(
+                 lambda: iv._submit_i2v_generation(
                      fail_first, request, context, ledger=ledger,
                      key=key, attempt_cost_usd=1.344,
                      max_retry_spend_usd=1.00))
@@ -397,7 +412,7 @@ def _run_checks(tmpdir):
           and fail_first.submit_calls == 1)
     expect_code(
         f"{SUITE}-retry-over-budget-refused",
-        lambda: iv.submit_i2v_generation(
+        lambda: iv._submit_i2v_generation(
             fail_first, request, context, ledger=ledger, key=key,
             attempt_cost_usd=1.344, max_retry_spend_usd=1.00),
         "retry-budget-exceeded")
@@ -428,18 +443,89 @@ def _run_checks(tmpdir):
               authorization=ready_auth,
               generate_audio=False)["status"] == "READY")
 
+    # ---- executor-level anti-tampering regression -------------
+    secure_project = dict(ready_project)
+    secure_project["output_profile"] = {
+        "width": 1080, "height": 1920, "aspect_ratio": "9:16"}
+    secure_auth = auth_for_plan(
+        secure_project, [ready_shot], scope, max_generations=1,
+        generate_audio=False)
+    secure_plan = iv.build_execution_plan(
+        secure_project, [ready_shot], authorization=secure_auth,
+        generate_audio=False, workspace_root=delivery_root)
+    check(f"{SUITE}-executor-secure-baseline-ready",
+          secure_plan["status"] == "READY"
+          and secure_plan["output_profile"]["aspect_ratio"] == "9:16",
+          str(secure_plan.get("blocked_reasons")))
+
+    def reject_tampered_plan(label, mutate):
+        tampered = json.loads(json.dumps(secure_plan))
+        mutate(tampered)
+        adapter = CountingMockAdapter()
+        expect_code(
+            f"{SUITE}-{label}-rejected-before-submit",
+            lambda: iv.execute_i2v_plan(
+                tampered, authorization=secure_auth, adapter=adapter,
+                delivery_root=delivery_root,
+                ledger=iv.SubmissionLedger(
+                    os.path.join(tmpdir, f"{label}.ledger.json")),
+                output_dir=tmpdir, work_dir=tmpdir),
+            "authorization-denied")
+        check(f"{SUITE}-{label}-zero-provider-calls",
+              adapter.submit_calls == 0,
+              f"submit_calls={adapter.submit_calls}")
+
+    reject_tampered_plan(
+        "executor-prompt-mutated",
+        lambda plan: plan["generations"][0].__setitem__(
+            "prompt", plan["generations"][0]["prompt"] + " altered"))
+    reject_tampered_plan(
+        "executor-one-thousand-dollar-shot",
+        lambda plan: (
+            plan["generations"][0].__setitem__("estimated_cost_usd", 1000.0),
+            plan.__setitem__("estimated_cost_usd", 1000.0),
+            plan.__setitem__("worst_case_cost_usd", 2000.0)))
+    reject_tampered_plan(
+        "executor-output-profile-mutated",
+        lambda plan: plan.__setitem__("output_profile", {
+            "width": 1920, "height": 1080, "aspect_ratio": "16:9"}))
+    reject_tampered_plan(
+        "executor-copied-limit-mutated",
+        lambda plan: plan.__setitem__(
+            "authorized_max_total_spend_usd", "999999.00"))
+    # A different character-element image changes the canonical request
+    # identity even when all other shot fields are unchanged.
+    generation_a = dict(secure_plan["generations"][0],
+                        uses_elements=True, elements=[{
+                            "frontal_image_url": "data:image/png;base64,AAAA",
+                            "reference_image_urls": []}])
+    generation_b = dict(generation_a, elements=[{
+        "frontal_image_url": "data:image/png;base64,AQID",
+        "reference_image_urls": []}])
+    hash_a = iv.compute_plan_hash(
+        secure_plan["project_id"], secure_plan["provider_id"],
+        secure_plan["model"], secure_plan["operation"],
+        [generation_a], output_profile=secure_plan["output_profile"],
+        scope_asset_ids=secure_plan["scope_asset_ids"])
+    hash_b = iv.compute_plan_hash(
+        secure_plan["project_id"], secure_plan["provider_id"],
+        secure_plan["model"], secure_plan["operation"],
+        [generation_b], output_profile=secure_plan["output_profile"],
+        scope_asset_ids=secure_plan["scope_asset_ids"])
+    check(f"{SUITE}-executor-elements-content-hashed", hash_a != hash_b)
+
     # ---- (6) repeated failed attempts are bounded -----------
     fail_ledger = iv.SubmissionLedger()
     fail_always = CountingMockAdapter(fail_always=True)
     fail_key = "r1-auth-key-fail-always"
     expect_error(f"{SUITE}-bounded-first-failure",
-                 lambda: iv.submit_i2v_generation(
+                 lambda: iv._submit_i2v_generation(
                      fail_always, request, context,
                      ledger=fail_ledger, key=fail_key,
                      attempt_cost_usd=1.344,
                      max_retry_spend_usd=10.75))
     expect_error(f"{SUITE}-bounded-first-retry-fails",
-                 lambda: iv.submit_i2v_generation(
+                 lambda: iv._submit_i2v_generation(
                      fail_always, request, context,
                      ledger=fail_ledger, key=fail_key,
                      attempt_cost_usd=1.344,
@@ -449,7 +535,7 @@ def _run_checks(tmpdir):
           and fail_always.submit_calls == 2)
     expect_code(
         f"{SUITE}-bounded-second-retry-refused",
-        lambda: iv.submit_i2v_generation(
+        lambda: iv._submit_i2v_generation(
             fail_always, request, context, ledger=fail_ledger,
             key=fail_key, attempt_cost_usd=1.344,
             max_retry_spend_usd=10.75),
@@ -464,7 +550,7 @@ def _run_checks(tmpdir):
     restart_adapter = CountingMockAdapter(fail_first=True)
     restart_key = "r1-auth-key-restart"
     expect_error(f"{SUITE}-restart-first-attempt-fails",
-                 lambda: iv.submit_i2v_generation(
+                 lambda: iv._submit_i2v_generation(
                      restart_adapter, request, context,
                      ledger=ledger_a, key=restart_key,
                      attempt_cost_usd=1.344,
@@ -481,7 +567,7 @@ def _run_checks(tmpdir):
           str(ledger_b.attempts(restart_key)))
     # The retry after the restart is attempt 2, not a fresh
     # attempt 1 — and it succeeds.
-    second = iv.submit_i2v_generation(
+    second = iv._submit_i2v_generation(
         restart_adapter, request, context, ledger=ledger_b,
         key=restart_key, attempt_cost_usd=1.344,
         max_retry_spend_usd=10.75)
@@ -514,7 +600,7 @@ def _run_checks(tmpdir):
     limit_adapter = CountingMockAdapter(fail_always=True)
     limit_key = "r1-auth-key-limit-one"
     expect_error(f"{SUITE}-limit-one-first-failure",
-                 lambda: iv.submit_i2v_generation(
+                 lambda: iv._submit_i2v_generation(
                      limit_adapter, request, context,
                      ledger=limit_ledger, key=limit_key,
                      attempt_cost_usd=1.344,
@@ -522,7 +608,7 @@ def _run_checks(tmpdir):
                      max_attempts_per_key=1))
     expect_code(
         f"{SUITE}-limit-one-retry-refused",
-        lambda: iv.submit_i2v_generation(
+        lambda: iv._submit_i2v_generation(
             limit_adapter, request, context,
             ledger=limit_ledger, key=limit_key,
             attempt_cost_usd=1.344,
@@ -537,7 +623,7 @@ def _run_checks(tmpdir):
     budget_adapter = CountingMockAdapter(fail_first=True)
     budget_key = "r1-auth-key-budget"
     expect_error(f"{SUITE}-budget-first-attempt-fails",
-                 lambda: iv.submit_i2v_generation(
+                 lambda: iv._submit_i2v_generation(
                      budget_adapter, request, context,
                      ledger=budget_ledger, key=budget_key,
                      attempt_cost_usd=1.344,
@@ -545,7 +631,7 @@ def _run_checks(tmpdir):
     # A retry exactly at the budget is allowed (only an
     # excess is refused): 1.344 of retry spend against a
     # 1.344 budget succeeds.
-    retry_ok = iv.submit_i2v_generation(
+    retry_ok = iv._submit_i2v_generation(
         budget_adapter, request, context, ledger=budget_ledger,
         key=budget_key, attempt_cost_usd=1.344,
         max_retry_spend_usd=1.344)
@@ -563,14 +649,14 @@ def _run_checks(tmpdir):
     budget_key2 = "r1-auth-key-budget-2"
     budget_adapter2 = CountingMockAdapter(fail_always=True)
     expect_error(f"{SUITE}-budget-second-key-first-fails",
-                 lambda: iv.submit_i2v_generation(
+                 lambda: iv._submit_i2v_generation(
                      budget_adapter2, request, context,
                      ledger=budget_ledger, key=budget_key2,
                      attempt_cost_usd=1.344,
                      max_retry_spend_usd=1.344))
     expect_code(
         f"{SUITE}-budget-plan-wide-exhaustion-refused",
-        lambda: iv.submit_i2v_generation(
+        lambda: iv._submit_i2v_generation(
             budget_adapter2, request, context,
             ledger=budget_ledger, key=budget_key2,
             attempt_cost_usd=1.344,
@@ -586,7 +672,7 @@ def _run_checks(tmpdir):
     uncertain_key = "r1-auth-key-uncertain"
     expect_code(
         f"{SUITE}-uncertain-first-raises",
-        lambda: iv.submit_i2v_generation(
+        lambda: iv._submit_i2v_generation(
             uncertain_adapter, request, context,
             ledger=uncertain_ledger, key=uncertain_key,
             attempt_cost_usd=1.344,
@@ -596,7 +682,7 @@ def _run_checks(tmpdir):
           uncertain_ledger.is_uncertain(uncertain_key) is True)
     expect_code(
         f"{SUITE}-uncertain-never-resubmitted",
-        lambda: iv.submit_i2v_generation(
+        lambda: iv._submit_i2v_generation(
             uncertain_adapter, request, context,
             ledger=uncertain_ledger, key=uncertain_key,
             attempt_cost_usd=1.344,
@@ -614,7 +700,7 @@ def _run_checks(tmpdir):
     store_key = "r1-auth-key-uncertain-store"
     expect_code(
         f"{SUITE}-uncertain-store-first-raises",
-        lambda: iv.submit_i2v_generation(
+        lambda: iv._submit_i2v_generation(
             store_adapter, request, context,
             ledger=store_ledger, key=store_key,
             attempt_cost_usd=1.344,
@@ -625,7 +711,7 @@ def _run_checks(tmpdir):
           reopened.is_uncertain(store_key) is True)
     expect_code(
         f"{SUITE}-uncertain-restart-never-resubmitted",
-        lambda: iv.submit_i2v_generation(
+        lambda: iv._submit_i2v_generation(
             store_adapter, request, context,
             ledger=reopened, key=store_key,
             attempt_cost_usd=1.344,
@@ -639,12 +725,12 @@ def _run_checks(tmpdir):
     retry_adapter = CountingMockAdapter(fail_first=True)
     retry_key = "r1-auth-key-bounded-retry"
     expect_error(f"{SUITE}-bounded-retry-first-fails",
-                 lambda: iv.submit_i2v_generation(
+                 lambda: iv._submit_i2v_generation(
                      retry_adapter, request, context,
                      ledger=retry_ledger, key=retry_key,
                      attempt_cost_usd=1.344,
                      max_retry_spend_usd=10.75))
-    retry_result = iv.submit_i2v_generation(
+    retry_result = iv._submit_i2v_generation(
         retry_adapter, request, context, ledger=retry_ledger,
         key=retry_key, attempt_cost_usd=1.344,
         max_retry_spend_usd=10.75)
@@ -672,7 +758,7 @@ def _run_checks(tmpdir):
           == "1.344")
     # A successful key reuses its recorded job without a new
     # billable attempt.
-    reused = iv.submit_i2v_generation(
+    reused = iv._submit_i2v_generation(
         retry_adapter, request, context, ledger=retry_ledger,
         key=retry_key, attempt_cost_usd=1.344,
         max_retry_spend_usd=10.75)
@@ -695,13 +781,61 @@ def _run_checks(tmpdir):
         generate_audio=False)
     check(f"{SUITE}-eight-shot-plan-totals",
           eight_plan["status"] == "READY"
-          and eight_plan["estimated_cost_usd"] == 5.38
-          and eight_plan["retry_reserve_usd"] == 5.38
-          and eight_plan["worst_case_cost_usd"] == 10.76
+          and eight_plan["estimated_cost_usd"] == 5.376
+          and eight_plan["retry_reserve_usd"] == 5.376
+          and eight_plan["worst_case_cost_usd"] == 10.752
           and eight_plan["total_seconds"] == 48.0
           and eight_plan["planned_billable_attempts"] == 16,
           str(eight_plan.get("blocked_reasons"))
           + str(eight_plan.get("estimated_cost_usd")))
+
+    # Cross-instance concurrent reservation: exactly one caller may
+    # reserve a shot attempt, and a crash/restart sees the reservation
+    # as uncertain rather than submitting it again.
+    concurrent_path = os.path.join(tmpdir, "concurrent-ledger.json")
+    concurrent_a = iv.SubmissionLedger(concurrent_path)
+    concurrent_b = iv.SubmissionLedger(concurrent_path)
+    barrier = threading.Barrier(2)
+    outcomes = []
+    outcome_lock = threading.Lock()
+
+    def reserve_concurrently(ledger):
+        barrier.wait(timeout=5)
+        try:
+            value = ledger.reserve_attempt(
+                "shot-concurrent", "1.344",
+                plan_keys=["shot-concurrent"],
+                max_total_spend_usd="2.688",
+                max_retry_spend_usd="1.344",
+                max_billable_attempts=2)
+            result = ("reserved", value.get("attempt_number"))
+        except iv.ImageToVideoError as exc:
+            result = (exc.code, None)
+        with outcome_lock:
+            outcomes.append(result)
+
+    threads = [threading.Thread(target=reserve_concurrently, args=(ledger,))
+               for ledger in (concurrent_a, concurrent_b)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=10)
+    check(f"{SUITE}-concurrent-reservation-one-winner",
+          len(outcomes) == 2
+          and sum(1 for outcome in outcomes if outcome[0] == "reserved") == 1
+          and sum(1 for outcome in outcomes if outcome[0] == "submission-uncertain") == 1,
+          str(outcomes))
+    restarted_concurrent = iv.SubmissionLedger(concurrent_path)
+    check(f"{SUITE}-reserved-attempt-persists-across-restart",
+          restarted_concurrent.is_uncertain("shot-concurrent")
+          and restarted_concurrent.attempt_count("shot-concurrent") == 1)
+    expect_error(f"{SUITE}-reserved-after-restart-fails-closed",
+                 lambda: restarted_concurrent.reserve_attempt(
+                     "shot-concurrent", "1.344",
+                     plan_keys=["shot-concurrent"],
+                     max_total_spend_usd="2.688",
+                     max_retry_spend_usd="1.344",
+                     max_billable_attempts=2))
 
     print(f"\n{_checks[0]} checks, {len(failures)} failures")
     if failures:

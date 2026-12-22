@@ -473,6 +473,95 @@ def run_checks():
           rms_in_window(mix_out, 1.2, 1.8) > 0.05,
           str(rms_in_window(mix_out, 1.2, 1.8)))
 
+    # --- six independent narration clips survive the real final mix ---
+    # This reproduces the previously reported delivery defect with
+    # six distinct voice assets, rather than one pre-concatenated
+    # voice track. Synthetic tones are a signal-routing fixture only;
+    # this is not evidence of real speech or a production MP4.
+    six_duration = 12.0
+    six_lines = [f"line-{index}" for index in range(1, 7)]
+    six_starts = [0.25, 2.25, 4.25, 6.25, 8.25, 10.25]
+    six_assets = {}
+    six_voice_clips = []
+    six_freqs = [440.0, 523.25, 659.25, 783.99, 880.0, 987.77]
+    for index, (line_id, start, freq) in enumerate(
+            zip(six_lines, six_starts, six_freqs), start=1):
+        asset_id = f"voice-six-{index}"
+        path = os.path.join(tmpdir, f"{asset_id}.wav")
+        make_tone_wav(path, seconds=1.0, freq=freq, amplitude=0.35)
+        six_assets[asset_id] = path
+        six_voice_clips.append({
+            "clip_id": f"clip-{line_id}", "asset_id": asset_id,
+            "line_id": line_id, "shot_id": f"s{index}",
+            "timeline_start_seconds": start,
+            "duration_seconds": 1.0})
+    six_music = os.path.join(tmpdir, "six-music.wav")
+    six_room = os.path.join(tmpdir, "six-room.wav")
+    six_sfx = os.path.join(tmpdir, "six-sfx.wav")
+    synthesize_music_bed(six_duration, six_music)
+    synthesize_room_tone(six_duration, six_room)
+    synthesize_whoosh(0.6, six_sfx)
+    six_assets.update({"music-six": six_music, "room-six": six_room,
+                       "sfx-six": six_sfx})
+    six_timeline = {
+        "schema_version": "2.5", "id": "timeline-six-voice-001",
+        "project_id": "proj-audio-six-voice",
+        "format": "editor_neutral_v1", "output_profile": {},
+        "duration_seconds": six_duration,
+        "video_tracks": [{"track_id": "v1", "clips": [
+            {"clip_id": f"v{index}", "asset_id": f"shot-s{index}",
+             "shot_id": f"s{index}", "source_start_seconds": 0.0,
+             "source_end_seconds": 2.0,
+             "timeline_start_seconds": float((index - 1) * 2),
+             "duration_seconds": 2.0, "operations": []}
+            for index in range(1, 7)]}],
+        "audio_tracks": [
+            {"track_id": "voice-six", "kind": "dialogue",
+             "clips": six_voice_clips},
+            {"track_id": "music-six", "kind": "music",
+             "clips": [{"clip_id": "music", "asset_id": "music-six",
+                        "timeline_start_seconds": 0.0,
+                        "duration_seconds": six_duration}]},
+            {"track_id": "room-six", "kind": "room-tone",
+             "clips": [{"clip_id": "room", "asset_id": "room-six",
+                        "timeline_start_seconds": 0.0,
+                        "duration_seconds": six_duration}]},
+            {"track_id": "sfx-six", "kind": "sfx",
+             "clips": [{"clip_id": "sfx-six-one", "asset_id": "sfx-six",
+                        "cue_id": "sfx-six-one", "shot_id": "s3",
+                        "timeline_start_seconds": 4.5,
+                        "duration_seconds": 0.6}]}],
+        "transitions": [], "intentional_silences": [],
+        "provenance": {}}
+    six_mix = os.path.join(tmpdir, "six-line-final-mix.wav")
+    six_record = mix_audio(six_timeline, six_assets, AUDIO_PROFILE, six_mix)
+    check("CF-P1-006-AUDIO-six-lines-distinct-assets",
+          len(six_voice_clips) == 6
+          and len({clip["asset_id"] for clip in six_voice_clips}) == 6)
+    check("CF-P1-006-AUDIO-six-lines-asplit-in-final-mix",
+          any("asplit=2" in operation
+              for operation in six_record["operations"]))
+    for index, (line_id, start) in enumerate(
+            zip(six_lines, six_starts), start=1):
+        level = rms_in_window(six_mix, start + 0.20, start + 0.80)
+        check(f"CF-P1-006-AUDIO-six-lines-audible-{index}",
+              level > 0.04, f"{line_id} RMS={level:.5f}")
+    six_measured = measure_audio(six_mix)
+    six_qc = audio_qc_findings(
+        six_measured, six_timeline, six_lines, AUDIO_PROFILE, [])
+    check("CF-P1-006-AUDIO-six-lines-final-duration",
+          six_record["duration_seconds"] is not None
+          and abs(six_record["duration_seconds"] - six_duration) < 0.15,
+          str(six_record.get("duration_seconds")))
+    check("CF-P1-006-AUDIO-six-lines-no-clipping",
+          six_record["clipped"] is False and not six_measured["clipped"])
+    check("CF-P1-006-AUDIO-six-lines-qc-no-missing-dialogue",
+          not any(item["check"] == "missing-dialogue"
+                  for item in six_qc), str(six_qc))
+    check("CF-P1-006-AUDIO-six-lines-qc-no-voice-truncation",
+          not any(item["check"] == "voice-alignment"
+                  for item in six_qc), str(six_qc))
+
     # One measured volume correction when the peak exceeds target.
     strict_profile = dict(AUDIO_PROFILE)
     strict_profile["target_true_peak_dbfs"] = -20.0

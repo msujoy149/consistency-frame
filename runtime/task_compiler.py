@@ -61,6 +61,7 @@ import os
 import re
 
 from . import local_session
+from . import cinematic_direction
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 SCHEMAS_DIR = os.path.join(ROOT, "schemas")
@@ -1207,6 +1208,18 @@ def compile_task_package(session, job, bundle, analysis=None,
         scene_id = shot.get("scene_id")
         direction = shot_direction.get(shot_id) or {}
         framing = shot.get("framing") or shot.get("shot_size") or ""
+        cinematic_brief = ""
+        if analysis is not None and analysis.get("cinematography_standard") == cinematic_direction.STANDARD_ID:
+            if not direction:
+                raise TaskCompilerError(
+                    f"shot {shot_id!r} has no professional shot-direction record")
+            cinematic_data = direction.get("cinematic_direction")
+            cinematic_errors = cinematic_direction.validate_cinematic_direction(
+                cinematic_data, shot_id)
+            if cinematic_errors:
+                raise TaskCompilerError(cinematic_errors)
+            cinematic_brief = cinematic_direction.render_cinematic_direction(
+                cinematic_data)
         # Identity bindings for this shot (Tasks F/G): one per
         # visible character, from the snapshot. No snapshot: the
         # packet keeps its text-only consistency instruction.
@@ -1250,7 +1263,9 @@ def compile_task_package(session, job, bundle, analysis=None,
                     f"framing {framing}; "
                     f"lighting {shot.get('lighting') or 'as directed'}; "
                     f"camera {shot.get('camera_angle') or ''} "
-                    f"{shot.get('camera_movement') or ''}."),
+                    f"{shot.get('camera_movement') or ''}. "
+                    + (f"Professional cinematic direction: {cinematic_brief}"
+                       if cinematic_brief else "")),
                 inputs=[{"input_ref": shot_id, "kind": "plan",
                          "required": True}],
                 requirements=["generate-image", "reference-image",
@@ -1267,12 +1282,20 @@ def compile_task_package(session, job, bundle, analysis=None,
                     "acceptance_checks": [
                         "characters match their approved references",
                         "composition and lighting match the shot plan",
-                    ],
+                    ] + ([
+                        "emotion-motivated camera/focus direction is preserved in the still composition",
+                        "colour grade and natural skin-tone protection match the approved shot brief",
+                        "no waxy skin, beauty filter, or unrequested text overlay",
+                    ] if cinematic_brief else []),
                 },
                 qc_conditions=[
                     "Critical: face must match the approved reference",
                     "Major: lighting must match the shot plan",
-                ],
+                ] + ([
+                    "Major: emotional beat and motivated camera/focus intent must be visually represented",
+                    "Major: colour treatment and skin tones must match the approved cinematic direction",
+                    "Major: natural skin texture; no waxy/plastic skin or beauty filter",
+                ] if cinematic_brief else []),
                 provenance={
                     "source": direction.get(
                         "provenance", "INFERRED_FOR_PRODUCTION"),
@@ -1317,7 +1340,9 @@ def compile_task_package(session, job, bundle, analysis=None,
                 + (f"; duration {duration} seconds"
                    if isinstance(duration, (int, float)) else "")
                 + ". Physical action must be realistic: weight, "
-                  "balance, contact and continuity as directed."),
+                  "balance, contact and continuity as directed."
+                + (f" Professional cinematic direction: {cinematic_brief}"
+                   if cinematic_brief else "")),
             inputs=video_inputs,
             requirements=["generate-video", "reference-image",
                           "character-reference"],
@@ -1335,12 +1360,24 @@ def compile_task_package(session, job, bundle, analysis=None,
                     "duration and framing match the shot plan",
                     "characters match their approved references",
                     "motion is physically believable",
-                ],
+                ] + ([
+                    "camera movement is motivated by the emotional beat and follows the specified timing/speed/easing",
+                    "focus target, tracking or rack-pull transition matches the shot direction",
+                    "lens choice, composition and depth of field preserve the intended audience effect",
+                    "lighting direction, colour grade, exposure and skin-tone protection match the shot direction",
+                    "screen direction, eyeline and continuity remain consistent",
+                    "natural skin texture is retained; no waxy skin, beauty filter or unrequested text overlay",
+                ] if cinematic_brief else []),
             },
             qc_conditions=[
                 "Critical: face must match the approved reference",
                 "Major: motion must be physically believable",
-            ],
+            ] + ([
+                "Major: emotion-motivated camera movement and focus behavior match the shot brief",
+                "Major: lens, lighting, exposure, colour grade and skin tones match the approved direction",
+                "Major: screen direction, eyeline and continuity match adjacent shots",
+                "Major: natural skin texture; no waxy/plastic skin, beauty filter or unrequested overlay",
+            ] if cinematic_brief else []),
             provenance={
                 "source": direction.get(
                     "provenance", "INFERRED_FOR_PRODUCTION"),

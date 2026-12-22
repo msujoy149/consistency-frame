@@ -163,25 +163,34 @@ authorization record at all.
 ## Idempotency and uncertain submissions
 
 `idempotency_key(project_id, shot_id, provider_id, model,
-keyframe_sha256, prompt)` is the SHA-256 of the canonical JSON
-of those six fields — the same shot always produces the same
-key, a different keyframe or prompt a different one.
+keyframe_sha256, prompt, ...)` is the SHA-256 of canonical
+material covering the complete effective shot request: duration,
+audio mode, character element-reference content hashes, output
+profile, pricing tier and provider request options in addition
+to the original identity fields. Raw image bytes and secret
+values are never embedded in hash diagnostics. Decimal pricing
+values are canonicalized before hashing.
 
-`SubmissionLedger` (in-memory, with an optional JSON store
-written atomically) records one entry per key: `submitted` /
-`running` / `done` with the provider job id, or `uncertain`
-with a detail. Each entry carries a persisted per-key
-`attempts` list (R1): every billable provider submission —
-including retries — is counted, and the count survives repeated
-function calls and process restarts. `max_attempts_per_key=2`
-(1 initial + 1 retry) is enforced, as is the total retry-cost
-ceiling (`retry-limit-exceeded`, `retry-budget-exceeded`).
-`submit_i2v_generation` reuses a recorded job id without
-calling the adapter again; it refuses an uncertain key
-outright; and a submission that returns no job id (or raises
-`submission-uncertain`) is recorded uncertain and the error
-propagates. An uncertain submission is NEVER auto-resubmitted
-— a human resolves it against the provider first.
+`SubmissionLedger` uses an atomic JSON store and a cross-process
+lock for production execution. Before provider I/O, it reloads
+the current ledger under lock, checks the complete plan-wide
+budget and attempt ceilings, then persists a `reserved` attempt
+with the exact cost. Only after the provider result is known is
+the reservation finalized as submitted/running/done/failed.
+A process crash leaves `reserved`, which is treated as uncertain
+and cannot be auto-resubmitted. Each attempt includes its cost
+and timestamp. The one-retry-per-shot ceiling (two billable
+attempts total) and plan-wide attempt, initial-spend and
+retry-spend ceilings are enforced across ledger instances and
+restarts. The application sends `X-Fal-No-Retry: 1` to avoid
+provider queue retries bypassing this accounting.
+
+The public `submit_i2v_generation` entrypoint is intentionally
+disabled for independent paid submissions. Production I2V must
+run through `execute_i2v_plan` with an independently supplied
+authorization record. The private adapter submission helper is
+not an authorization boundary and must not be called by an
+external integration.
 
 ## Request building and submission
 
@@ -190,9 +199,12 @@ start_image_url, duration_seconds=6, generate_audio=True, ...)`
 delegates to the provider contract. Preparation only: no
 submission, no charge.
 
-`submit_i2v_generation(adapter, request, context, ledger, key)`
-submits through the adapter and returns the job id (with
-`reused: True` when the ledger already held it).
+`submit_i2v_generation(...)` is the public compatibility guard
+and refuses direct use with `authorization-denied`; production
+submission is available only through `execute_i2v_plan`.
+The internal `_submit_i2v_generation` helper is not a public
+security boundary and is reserved for the executor and mock-only
+unit tests.
 `poll_i2v_generation(adapter, job_id, context, max_polls=60,
 poll_interval_s=5)` polls to completion or failure; running
 out of polls raises `poll-timeout` and never claims completion.
@@ -455,8 +467,10 @@ authorization record covers the provider, model, operation,
 generation count, and every transmitted asset. Otherwise the
 plan is BLOCKED with the exact reasons, plus the per-shot
 generation entries (idempotency key, composed prompt,
-duration, audio flag), the derived counts, the documented
-rate, and the estimated cost. With `identity_bindings`
+duration, audio flag), the derived counts, the provider rate,
+and the estimated cost. Costs and plan/retry totals retain
+USD 0.001 precision; no cent-level rounding-down is permitted
+before budget authorization. With `identity_bindings`
 supplied, a character shot also needs a valid approved
 binding (its generation entry carries the built `elements`
 array); a missing, pending, or prompt-mismatched binding
@@ -465,11 +479,20 @@ UNCONFIRMED` — ZDR is never claimed.
 
 ## Execution
 
-`execute_i2v_plan(plan, adapter, delivery_root, ledger,
-output_dir, work_dir, registry=None, ...)` executes a READY
-plan only. Per generation: validate the keyframe → data URI →
-build the request → submit via the ledger → poll → verify the
-clip → motion-validate → register via
+`execute_i2v_plan(plan, *, authorization, adapter, delivery_root,
+ledger, output_dir, work_dir, registry=None, ...)` requires the
+original independent authorization record. Before execution and
+again before every shot submission it recomputes the canonical
+plan identity, checks the authorization fingerprint, recalculates
+pricing from the provider/model tier, verifies output geometry,
+asset/keyframe identities, scope, durations, spend limits and
+attempt limits. A mutated prompt, reference, profile, duration,
+pricing option or copied authorization field is rejected before
+adapter submission. A READY label alone grants no authority.
+Per generation: validate the keyframe → data URI → build the
+request → atomically reserve spend/attempt via the persistent
+ledger → submit → finalize reservation → poll → verify the clip
+→ motion-validate → register via
 `production_assets.register_asset` (with provider/model/job
 id/keyframe SHA/native geometry/motion classification in the
 generation record). A failed or motion-rejected clip raises

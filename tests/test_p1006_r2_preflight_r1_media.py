@@ -443,7 +443,7 @@ def _run_checks(tmpdir):
           str(gens))
     check("CF-P1-006-R2-PREFLIGHT-R1-MEDIA-mixed-totals",
           mixed_plan["total_seconds"] == 13.0
-          and mixed_plan["estimated_cost_usd"] == 2.91
+          and mixed_plan["estimated_cost_usd"] == 2.912
           and mixed_plan["rate_usd_per_second"] == 0.224
           and mixed_plan["counts"]["total_video_seconds"] == 13.0
           and mixed_plan["counts"]["clip_duration_seconds"] is None,
@@ -461,8 +461,8 @@ def _run_checks(tmpdir):
     check("CF-P1-006-R2-PREFLIGHT-R1-MEDIA-mixed-cost-agrees",
           per_shot_total == 2.912
           and mixed_plan["estimated_cost_usd"]
-          == round(per_shot_total, 2)
-          and round(per_shot_total * 2, 2) == 5.82)
+          == round(per_shot_total, 3)
+          and round(per_shot_total * 2, 3) == 5.824)
     # Authorization agrees: a budget of 2 covers the 2 shots;
     # a budget of 1 does not.
     check("CF-P1-006-R2-PREFLIGHT-R1-MEDIA-mixed-auth-budget",
@@ -472,8 +472,8 @@ def _run_checks(tmpdir):
               required_generations=2,
               scope_asset_ids=sorted(set(scope)),
               plan_hash=mixed_plan["plan_hash"],
-              planned_total_cost_usd=2.91,
-              retry_reserve_usd=2.91,
+              planned_total_cost_usd=2.912,
+              retry_reserve_usd=2.912,
               planned_generated_seconds=13.0,
               planned_billable_attempts=4) == [])
     short_plan = iv.build_execution_plan(
@@ -500,7 +500,7 @@ def _run_checks(tmpdir):
     check("CF-P1-006-R2-PREFLIGHT-R1-MEDIA-global-ignored",
           ignored_plan["status"] == "READY"
           and ignored_plan["total_seconds"] == 13.0
-          and ignored_plan["estimated_cost_usd"] == 2.91
+          and ignored_plan["estimated_cost_usd"] == 2.912
           and [gen["duration_seconds"]
                for gen in ignored_plan["generations"]] == [5, 8],
           str(ignored_plan.get("total_seconds")))
@@ -515,8 +515,10 @@ def _run_checks(tmpdir):
     mock_exec = CountingMockAdapter(
         clips_by_shot={"s1": clip_5s, "s2": clip_8s})
     executed = iv.execute_i2v_plan(
-        mixed_plan, adapter=mock_exec, delivery_root=delivery_root,
-        ledger=iv.SubmissionLedger(), output_dir=output_dir,
+        mixed_plan, authorization=mixed_auth, adapter=mock_exec,
+        delivery_root=delivery_root,
+        ledger=iv.SubmissionLedger(os.path.join(tmpdir, "media-ledger.json")),
+        output_dir=output_dir,
         work_dir=os.path.join(tmpdir, "exec-work"),
         poll_interval_s=0)
     check("CF-P1-006-R2-PREFLIGHT-R1-MEDIA-mock-execute-mixed",

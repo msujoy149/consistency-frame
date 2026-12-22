@@ -19,10 +19,18 @@ sources it is marked UNCONFIRMED, not filled in.
 
 - **What input image data is sent:** one keyframe per shot as a
   base64 data URI (`start_image_url`), 8 keyframes total — plus
-  character element reference images as URLs once generated
-  (frontal `ref-nadia-front` as `frontal_image_url` + 1–3 angle
-  references as `reference_image_urls`, prompt reference
-  `@Element1`/`@Element2`). No real person's face is sent: the
+  character element reference images as Base64 data URIs in the
+  current runtime implementation (`frontal_image_url` plus
+  `reference_image_urls`, prompt references `@Element1`/`@Element2`).
+  **Transport-contract status: UNCONFIRMED for this exact endpoint.**
+  The endpoint schema types these `*_url` fields as strings and
+  its examples use HTTPS URLs. Generic fal CDN documentation says
+  some models accept data URIs, but does not establish that this
+  specific Kling v3 Pro endpoint accepts them in its `elements`
+  fields. The implementation and local payload tests prove only
+  what the client currently constructs, not what a live provider
+  request accepts. Obtain explicit endpoint-specific provider
+  confirmation before transmission; no live request was made. No real person's face is sent: the
   character is Nadia (DEMO-CHAR-002), a fictional project-local
   adult; no registered character reference and no private user
   character data is transmitted. The motion prompt text for each
@@ -47,8 +55,14 @@ sources it is marked UNCONFIRMED, not filled in.
   storage. Scope limit: that header disables the stored
   request-history payload only — it does NOT equal zero data
   retention, and it does NOT disable application logging (see
-  below). Request payloads are otherwise retained 90 days by
-  default.
+  below). The current fal Media Expiration documentation states
+  a 90-day default for request-history payloads when storage is
+  enabled. This is not a guarantee for application logs or output
+  media. The current request also carries `X-Fal-No-Retry: 1`
+  because fal queue defaults to automatic retries; that header is
+  intended to prevent provider-side retries that would bypass
+  this runtime's attempt ledger. This retry header has no effect
+  on retention.
 - **How uploaded images are retained:** the transmitted keyframe
   (base64 data URI in the request body) falls under the request
   payload: retained 90 days by default, not stored when
@@ -108,3 +122,66 @@ real face, base64 data-URI transmission, request-history payload
 storage disabled by header), but the input-side measures do not
 change the output-side verdict: the clips themselves would be
 public by link.
+
+
+## R1/R2 implementation reconciliation — 2026-12-22
+
+This section supersedes any ambiguity in the earlier Item-by-item
+assessment above. It records current implementation facts separately
+from provider-confirmed facts.
+
+- **Client behavior:** `runtime/image_to_video.py` currently converts
+  the start keyframe and the character element reference files to
+  Base64 data URIs. No pre-upload to fal CDN is performed by this
+  path. Local unit tests verify the generated payload shape only.
+- **Endpoint support:** the selected endpoint schema calls the fields
+  `frontal_image_url` and `reference_image_urls`, both strings; its
+  examples show HTTPS URL values. fal's general file-input guidance
+  says URLs are universally accepted and that only some models accept
+  data URIs. The exact Kling endpoint's support for data URIs in
+  element fields has not been confirmed. **UNCONFIRMED — BLOCKED**
+  pending endpoint-specific provider confirmation. No live request
+  was made to test it.
+- **Request payload retention:** current fal Media Expiration
+  documentation says request history is stored for 90 days by default
+  and can be disabled with `X-Fal-Store-IO: 0`. This switch does not
+  establish ZDR and does not disable all application logging.
+- **Queue retries:** the current request contract adds
+  `X-Fal-No-Retry: 1`, to prevent the queue's default provider-side
+  retry policy from exceeding the application's persistent attempt
+  accounting. This behavior has not been exercised against a live job.
+- **Generated output:** the selected endpoint example returns a
+  `storage.googleapis.com/falserverless/...` URL. Public-by-link
+  exposure remains a documented risk; the object's ACL, retention
+  and expiry are not confirmed by the fal CDN lifecycle policy.
+  **UNCONFIRMED — BLOCKED.**
+- **ZDR:** still UNCONFIRMED; do not describe the endpoint as ZDR.
+
+Sources checked 2026-12-22:
+
+1. fal Media Expiration / retention:
+   https://fal.ai/docs/documentation/model-apis/media-expiration
+2. fal queue request headers and retry policy:
+   https://fal.ai/docs/model-apis/model-endpoints/queue
+3. Exact endpoint schema and request/response example:
+   https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/api
+4. General fal CDN file-input guidance (not a substitute for exact
+   model support): https://fal.ai/docs/model-apis/model-endpoints/cdn
+
+No paid request, real image upload, real keyframe, character reference,
+I2V clip or final MP4 was produced in this review. Gate B remains
+BLOCKED until the transmission contract and public-by-link output
+exposure are explicitly resolved and accepted by the owner.
+
+
+## R2 executor-safety reconciliation — 2026-12-22
+
+The following code-level controls are now implemented in the local R2 corrective working tree and are being regression-tested before the PR is updated:
+
+- Each plan hash covers effective per-shot request fields, including prompt, keyframe digest, character element-reference digests, output profile, duration, audio mode, rate tier and request options. Raw image bytes are not written to diagnostics.
+- Executor authorization is independently revalidated from the original authorization record before execution and before each shot; a `READY` flag or copied budget fields are not authority.
+- The ledger reserves the cost and billable attempt atomically before provider I/O; reservations survive process restarts and fail closed as uncertain after a crash.
+- Provider automatic retries are explicitly disabled in the request contract with `X-Fal-No-Retry: 1`; live provider behavior remains unexercised.
+- Plan totals retain mill precision (USD 0.001), rather than rounding the sum of multiple shots down to cents before authorization.
+
+This section describes implementation controls, not a change to the privacy verdict. The exact endpoint's acceptance of data URIs in character element fields remains **UNCONFIRMED**. The endpoint's generated GCS outputs remain public-by-link with unconfirmed GCS ACL, retention and expiry; ZDR remains unconfirmed. Gate B remains BLOCKED. No paid request or real media generation has been performed.

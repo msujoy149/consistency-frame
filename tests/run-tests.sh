@@ -182,6 +182,7 @@ run_one "CF-P1-006-R2-PREFLIGHT-STORYBOARD" python3 tests/test_p1006_r2_prefligh
 run_one "CF-P1-006-R2-PREFLIGHT-R1-AUTH" python3 tests/test_p1006_r2_preflight_r1_auth.py
 run_one "CF-P1-006-R2-PREFLIGHT-R1-MEDIA" python3 tests/test_p1006_r2_preflight_r1_media.py
 run_one "CF-P1-006-R2-PREFLIGHT-R1-ELEMENTS" python3 tests/test_p1006_r2_preflight_r1_elements.py
+run_one "CF-P1-006-CINEMATIC-DIRECTION" python3 tests/test_cinematic_direction.py
 
 # Whitespace / diff hygiene.
 run_one "P0-DIFF-CHECK" git diff --check

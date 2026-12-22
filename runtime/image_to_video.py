@@ -62,7 +62,10 @@ import math
 import os
 import re
 import subprocess
+import tempfile
+import threading
 import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 
@@ -337,42 +340,290 @@ def _decimal_or_none(value):
     return _parse_money(value, "cost", errors)
 
 
-def compute_plan_hash(project_id, provider_id, model, operation,
-                      generations) -> str:
-    """Deterministic SHA-256 identity of an execution plan.
+def _hash_material_value(value):
+    """Return deterministic, non-sensitive material for request hashing.
 
-    The hash covers only the plan's material content —
-    project, provider, model, operation, and per generation
-    the shot id, keyframe SHA-256, prompt, duration, audio
-    flag, elements usage and estimated cost — as canonical
-    JSON (sorted keys, compact separators). It never covers
-    the hash itself, timestamps, or the authorization record,
-    so the same plan always hashes the same way and any
-    material change (a different prompt, keyframe, duration
-    or cost) produces a different hash. An authorization
-    carries the hash of the plan it approved; it cannot be
-    silently reused for a changed plan.
+    Image data URIs are represented by their decoded-byte SHA-256 and
+    MIME type; their Base64 payload is never copied into a hash record,
+    diagnostic, or log. URLs are hashed too, so element transport values
+    are covered without disclosing them in a plan-hash debug structure.
+    """
+    if isinstance(value, Decimal):
+        return {"$decimal": format(value, "f")}
+    if isinstance(value, str):
+        if value.startswith("data:") and "," in value:
+            header, payload = value.split(",", 1)
+            try:
+                raw = base64.b64decode(payload, validate=True)
+            except (ValueError, base64.binascii.Error):
+                return {"$invalid_data_uri_sha256": hashlib.sha256(
+                    value.encode("utf-8")).hexdigest()}
+            return {"$data_uri": header,
+                    "sha256": hashlib.sha256(raw).hexdigest(),
+                    "bytes": len(raw)}
+        if value.startswith(("https://", "http://")):
+            return {"$url_sha256": hashlib.sha256(
+                value.encode("utf-8")).hexdigest()}
+        return value
+    if isinstance(value, dict):
+        return {str(key): _hash_material_value(value[key])
+                for key in sorted(value, key=lambda item: str(item))}
+    if isinstance(value, (list, tuple)):
+        return [_hash_material_value(item) for item in value]
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    raise TypeError(
+        f"unsupported plan-hash value type: {type(value).__name__}")
+
+
+def compute_plan_hash(project_id, provider_id, model, operation,
+                      generations, *, output_profile=None,
+                      scope_asset_ids=None) -> str:
+    """Deterministic identity of the complete effective I2V plan.
+
+    In addition to shot/prompt/duration/cost, this hash covers the
+    output profile, asset scope, keyframe identity, element reference
+    content, expected dimensions, provider pricing tier, idempotency
+    identity and optional request options. Image bytes and URLs are
+    represented by digests so the material does not expose them.
     """
     material_generations = []
+    fields = (
+        "shot_id", "keyframe_file", "keyframe_sha256", "prompt",
+        "duration_seconds", "generate_audio", "uses_elements",
+        "rate_usd_per_second", "estimated_cost_usd", "expected_width",
+        "expected_height", "idempotency_key", "negative_prompt",
+        "cfg_scale", "provider_request_options")
     for generation in generations or []:
         if not isinstance(generation, dict):
             material_generations.append(None)
             continue
-        material_generations.append(
-            {"shot_id": generation.get("shot_id"),
-             "keyframe_sha256": generation.get("keyframe_sha256"),
-             "prompt": generation.get("prompt"),
-             "duration_seconds": generation.get("duration_seconds"),
-             "generate_audio": generation.get("generate_audio"),
-             "uses_elements": generation.get("uses_elements"),
-             "estimated_cost_usd": generation.get(
-                 "estimated_cost_usd")})
+        item = {field: generation.get(field) for field in fields}
+        item["elements"] = _hash_material_value(
+            generation.get("elements"))
+        material_generations.append(_hash_material_value(item))
     canonical = json.dumps(
         {"project_id": project_id, "provider": provider_id,
          "model": model, "operation": operation,
+         "output_profile": _hash_material_value(output_profile),
+         "scope_asset_ids": sorted(set(scope_asset_ids or [])),
          "generations": material_generations},
-        sort_keys=True, separators=(",", ":"), default=str)
+        sort_keys=True, separators=(",", ":"), allow_nan=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def compute_authorization_fingerprint(authorization) -> str | None:
+    """Fingerprint the independently supplied approval record.
+
+    This binds executor input to the exact approval snapshot used by the
+    plan builder. It is not a digital signature: the approval source must
+    remain a trusted caller-controlled record.
+    """
+    if not isinstance(authorization, dict):
+        return None
+    fields = (
+        "authorized_by", "provider_id", "model", "operation",
+        "max_generations", "max_total_spend_usd",
+        "max_retry_spend_usd", "max_generated_seconds",
+        "max_billable_attempts", "plan_hash", "scope", "expires_at")
+    material = {field: authorization.get(field) for field in fields}
+    canonical = json.dumps(_hash_material_value(material), sort_keys=True,
+                           separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _execution_plan_authorization(plan, authorization):
+    """Recompute and validate every material execution/authorization fact."""
+    errors: list[str] = []
+    if not isinstance(plan, dict) or plan.get("status") != "READY":
+        return ["execution plan is not READY"]
+    if plan.get("provider_id") != PROVIDER_ID:
+        errors.append("execution plan provider_id is not the approved fal provider")
+    if plan.get("model") != MODEL_ID:
+        errors.append("execution plan model is not the approved Kling v3 Pro model")
+    if plan.get("operation") != OPERATION:
+        errors.append("execution plan operation does not match the authorized I2V operation")
+    project_id = plan.get("project_id")
+    if not isinstance(project_id, str) or not project_id:
+        errors.append("execution plan project_id is missing")
+
+    generations = plan.get("generations")
+    if not isinstance(generations, list) or not generations:
+        errors.append("execution plan has no generation entries")
+        generations = []
+    shot_ids = [g.get("shot_id") for g in generations
+                if isinstance(g, dict)]
+    if len(shot_ids) != len(generations) or any(
+            not isinstance(item, str) or not item for item in shot_ids):
+        errors.append("every generation must have a non-empty shot_id")
+    if len(set(shot_ids)) != len(shot_ids):
+        errors.append("execution plan contains duplicate shot ids")
+
+    raw_profile = plan.get("output_profile")
+    profile = None
+    if raw_profile is None:
+        errors.append("paid I2V execution requires an explicit output_profile")
+    else:
+        try:
+            profile = validate_output_profile(raw_profile)
+        except ImageToVideoError as exc:
+            errors.append(f"output_profile: {exc}")
+
+    durations = []
+    costs = []
+    retry_reserve = Decimal("0")
+    rates = []
+    for generation in generations:
+        if not isinstance(generation, dict):
+            continue
+        shot_id = generation.get("shot_id") or "unknown-shot"
+        prompt = generation.get("prompt")
+        if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 2500:
+            errors.append(f"shot {shot_id}: effective prompt is missing or exceeds 2500 characters")
+        duration = generation.get("duration_seconds")
+        duration_errors = validate_shot_duration(duration)
+        if duration_errors:
+            errors.extend(f"shot {shot_id}: {item}" for item in duration_errors)
+            continue
+        durations.append(int(duration))
+        audio = generation.get("generate_audio")
+        elements_flag = generation.get("uses_elements")
+        if not isinstance(audio, bool):
+            errors.append(f"shot {shot_id}: generate_audio must be an explicit boolean")
+            continue
+        if not isinstance(elements_flag, bool):
+            errors.append(f"shot {shot_id}: uses_elements must be an explicit boolean")
+            continue
+        elements = generation.get("elements")
+        if elements_flag:
+            if not isinstance(elements, list) or not elements:
+                errors.append(f"shot {shot_id}: element references are missing")
+            else:
+                try:
+                    validate_fal_video_elements(elements, prompt)
+                except Exception as exc:
+                    errors.append(f"shot {shot_id}: elements do not validate ({type(exc).__name__})")
+        elif elements not in (None, []):
+            errors.append(f"shot {shot_id}: unpriced elements are present while uses_elements is false")
+        rate = Decimal(str(kling_3_pro_rate_usd_per_second(
+            generate_audio=audio, with_elements=elements_flag)))
+        cost = (Decimal(int(duration)) * rate).quantize(Decimal("0.001"))
+        rates.append(rate)
+        costs.append(cost)
+        retry_reserve += cost
+        if generation.get("rate_usd_per_second") is None or Decimal(str(
+                generation.get("rate_usd_per_second"))) != rate:
+            errors.append(f"shot {shot_id}: rate_usd_per_second does not match the current provider/model tier")
+        try:
+            supplied_cost = _parse_money(
+                generation.get("estimated_cost_usd"),
+                f"shot {shot_id} estimated_cost_usd", [])
+        except Exception:
+            supplied_cost = None
+        if supplied_cost is None or supplied_cost != cost:
+            errors.append(f"shot {shot_id}: estimated_cost_usd does not match recalculated provider cost")
+        if profile is not None:
+            if (generation.get("expected_width") != profile["width"]
+                    or generation.get("expected_height") != profile["height"]):
+                errors.append(f"shot {shot_id}: expected output dimensions do not match output_profile")
+        if not isinstance(generation.get("keyframe_file"), str) or not generation.get("keyframe_file"):
+            errors.append(f"shot {shot_id}: keyframe_file is missing")
+        if not isinstance(generation.get("keyframe_sha256"), str) or not re.fullmatch(
+                r"[0-9a-f]{64}", generation.get("keyframe_sha256", "")):
+            errors.append(f"shot {shot_id}: keyframe_sha256 is missing or malformed")
+        expected_key = idempotency_key(
+            project_id, shot_id, PROVIDER_ID, MODEL_ID,
+            generation.get("keyframe_sha256"), prompt,
+            duration_seconds=duration, generate_audio=audio,
+            elements=elements, output_profile=profile,
+            rate_usd_per_second=rate,
+            request_options=generation.get("provider_request_options"))
+        if generation.get("idempotency_key") != expected_key:
+            errors.append(f"shot {shot_id}: idempotency_key does not match the effective request identity")
+
+    total_seconds = sum(durations)
+    total_cost = sum(costs, Decimal("0")).quantize(Decimal("0.001"))
+    retry_budget = retry_reserve.quantize(Decimal("0.001"))
+    worst_case = (total_cost + retry_budget).quantize(Decimal("0.001"))
+    planned_attempts = 2 * len(generations)
+    plan_metrics = {
+        "total_seconds": total_seconds,
+        "estimated_cost_usd": total_cost,
+        "retry_reserve_usd": retry_budget,
+        "worst_case_cost_usd": worst_case,
+        "planned_billable_attempts": planned_attempts,
+    }
+    for name, expected in plan_metrics.items():
+        try:
+            if name in ("estimated_cost_usd", "retry_reserve_usd", "worst_case_cost_usd"):
+                actual = _parse_money(plan.get(name), f"plan {name}", [])
+                expected_value = expected
+            elif name == "total_seconds":
+                actual = Decimal(str(plan.get(name)))
+                expected_value = Decimal(expected)
+            else:
+                actual = int(plan.get(name))
+                expected_value = expected
+            if actual != expected_value:
+                errors.append(f"plan {name} does not match recomputed value")
+        except Exception:
+            errors.append(f"plan {name} is missing or malformed")
+
+    scope = plan.get("scope_asset_ids")
+    if not isinstance(scope, list) or any(
+            not isinstance(x, str) or not x for x in scope):
+        errors.append("execution plan scope_asset_ids must be a list of non-empty asset ids")
+        scope = []
+    elif scope != sorted(set(scope)):
+        errors.append("execution plan scope_asset_ids must be sorted and unique")
+
+    if not errors:
+        try:
+            recomputed = compute_plan_hash(
+                project_id, plan["provider_id"], plan["model"],
+                plan["operation"], generations,
+                output_profile=profile, scope_asset_ids=scope)
+            if plan.get("plan_hash") != recomputed:
+                errors.append("execution plan hash mismatch: effective request or material plan fields changed after authorization")
+        except Exception as exc:
+            errors.append(f"execution plan hash could not be recomputed ({type(exc).__name__})")
+
+    fingerprint = compute_authorization_fingerprint(authorization)
+    if not fingerprint:
+        errors.append("independent authorization record is missing")
+    elif plan.get("authorization_fingerprint") != fingerprint:
+        errors.append("independent authorization record does not match the approval snapshot bound to this plan")
+
+    if not errors:
+        auth_errors = validate_authorization(
+            authorization, provider_id=plan["provider_id"],
+            model=plan["model"], operation=plan["operation"],
+            required_generations=len(generations),
+            scope_asset_ids=scope,
+            plan_hash=plan["plan_hash"],
+            planned_total_cost_usd=total_cost,
+            retry_reserve_usd=retry_budget,
+            planned_generated_seconds=total_seconds,
+            planned_billable_attempts=planned_attempts)
+        errors.extend(f"authorization: {item}" for item in auth_errors)
+    limits = {}
+    if isinstance(authorization, dict):
+        limits = {
+            "max_total_spend_usd": authorization.get("max_total_spend_usd"),
+            "max_retry_spend_usd": authorization.get("max_retry_spend_usd"),
+            "max_generated_seconds": authorization.get("max_generated_seconds"),
+            "max_billable_attempts": authorization.get("max_billable_attempts"),
+        }
+        copied = {
+            "authorized_max_total_spend_usd": _authorization_money(authorization, "max_total_spend_usd"),
+            "authorized_max_retry_spend_usd": _authorization_money(authorization, "max_retry_spend_usd"),
+            "authorized_max_generated_seconds": _authorization_number(authorization, "max_generated_seconds"),
+            "authorized_max_billable_attempts": _authorization_number(authorization, "max_billable_attempts"),
+        }
+        for key, expected in copied.items():
+            if plan.get(key) != expected:
+                errors.append(f"plan field {key} does not match independent authorization")
+    return errors, plan_metrics, limits, [g.get("idempotency_key") for g in generations if isinstance(g, dict)]
 
 
 def _fail(message, code="validation-failed"):
@@ -1173,19 +1424,37 @@ def require_authorization(authorization, **kwargs):
 # ------------------------------------------------------------------
 
 def idempotency_key(project_id, shot_id, provider_id, model,
-                    keyframe_sha256, prompt) -> str:
-    """Deterministic idempotency key for one I2V generation.
+                    keyframe_sha256, prompt, *, duration_seconds=None,
+                    generate_audio=None, elements=None,
+                    output_profile=None, rate_usd_per_second=None,
+                    request_options=None) -> str:
+    """Deterministic identity for the entire effective shot request.
 
-    SHA-256 of the canonical job description: the same project,
-    shot, provider, model, keyframe and prompt always produce
-    the same key, so a retry never becomes a second paid
-    submission.
+    The key changes when the keyframe, prompt, duration, audio setting,
+    element-reference bytes/URLs, output geometry, provider rate tier or
+    provider request options change. This prevents a newly authorised
+    request from accidentally reusing the job from a different
+    character-reference or pricing configuration.
     """
-    canonical = json.dumps(
-        {"project_id": project_id, "shot_id": shot_id,
-         "provider_id": provider_id, "model": model,
-         "keyframe_sha256": keyframe_sha256, "prompt": prompt},
-        sort_keys=True, separators=(",", ":"))
+    if rate_usd_per_second is not None:
+        try:
+            rate_usd_per_second = format(
+                Decimal(str(rate_usd_per_second)), "f")
+        except Exception as exc:
+            raise ValueError("rate_usd_per_second must be a finite decimal") from exc
+    material = {
+        "project_id": project_id, "shot_id": shot_id,
+        "provider_id": provider_id, "model": model,
+        "operation": OPERATION, "keyframe_sha256": keyframe_sha256,
+        "prompt": prompt, "duration_seconds": duration_seconds,
+        "generate_audio": generate_audio,
+        "elements": _hash_material_value(elements),
+        "output_profile": _hash_material_value(output_profile),
+        "rate_usd_per_second": rate_usd_per_second,
+        "request_options": _hash_material_value(request_options),
+    }
+    canonical = json.dumps(_hash_material_value(material), sort_keys=True,
+                           separators=(",", ":"), allow_nan=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
@@ -1239,14 +1508,64 @@ class SubmissionLedger:
     def __init__(self, store_path=None):
         self.store_path = store_path
         self._entries: dict = {}
+        self._thread_lock = threading.RLock()
         if store_path and os.path.isfile(store_path):
-            with open(store_path, encoding="utf-8") as handle:
+            self._reload_unlocked()
+
+    @contextmanager
+    def _store_lock(self):
+        """Serialize persistent ledger transactions across processes."""
+        if not self.store_path:
+            with self._thread_lock:
+                yield
+            return
+        parent = os.path.dirname(os.path.abspath(self.store_path))
+        os.makedirs(parent, exist_ok=True)
+        lock_path = self.store_path + ".lock"
+        fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+        handle = os.fdopen(fd, "r+b", buffering=0)
+        try:
+            if os.name == "nt":
+                import msvcrt
+                handle.seek(0)
+                if os.fstat(handle.fileno()).st_size == 0:
+                    handle.write(b"0")
+                    handle.flush()
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+                try:
+                    yield
+                finally:
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+                try:
+                    yield
+                finally:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        finally:
+            handle.close()
+
+    def _reload_unlocked(self):
+        if not self.store_path or not os.path.isfile(self.store_path):
+            self._entries = {}
+            return
+        try:
+            with open(self.store_path, encoding="utf-8") as handle:
                 data = json.load(handle)
-            if isinstance(data, dict):
-                self._entries = {
-                    key: self._normalize_entry(value)
-                    for key, value in data.items()
-                    if isinstance(value, dict)}
+        except (OSError, ValueError) as exc:
+            raise ImageToVideoError(
+                [f"submission ledger cannot be safely read: {type(exc).__name__}"],
+                code="ledger-integrity-failed") from exc
+        if not isinstance(data, dict):
+            raise ImageToVideoError(
+                ["submission ledger root must be an object"],
+                code="ledger-integrity-failed")
+        self._entries = {
+            key: self._normalize_entry(value)
+            for key, value in data.items() if isinstance(value, dict)}
 
     @staticmethod
     def _normalize_entry(entry) -> dict:
@@ -1299,15 +1618,30 @@ class SubmissionLedger:
     def _save(self):
         if not self.store_path:
             return
-        parent = os.path.dirname(self.store_path)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-        tmp = f"{self.store_path}.tmp"
-        with open(tmp, "w", encoding="utf-8") as handle:
-            json.dump(self._entries, handle, indent=2,
-                      sort_keys=True)
-            handle.write("\n")
-        os.replace(tmp, self.store_path)
+        parent = os.path.dirname(os.path.abspath(self.store_path))
+        os.makedirs(parent, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(
+            prefix=os.path.basename(self.store_path) + ".",
+            suffix=".tmp", dir=parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(self._entries, handle, indent=2,
+                          sort_keys=True)
+                handle.write("\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp, self.store_path)
+            try:
+                dir_fd = os.open(parent, os.O_RDONLY)
+                try:
+                    os.fsync(dir_fd)
+                finally:
+                    os.close(dir_fd)
+            except OSError:
+                pass
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
 
     def lookup(self, key):
         """The ledger entry for a key, or None."""
@@ -1320,7 +1654,8 @@ class SubmissionLedger:
 
     def is_uncertain(self, key) -> bool:
         entry = self.lookup(key)
-        return bool(entry and entry.get("status") == "uncertain")
+        return bool(entry and entry.get("status") in
+                    ("uncertain", "reserved"))
 
     def attempt_count(self, key) -> int:
         """Billable attempts recorded for a key (0 when none)."""
@@ -1371,6 +1706,132 @@ class SubmissionLedger:
                 if cost is not None:
                     total += cost
         return total
+
+    def reserve_attempt(self, key, cost_usd, *, plan_keys,
+                        max_total_spend_usd, max_retry_spend_usd,
+                        max_billable_attempts,
+                        max_attempts_per_key=2):
+        """Persistently reserve a billable attempt before provider I/O.
+
+        The lock + reload + atomic replace make this transaction safe
+        against concurrent ledger instances. A crash leaves ``reserved``
+        in the ledger; that state is intentionally fail-closed and needs
+        reconciliation rather than an automatic retry.
+        """
+        errors = []
+        cost = _parse_money(cost_usd, "attempt_cost_usd", errors)
+        max_total = _parse_money(max_total_spend_usd,
+                                 "max_total_spend_usd", errors)
+        max_retry = _parse_money(max_retry_spend_usd,
+                                 "max_retry_spend_usd", errors)
+        attempts_limit = _parse_nonneg_int(
+            max_billable_attempts, "max_billable_attempts", errors)
+        if errors or cost is None or max_total is None or max_retry is None:
+            _fail("submission reservation has invalid authorization limits: "
+                  + "; ".join(errors), code="authorization-denied")
+        if not isinstance(plan_keys, list) or not plan_keys or any(
+                not isinstance(item, str) or not item for item in plan_keys):
+            _fail("submission reservation needs the complete plan key list",
+                  code="authorization-denied")
+        if len(set(plan_keys)) != len(plan_keys) or key not in plan_keys:
+            _fail("submission reservation plan keys are duplicated or omit this shot",
+                  code="authorization-denied")
+        if not isinstance(max_attempts_per_key, int) or isinstance(
+                max_attempts_per_key, bool) or max_attempts_per_key < 1:
+            _fail("per-shot maximum attempts must be a positive integer",
+                  code="validation-failed")
+
+        with self._store_lock():
+            if self.store_path:
+                self._reload_unlocked()
+            entry = self._entries.get(key)
+            if isinstance(entry, dict):
+                entry = self._normalize_entry(entry)
+                self._entries[key] = entry
+                if entry.get("status") in ("submitted", "running", "done"):
+                    return {"reused": True, "job_id": entry.get("job_id"),
+                            "attempt_number": entry.get("attempt_count", 1)}
+                if entry.get("status") in ("uncertain", "reserved"):
+                    _fail("submission is uncertain or already reserved; reconcile it before retrying",
+                          code="submission-uncertain")
+
+            attempt_number = self.attempt_count(key) + 1
+            if attempt_number > max_attempts_per_key:
+                _fail("per-shot billable attempt limit exhausted",
+                      code="retry-limit-exceeded")
+
+            total_attempts = 0
+            initial_spend = Decimal("0")
+            retry_spend = Decimal("0")
+            for plan_key in plan_keys:
+                saved = self._entries.get(plan_key)
+                if not isinstance(saved, dict):
+                    continue
+                normalized = self._normalize_entry(saved)
+                for saved_attempt in normalized.get("attempts") or []:
+                    total_attempts += 1
+                    prior_cost = _decimal_or_none(
+                        saved_attempt.get("cost_usd"))
+                    if prior_cost is None:
+                        _fail("ledger contains an attempt with unknown cost; refusing further paid submissions",
+                              code="ledger-integrity-failed")
+                    if int(saved_attempt.get("attempt", 1)) > 1:
+                        retry_spend += prior_cost
+                    else:
+                        initial_spend += prior_cost
+            if total_attempts + 1 > attempts_limit:
+                _fail("plan-wide billable attempt limit exhausted",
+                      code="authorization-denied")
+            if attempt_number == 1:
+                if initial_spend + cost > max_total:
+                    _fail("initial submission would exceed the authorized total-spend ceiling",
+                          code="authorization-denied")
+            elif retry_spend + cost > max_retry:
+                _fail("retry would exceed the authorized retry-spend ceiling",
+                      code="retry-budget-exceeded")
+
+            attempts = [dict(item) for item in
+                        ((entry or {}).get("attempts") or [])]
+            attempts.append({
+                "attempt": attempt_number, "job_id": None,
+                "status": "reserved", "cost_usd": str(cost),
+                "timestamp": _utc_now_iso()})
+            new_entry = {"job_id": None, "status": "reserved",
+                         "detail": "submission reserved before provider I/O",
+                         "attempts": attempts}
+            self._entries[key] = self._normalize_entry(new_entry)
+            self._save()
+            return {"reused": False, "job_id": None,
+                    "attempt_number": attempt_number}
+
+    def finalize_reserved_attempt(self, key, *, job_id, status,
+                                  detail=None):
+        """Finalize a persisted reservation without appending another attempt."""
+        if status not in ("submitted", "running", "done", "failed", "uncertain"):
+            _fail("reserved attempt final status is invalid",
+                  code="validation-failed")
+        with self._store_lock():
+            if self.store_path:
+                self._reload_unlocked()
+            entry = self._entries.get(key)
+            if not isinstance(entry, dict):
+                _fail("cannot finalize a missing ledger reservation",
+                      code="ledger-integrity-failed")
+            entry = self._normalize_entry(entry)
+            attempts = [dict(item) for item in entry.get("attempts", [])]
+            if not attempts or attempts[-1].get("status") != "reserved":
+                _fail("latest ledger attempt is not reserved",
+                      code="ledger-integrity-failed")
+            attempts[-1]["status"] = status
+            attempts[-1]["job_id"] = job_id
+            attempts[-1]["detail"] = str(detail)[:500] if detail else None
+            entry["attempts"] = attempts
+            entry["job_id"] = job_id
+            entry["status"] = status
+            entry["detail"] = str(detail)[:500] if detail else None
+            self._entries[key] = self._normalize_entry(entry)
+            self._save()
+            return self.lookup(key)
 
     def record_attempt(self, key, job_id, status,
                        cost_usd=None):
@@ -1467,10 +1928,27 @@ def build_i2v_request(provider_id, model, *, prompt,
         {"canonical_instruction": prompt}, context, model)
 
 
-def submit_i2v_generation(adapter, request, context, *,
+def submit_i2v_generation(*args, **kwargs):
+    """Refuse direct submissions; production must use the authorized executor.
+
+    This guard exists so callers cannot submit a provider request by
+    bypassing the independent authorization, complete-plan hash,
+    output-profile check and persistent spend reservation performed by
+    :func:`execute_i2v_plan`. The lower-level helper is intentionally
+    private and only used by the executor; unit tests exercise it with
+    mock adapters.
+    """
+    _fail(
+        "direct I2V submission is disabled; build a fully authorized plan "
+        "and call execute_i2v_plan with its independent authorization",
+        code="authorization-denied")
+
+
+def _submit_i2v_generation(adapter, request, context, *,
                           ledger, key, attempt_cost_usd=None,
                           max_retry_spend_usd=None,
-                          max_attempts_per_key=2) -> dict:
+                          max_attempts_per_key=2,
+                          spend_limits=None) -> dict:
     """Submit one I2V generation, or reuse the recorded job.
 
     A key already in the ledger returns the recorded job id
@@ -1555,11 +2033,43 @@ def submit_i2v_generation(adapter, request, context, *,
                   f"the authorized retry budget of "
                   f"${retry_budget}",
                   code="retry-budget-exceeded")
+    reserved = False
+    if spend_limits is not None:
+        if ledger is None or not ledger.store_path:
+            _fail("authorized spend enforcement requires a persistent on-disk ledger",
+                  code="authorization-denied")
+        if not isinstance(spend_limits, dict):
+            _fail("spend_limits must be an authorization budget object",
+                  code="authorization-denied")
+        reservation = ledger.reserve_attempt(
+            key, attempt_cost,
+            plan_keys=spend_limits.get("plan_keys"),
+            max_total_spend_usd=spend_limits.get(
+                "max_total_spend_usd"),
+            max_retry_spend_usd=spend_limits.get(
+                "max_retry_spend_usd"),
+            max_billable_attempts=spend_limits.get(
+                "max_billable_attempts"),
+            max_attempts_per_key=max_attempts_per_key)
+        if reservation.get("reused"):
+            return {"job_id": reservation.get("job_id"),
+                    "reused": True,
+                    "completed": False, "output": None,
+                    "failure": None,
+                    "attempt_number": reservation.get(
+                        "attempt_number", attempt_number)}
+        attempt_number = reservation["attempt_number"]
+        reserved = True
     try:
         result = adapter.submit(request, context)
     except Exception as exc:  # noqa: BLE001 - classify + record
         code = getattr(exc, "code", "") or ""
-        if code == "submission-uncertain":
+        if reserved:
+            ledger.finalize_reserved_attempt(
+                key, job_id=None,
+                status="uncertain" if code == "submission-uncertain"
+                else "failed", detail=str(exc))
+        elif code == "submission-uncertain":
             if ledger is not None:
                 ledger.record_uncertain(key, str(exc))
         elif ledger is not None:
@@ -1568,7 +2078,11 @@ def submit_i2v_generation(adapter, request, context, *,
         raise
     job_id = (result or {}).get("provider_job_id")
     if not isinstance(job_id, str) or not job_id:
-        if ledger is not None:
+        if reserved:
+            ledger.finalize_reserved_attempt(
+                key, job_id=None, status="uncertain",
+                detail="adapter submit returned no provider job id")
+        elif ledger is not None:
             ledger.record_uncertain(
                 key, "adapter submit returned no provider job id")
         _fail("I2V submission returned no provider job id: "
@@ -1577,14 +2091,21 @@ def submit_i2v_generation(adapter, request, context, *,
               code="submission-uncertain")
     failure = (result or {}).get("failure")
     if failure is not None:
-        if ledger is not None:
-            ledger.record_attempt(key, job_id, "failed",
-                                  cost_usd=attempt_cost)
         message = failure.get("message") if isinstance(
             failure, dict) else str(failure)
+        if reserved:
+            ledger.finalize_reserved_attempt(
+                key, job_id=job_id, status="failed", detail=message)
+        elif ledger is not None:
+            ledger.record_attempt(key, job_id, "failed",
+                                  cost_usd=attempt_cost)
         _fail(f"I2V submission failed at the provider: {message}",
               code="provider-error")
-    if ledger is not None:
+    if reserved:
+        status = "done" if result.get("completed") else "submitted"
+        ledger.finalize_reserved_attempt(
+            key, job_id=job_id, status=status)
+    elif ledger is not None:
         status = "done" if result.get("completed") else "submitted"
         ledger.record_attempt(key, job_id, status,
                               cost_usd=attempt_cost)
@@ -2258,8 +2779,9 @@ def build_execution_plan(project, shots, *, authorization=None,
     is priced at the base tier (audio off $0.112/s, audio on
     $0.168/s, voice control $0.196/s). Every generation entry
     carries ``uses_elements``, ``rate_usd_per_second`` and
-    ``estimated_cost_usd``; the plan total is the sum of the
-    per-shot costs, rounded to 2 decimals. The plan-level
+    ``estimated_cost_usd``; the plan total is the exact Decimal
+    sum of the per-shot costs, quantized to mill precision
+    (USD 0.001) before authorization. The plan-level
     ``rate_usd_per_second`` is the single rate only when all
     shots share one rate, otherwise None.
 
@@ -2328,8 +2850,7 @@ def build_execution_plan(project, shots, *, authorization=None,
         # cost. A shot uses elements iff the plan carries
         # identity bindings AND this shot names a character AND
         # that shot has a non-empty binding list. Per-shot cost
-        # is rounded to 3 decimals so the plan total (the sum,
-        # rounded to 2) matches the exact arithmetic.
+        # and plan totals retain mill precision for authorization.
         shot_bindings = (identity_bindings.get(shot_id)
                          if identity_bindings is not None
                          else None)
@@ -2357,7 +2878,9 @@ def build_execution_plan(project, shots, *, authorization=None,
             shot_cost = 0.0
         else:
             shot_duration = int(raw_duration)
-            shot_cost = round(float(shot_duration) * shot_rate, 3)
+            shot_cost = float((Decimal(shot_duration)
+                               * Decimal(str(shot_rate)))
+                              .quantize(Decimal("0.001")))
         for ref_id in shot.get("reference_ids") or []:
             scope_asset_ids.add(str(ref_id))
         if visual.get("asset_id"):
@@ -2508,12 +3031,19 @@ def build_execution_plan(project, shots, *, authorization=None,
                                     str(ref["asset_id"]))
         key = idempotency_key(
             project_id, shot_id, PROVIDER_ID, MODEL_ID,
-            keyframe["sha256"], prompt)
+            keyframe["sha256"], prompt,
+            duration_seconds=shot_duration,
+            generate_audio=bool(generate_audio),
+            elements=entry.get("elements"),
+            output_profile=output_profile,
+            rate_usd_per_second=shot_rate,
+            request_options=entry.get("provider_request_options"))
         entry["idempotency_key"] = key
         generations.append(entry)
     # Plan cost is the sum of the per-shot costs (each priced
-    # by its own elements usage AND its own duration), rounded
-    # to 2 decimals. The plan-level rate is the single rate
+    # by its own elements usage AND its own duration), preserving
+    # mill precision. Premature rounding to cents can understate
+    # the actual sum of provider-priced shots. The plan-level rate is the single rate
     # only when all shots share one rate, otherwise None (a
     # mixed plan has no single rate). total_seconds is the sum
     # of the valid per-shot durations — never len(shots) x a
@@ -2525,24 +3055,29 @@ def build_execution_plan(project, shots, *, authorization=None,
     plan_rates = {gen.get("rate_usd_per_second")
                   for gen in generations}
     plan_rate = plan_rates.pop() if len(plan_rates) == 1 else None
-    plan_cost = round(
-        sum(gen.get("estimated_cost_usd", 0.0)
-            for gen in generations), 2)
+    plan_cost = float(sum(
+        (Decimal(str(gen.get("estimated_cost_usd", 0.0)))
+         for gen in generations), Decimal("0"))
+        .quantize(Decimal("0.001")))
     # Retry reserve (one-retry-per-shot policy): one retry
     # costs the same as the initial generation for that shot,
     # so the reserve is the same sum as the planned initial
     # cost. Worst case is initial cost + retry reserve.
-    retry_reserve = round(
-        sum(gen.get("estimated_cost_usd", 0.0)
-            for gen in generations), 2)
+    retry_reserve = float(sum(
+        (Decimal(str(gen.get("estimated_cost_usd", 0.0)))
+         for gen in generations), Decimal("0"))
+        .quantize(Decimal("0.001")))
     worst_case = float(
         (Decimal(str(plan_cost)) + Decimal(str(retry_reserve))
-         ).quantize(Decimal("0.01")))
+         ).quantize(Decimal("0.001")))
     # Planned billable attempts INCLUDING retry slots: one
     # initial attempt plus one retry slot per generation.
     planned_billable_attempts = 2 * len(generations)
+    scope_asset_ids_sorted = sorted(scope_asset_ids)
     plan_hash_value = compute_plan_hash(
-        project_id, PROVIDER_ID, MODEL_ID, OPERATION, generations)
+        project_id, PROVIDER_ID, MODEL_ID, OPERATION, generations,
+        output_profile=output_profile,
+        scope_asset_ids=scope_asset_ids_sorted)
     auth_errors = validate_authorization(
         authorization, provider_id=PROVIDER_ID, model=MODEL_ID,
         operation=OPERATION,
@@ -2570,6 +3105,9 @@ def build_execution_plan(project, shots, *, authorization=None,
             "worst_case_cost_usd": worst_case,
             "planned_billable_attempts": planned_billable_attempts,
             "plan_hash": plan_hash_value,
+            "scope_asset_ids": scope_asset_ids_sorted,
+            "authorization_fingerprint":
+                compute_authorization_fingerprint(authorization),
             # The authorized limits this plan was validated
             # against, so the execution path can enforce the
             # retry budget at submission time. None when no
@@ -2598,7 +3136,8 @@ def build_execution_plan(project, shots, *, authorization=None,
 # Execution (authorized only — refuses a BLOCKED plan)
 # ------------------------------------------------------------------
 
-def execute_i2v_plan(plan, *, adapter, delivery_root, ledger,
+def execute_i2v_plan(plan, *, authorization=None, adapter,
+                     delivery_root, ledger,
                      output_dir, work_dir, registry=None,
                      poll_interval_s=5, max_polls=60,
                      ffprobe="ffprobe", ffmpeg="ffmpeg") -> dict:
@@ -2619,10 +3158,24 @@ def execute_i2v_plan(plan, *, adapter, delivery_root, ledger,
         raise ImageToVideoError(
             ["image-to-video plan is BLOCKED:"] + list(reasons),
             code="authorization-denied")
+    errors, plan_metrics, auth_limits, plan_keys = \
+        _execution_plan_authorization(plan, authorization)
+    if errors:
+        raise ImageToVideoError(
+            ["image-to-video execution authorization denied:"] + errors,
+            code="authorization-denied")
     project_id = plan["project_id"]
     registry = dict(registry or {})
     executed = []
     for generation in plan.get("generations") or []:
+        # Recompute from the mutable in-memory objects immediately before
+        # every shot, not merely when the plan was first built.
+        errors, plan_metrics, auth_limits, plan_keys = \
+            _execution_plan_authorization(plan, authorization)
+        if errors:
+            raise ImageToVideoError(
+                ["image-to-video execution authorization denied:"] + errors,
+                code="authorization-denied")
         shot_id = generation["shot_id"]
         keyframe_path = os.path.join(
             delivery_root, generation["keyframe_file"])
@@ -2669,14 +3222,23 @@ def execute_i2v_plan(plan, *, adapter, delivery_root, ledger,
             _fail(f"shot {shot_id}: adapter translation does not "
                   "match the contract-built request",
                   code="local-tool-error")
-        submitted = submit_i2v_generation(
+        submitted = _submit_i2v_generation(
             adapter, request, context, ledger=ledger,
             key=generation["idempotency_key"],
-            attempt_cost_usd=generation.get(
-                "estimated_cost_usd"),
-            max_retry_spend_usd=plan.get(
-                "authorized_max_retry_spend_usd"),
-            max_attempts_per_key=2)
+            attempt_cost_usd=(Decimal(str(
+                generation["duration_seconds"])) * Decimal(str(
+                    generation["rate_usd_per_second"]))),
+            max_retry_spend_usd=auth_limits[
+                "max_retry_spend_usd"],
+            max_attempts_per_key=2,
+            spend_limits={
+                "plan_keys": plan_keys,
+                "max_total_spend_usd": auth_limits[
+                    "max_total_spend_usd"],
+                "max_retry_spend_usd": auth_limits[
+                    "max_retry_spend_usd"],
+                "max_billable_attempts": auth_limits[
+                    "max_billable_attempts"]})
         job_id = submitted["job_id"]
         # The poll path needs the queue URLs from the submit
         # response (fal.ai has no poll template): carry them in

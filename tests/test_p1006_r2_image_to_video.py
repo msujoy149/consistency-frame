@@ -566,10 +566,10 @@ def _run_checks(tmpdir):
     built = iv.build_i2v_request(
         iv.PROVIDER_ID, iv.MODEL_ID, prompt=prompt,
         start_image_url="data:image/png;base64,AAAA")
-    first = iv.submit_i2v_generation(
+    first = iv._submit_i2v_generation(
         mock, {"contract_request": built}, context,
         ledger=ledger, key=key)
-    second = iv.submit_i2v_generation(
+    second = iv._submit_i2v_generation(
         mock, {"contract_request": built}, context,
         ledger=ledger, key=key)
     check("CF-P1-006-R2-I2V-duplicate-prevented",
@@ -578,7 +578,7 @@ def _run_checks(tmpdir):
           and mock.submit_calls == 1)
     ledger.record_uncertain("key-uncertain", "no job id returned")
     expect_error("CF-P1-006-R2-I2V-uncertain-never-resent",
-                 lambda: iv.submit_i2v_generation(
+                 lambda: iv._submit_i2v_generation(
                      mock, {"contract_request": built}, context,
                      ledger=ledger, key="key-uncertain"))
     check("CF-P1-006-R2-I2V-uncertain-no-resubmit-call",
@@ -592,7 +592,7 @@ def _run_checks(tmpdir):
 
     no_job = NoJobIdAdapter()
     expect_error("CF-P1-006-R2-I2V-submit-no-job-id-uncertain",
-                 lambda: iv.submit_i2v_generation(
+                 lambda: iv._submit_i2v_generation(
                      no_job, {"contract_request": built}, context,
                      ledger=iv.SubmissionLedger(), key="key-nojob"))
     check("CF-P1-006-R2-I2V-submit-no-job-id-recorded",
@@ -606,7 +606,7 @@ def _run_checks(tmpdir):
                     "failure": {"message": "content policy"}}
 
     expect_error("CF-P1-006-R2-I2V-submit-failure",
-                 lambda: iv.submit_i2v_generation(
+                 lambda: iv._submit_i2v_generation(
                      FailingAdapter(), {"contract_request": built},
                      context, ledger=iv.SubmissionLedger(),
                      key="key-fail"))
@@ -887,7 +887,13 @@ def _run_checks(tmpdir):
           str(ready_plan.get("blocked_reasons")))
     key_a = iv.idempotency_key(
         PROJECT_ID, "s1", iv.PROVIDER_ID, iv.MODEL_ID, ready_sha,
-        iv.build_i2v_motion_prompt(motion_prompt()))
+        iv.build_i2v_motion_prompt(motion_prompt()),
+        duration_seconds=ready_plan["generations"][0]["duration_seconds"],
+        generate_audio=ready_plan["generations"][0]["generate_audio"],
+        elements=ready_plan["generations"][0].get("elements"),
+        output_profile=ready_plan["output_profile"],
+        rate_usd_per_second=ready_plan["generations"][0]["rate_usd_per_second"],
+        request_options=ready_plan["generations"][0].get("provider_request_options"))
     check("CF-P1-006-R2-I2V-plan-key-deterministic",
           ready_plan["generations"][0]["idempotency_key"] == key_a)
 
@@ -910,8 +916,10 @@ def _run_checks(tmpdir):
     make_mp4(mock_clip)
     mock_exec = MockAdapter(clip_path=mock_clip)
     executed = iv.execute_i2v_plan(
-        ready_plan, adapter=mock_exec, delivery_root=delivery_root,
-        ledger=iv.SubmissionLedger(), output_dir=output_dir,
+        ready_plan, authorization=ready_auth, adapter=mock_exec,
+        delivery_root=delivery_root,
+        ledger=iv.SubmissionLedger(os.path.join(tmpdir, "i2v-ledger.json")),
+        output_dir=output_dir,
         work_dir=os.path.join(tmpdir, "exec-work"),
         poll_interval_s=0)
     check("CF-P1-006-R2-I2V-mock-execute-completes",
@@ -936,9 +944,10 @@ def _run_checks(tmpdir):
     static_adapter = MockAdapter(clip_path=static_clip)
     expect_error("CF-P1-006-R2-I2V-mock-execute-motion-fails",
                  lambda: iv.execute_i2v_plan(
-                     ready_plan, adapter=static_adapter,
+                     ready_plan, authorization=ready_auth,
+                     adapter=static_adapter,
                      delivery_root=delivery_root,
-                     ledger=iv.SubmissionLedger(),
+                     ledger=iv.SubmissionLedger(os.path.join(tmpdir, "i2v-static-ledger.json")),
                      output_dir=output_dir,
                      work_dir=os.path.join(tmpdir, "exec-work-2"),
                      poll_interval_s=0))
