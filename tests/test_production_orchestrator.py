@@ -405,7 +405,7 @@ def _creation_group():
           "contract but stay FREE_ONLY",
           legacy["professional_direction_required"] is False
           and legacy["provider_policy"] == "FREE_ONLY")
-    valid_job("CF-P1-004-ORCHESTRATOR: validate_gate_state accepts the "
+    check("CF-P1-004-ORCHESTRATOR: validate_gate_state accepts the "
           "fresh gate state",
           validate_gate_state(job["gate_state"]) == [])
 

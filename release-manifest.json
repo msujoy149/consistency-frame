@@ -714,8 +714,8 @@
     },
     {
       "path": "runtime/task_compiler.py",
-      "sha256": "6ac9614d32d07d08b3ad44173d931422407fb7e105e7f0aa9fed0d2ed5fe0616",
-      "bytes": 93718
+      "sha256": "7e99e149eea9ad3a073717a3b7ef52d7eb03799a2cde0e701a88009af611b7c9",
+      "bytes": 94579
     },
     {
       "path": "runtime/timeline_delivery.py",
@@ -819,8 +819,8 @@
     },
     {
       "path": "schemas/production-analysis.json",
-      "sha256": "b4f0daa1d91c7b33df2841d8e7b51541fcd7b8e499093d40eeff74f75ecaf07a",
-      "bytes": 22650
+      "sha256": "46832be978831a2b6b05cf0d5aa3eea682572481e7e8c8a298a1b80d63c52463",
+      "bytes": 35864
     },
     {
       "path": "schemas/production-profile.json",
@@ -1539,8 +1539,8 @@
     },
     {
       "path": "tests/test_production_orchestrator.py",
-      "sha256": "82c09204fb3311c05371bed692e05a50e1f3ed5b3102079f8c346795fd850640",
-      "bytes": 77755
+      "sha256": "2a23485cf1536ad7d05a3989e7ddebfad711b1e87612447143b9d90c207a5fc4",
+      "bytes": 77751
     },
     {
       "path": "tests/test_production_store.py",
@@ -1594,7 +1594,7 @@
     },
     {
       "path": "tests/test_task_compiler.py",
-      "sha256": "8527749f3719b892e9e93598bca9806b6fe50a1a579811d1f454dd011cc51d74",
+      "sha256": "bcbca6ec5675c63680cd540d9b08a0ef7aa4770ea154d7df4cc368ce3556a6d3",
       "bytes": 50109
     },
     {

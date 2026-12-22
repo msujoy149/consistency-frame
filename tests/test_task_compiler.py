@@ -863,8 +863,8 @@ def _regeneration_group():
 def _registry_group():
     records = tc.load_provider_registry()
     check("CF-P1-004-COMPILER: load_provider_registry() with the "
-          "default path returns 14 records",
-          len(records) == 14)
+          "default path returns 16 records",
+          len(records) == 16)
     expect_error(
         "CF-P1-004-COMPILER: a missing registry file raises "
         "TaskCompilerError",
