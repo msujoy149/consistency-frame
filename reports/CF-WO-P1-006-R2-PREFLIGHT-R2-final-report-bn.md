@@ -119,3 +119,16 @@ Selected endpoint-এর GCS output public-by-link হতে পারে; GCS A
 R2 code correction বাস্তবায়ন ও targeted regression verification সম্পন্ন। তবে local assembly ও character tests timeout করেছে; সুতরাং full branch CI-তে সেগুলোসহ সব job pass না হওয়া পর্যন্ত engineering verification-ও সম্পূর্ণ বলা যাবে না।
 
 **Gate A: NOT APPROVED. Gate B: BLOCKED.** Public-by-link GCS exposure এবং endpoint Elements input contract নিষ্পত্তি না হওয়া পর্যন্ত কোনো paid generation নয়। PR #5 Open/Draft/Unmerged থাকবে।
+
+## 7. Post-commit CI finding এবং manifest regeneration
+
+Commit `dbc379dd6380fc2f7485747833254165ae13b11a` push করার পর CI run #284 শুরু হয়। এর ফল:
+
+- `p1-006-execution`: PASS — project/assets/voice/audio/timeline/assembly/QC/delivery/E2E ও R2 I2V suites অন্তর্ভুক্ত।
+- `windows-compat (3.10)`: PASS.
+- `windows-compat (3.12)`: PASS.
+- `p0-validate`: FAIL — report/manifest validation-এর ৬টি check group ব্যর্থ হিসেবে চিহ্নিত হয়। মূল failure ছিল R1 release manifest: ১৪টি বিদ্যমান ফাইলের hash/byte count R2 content-এর সঙ্গে আপডেট হয়নি এবং R2-এর পাঁচটি নতুন file manifest-এ ছিল না। একই `test_reports.py` command non-zero হওয়ায় ওই command-ভিত্তিক report groups-গুলোও failed দেখায়; অন্য P0 schema, routing, installer, authorization, security, P1-004, P1-005 ও P1-006 execution checks pass হয়েছিল।
+
+এটি runtime test failure নয়; এটি বাস্তব release-integrity failure, তাই উপেক্ষা করা হয়নি। R2 provenance-সহ manifest এখন ৩২১টি managed file-এর জন্য পুনরায় তৈরি হয়েছে। প্রতিটি listed file-এর SHA-256 ও byte size স্থানীয়ভাবে independently verify করা হয়েছে; CHECKSUMS.txt-ও নতুন manifest/build-report/BUILD_REPORT_P0 hashes দিয়ে আপডেট। `tests/test_reports.py`-এর manifest count ও provenance assertions একই generation-time head model অনুযায়ী সংশোধিত হয়েছে। Local `test_reports.py`-তে manifest, provenance structure, report/checksum এবং path-security assertions PASS; শুধু `base_commit exists locally` check extracted snapshot-এ `.git` না থাকায় চালানো যায়নি—CI clone-এ এই check পুনরায় হবে।
+
+নতুন metadata commit-এর পর CI run #285-এ পূর্ণ P0 validation পুনরায় যাচাই করতে হবে। Run #284-কে overall PASS বলা হচ্ছে না।

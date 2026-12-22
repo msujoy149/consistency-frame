@@ -2,15 +2,15 @@
   "schema_version": "2.3",
   "version": "2.4-p0",
   "branch": "feat/cf-p1-004-universal-production-brain",
-  "commit": "18129542f0ee87e5b996dada556ac13587a2f645",
-  "github_branch_head": "75f26f1d85710c282a7d7dd61158ae83afc07909",
-  "source_commit": "18129542f0ee87e5b996dada556ac13587a2f645",
-  "source_tree": "71e9b0a910e5f16b9bf7bf0cecb4fd37047bb634",
-  "remote_branch_head": "75f26f1d85710c282a7d7dd61158ae83afc07909",
+  "commit": "dbc379dd6380fc2f7485747833254165ae13b11a",
+  "github_branch_head": "dbc379dd6380fc2f7485747833254165ae13b11a",
+  "source_commit": "dbc379dd6380fc2f7485747833254165ae13b11a",
+  "source_tree": "f70290a1fcd02c58444d9b1542a65371bd41b6aa",
+  "remote_branch_head": "dbc379dd6380fc2f7485747833254165ae13b11a",
   "base_commit": "e1571db68ed87fb973c45960a4a3e27e09ba0d06",
   "pr_number": 5,
   "package_identity": "consistency-frame-p1-006-r2-preflight",
-  "provenance_note": "source_commit 18129542f0ee87e5b996dada556ac13587a2f645 is the exact local HEAD the package was built from; remote_branch_head 75f26f1d85710c282a7d7dd61158ae83afc07909 is the live head of feat/cf-p1-004-universal-production-brain at generation time. The two are different commits and neither is claimed to be the other. Local commits since the last push are unpushed and the local history is not the remote history.",
+  "provenance_note": "source_commit dbc379dd6380fc2f7485747833254165ae13b11a is the exact reviewed source commit; remote_branch_head dbc379dd6380fc2f7485747833254165ae13b11a was the live PR branch head at generation time. Both fields refer to the same exact commit; no source/remote divergence is asserted. The manifest file entries are recomputed from the committed source tree.",
   "files": [
     {
       "path": ".gitattributes",
@@ -149,8 +149,8 @@
     },
     {
       "path": "docs/architecture/living-architecture-report-v2.4-p0.md",
-      "sha256": "08341675903d705cbcbd1ba154d6c5cad6afb0d1e9b31cc8558c159ce5ee5ef0",
-      "bytes": 38975
+      "sha256": "a53c16d8bd589fe28a64949065aa51ab10f008007147446d11fcfbd2408b5b6c",
+      "bytes": 39151
     },
     {
       "path": "docs/implementation/BRAIN_ARCHITECTURE_AUDIT.md",
@@ -159,8 +159,8 @@
     },
     {
       "path": "docs/implementation/BUILD_REPORT_P0.md",
-      "sha256": "577ea1cd54fd95020fa69ca77eb459d0c4918148e6a8d0416f8947e6aa10cb46",
-      "bytes": 83745
+      "sha256": "f51139abfe22d0ac70c832f0f4864077a104c31adc86a7bb4d54287cb97826fa",
+      "bytes": 84848
     },
     {
       "path": "docs/implementation/CF-WO-P0-001-plan.md",
@@ -284,8 +284,8 @@
     },
     {
       "path": "docs/implementation/CF-WO-P1-006-R2-PREFLIGHT-retention-assessment.md",
-      "sha256": "5a4de18e7b8be71f864f5551f03408b5453e81a54428a115938f8bdf9ce77aa7",
-      "bytes": 5805
+      "sha256": "99eea6568e3c22e918b613f40532d1d22d245b72526122a841c9805303df0225",
+      "bytes": 10889
     },
     {
       "path": "docs/implementation/CF-WO-P1-006-R2-authorization-request.md",
@@ -309,13 +309,18 @@
     },
     {
       "path": "docs/implementation/build-report.json",
-      "sha256": "b2e61cbc4712154bec290e75d121b25d199c370487ec51a26fefdcabc07df48b",
-      "bytes": 41427
+      "sha256": "f586778e356aba1f0e1cd50400c5100692a62aff017d2c5064d30019a0623093",
+      "bytes": 41616
     },
     {
       "path": "docs/runtime/CHARACTER_CONSISTENCY_RUNTIME.md",
       "sha256": "b70e61986e2394aa7b1837193cbc97faa52bb614925f138bce3dedc800dff72b",
       "bytes": 8904
+    },
+    {
+      "path": "docs/runtime/CINEMATIC_DIRECTION_RUNTIME.md",
+      "sha256": "6459b2ecee04517822ef03f153f91e55a471fab663fe6ad4e68721b763c4b326",
+      "bytes": 4174
     },
     {
       "path": "docs/runtime/IDENTITY_RESOLUTION_RUNTIME.md",
@@ -324,8 +329,8 @@
     },
     {
       "path": "docs/runtime/IMAGE_TO_VIDEO_RUNTIME.md",
-      "sha256": "ddd80ae4f4f803b5ab71e4994b91ba0a6890065322291fdd2c196535180e28cf",
-      "bytes": 22975
+      "sha256": "a05fd980a8130f435e4426cfe110669bcb6670710d9d8d9782d6a74d3a20a70d",
+      "bytes": 24306
     },
     {
       "path": "docs/runtime/LOCAL_SESSION_AND_TRUST_BOUNDARY.md",
@@ -588,6 +593,16 @@
       "bytes": 11047
     },
     {
+      "path": "reports/CF-WO-P1-006-R2-PREFLIGHT-R2-final-report-bn.md",
+      "sha256": "7a558eba9c40519eb9a665942ae9a88aa4c4a9bdc066b8e200e3cebb7e60feb6",
+      "bytes": 14070
+    },
+    {
+      "path": "reports/CF-WO-P1-006-R2-PREFLIGHT-R2-test-results.json",
+      "sha256": "3b79c96c0bbe752d24650a41bc498257302ad2fe227449f89b9be29e9306c177",
+      "bytes": 6005
+    },
+    {
       "path": "runtime/__init__.py",
       "sha256": "750b3f619d894ba8b3dd4431b73ab6282b7405c38082e700cd795723c10720f2",
       "bytes": 5012
@@ -603,6 +618,11 @@
       "bytes": 21565
     },
     {
+      "path": "runtime/cinematic_direction.py",
+      "sha256": "70da8c95a262771f14de2e2f6df87746e9ed7a14723e12488423ac5fe579cca2",
+      "bytes": 6954
+    },
+    {
       "path": "runtime/execution_orchestrator.py",
       "sha256": "8dd994e647ac4146115c5418bf3cf71470f5a2168b324311e47d388288478540",
       "bytes": 34281
@@ -614,8 +634,8 @@
     },
     {
       "path": "runtime/image_to_video.py",
-      "sha256": "58a7a74d3358baa079ca40e97dc34eb0a47031b25a398670e31768a1d3e13cc5",
-      "bytes": 120973
+      "sha256": "328875fa570b7526275ba19afaa69d1c820fdffa83e5bef7fc4ab6968824c622",
+      "bytes": 148598
     },
     {
       "path": "runtime/local_session.py",
@@ -649,8 +669,8 @@
     },
     {
       "path": "runtime/production_orchestrator.py",
-      "sha256": "3db180eb68f35c65bbc63b2be690c9bf85342725f8d9312cf681b6d5c0449aca",
-      "bytes": 87115
+      "sha256": "3167e934f3c9510ce09c9e15ed671d8b6b94ae932fa087f403bd02b9cbe2e7e9",
+      "bytes": 88701
     },
     {
       "path": "runtime/production_qc.py",
@@ -674,8 +694,8 @@
     },
     {
       "path": "runtime/provider_contracts.py",
-      "sha256": "337d7f6f200f81de4f1f2834496a71df2ff35ffed486e7b3fe7819e0dc4a85b3",
-      "bytes": 106295
+      "sha256": "65984d2ab1536a82aed0a12c88770abe415a4996e8ce06d9f3cfd93710a5d6e8",
+      "bytes": 106948
     },
     {
       "path": "runtime/provider_url_policy.py",
@@ -694,8 +714,8 @@
     },
     {
       "path": "runtime/task_compiler.py",
-      "sha256": "95f4aa4b694e18dadb8734a125e31facc31ac22fce6aefc04beea1c9c99425ab",
-      "bytes": 90910
+      "sha256": "6ac9614d32d07d08b3ad44173d931422407fb7e105e7f0aa9fed0d2ed5fe0616",
+      "bytes": 93718
     },
     {
       "path": "runtime/timeline_delivery.py",
@@ -804,8 +824,8 @@
     },
     {
       "path": "schemas/production-analysis.json",
-      "sha256": "b3f81927980dc212d7e2b340e06e7a0009f9ee2ed1ee2e3324b6e6b53beefd0a",
-      "bytes": 18944
+      "sha256": "b4f0daa1d91c7b33df2841d8e7b51541fcd7b8e499093d40eeff74f75ecaf07a",
+      "bytes": 22650
     },
     {
       "path": "schemas/production-profile.json",
@@ -1334,8 +1354,8 @@
     },
     {
       "path": "tests/run-tests.sh",
-      "sha256": "330369b51f05d73378a7e43540dfe080752bed583c4b15e2be3c15f2d9c34371",
-      "bytes": 12352
+      "sha256": "853c1022db7d4b8e4f6b4c178c225fe6f99c6a652638f9a3d4b58869ea415f75",
+      "bytes": 12434
     },
     {
       "path": "tests/test_atomic_write.py",
@@ -1346,6 +1366,11 @@
       "path": "tests/test_character_registration.py",
       "sha256": "be8e6862dd3f21fd50d138c4785e63f72666afd406b44925f0c752312101410f",
       "bytes": 54096
+    },
+    {
+      "path": "tests/test_cinematic_direction.py",
+      "sha256": "16fe1ed24795574d425d805b2b068204fe5d7feb856cee2335f221556708a8bb",
+      "bytes": 9018
     },
     {
       "path": "tests/test_e2e_local.py",
@@ -1424,8 +1449,8 @@
     },
     {
       "path": "tests/test_p1006_audio.py",
-      "sha256": "7cd362f5ee5321ab33e73a3c90c9cfa50515787ded7994d83fe1dbfd9ed3c101",
-      "bytes": 26231
+      "sha256": "b30692f916abcb03cb4683ba69ad070d9f4b1d3edf1062c12693e33825bd0baf",
+      "bytes": 30944
     },
     {
       "path": "tests/test_p1006_delivery.py",
@@ -1449,18 +1474,18 @@
     },
     {
       "path": "tests/test_p1006_r2_image_to_video.py",
-      "sha256": "9851e7f60d761c78791a1228764ce7a3e993c06c8bbb41938fbd0392826b9718",
-      "bytes": 48340
+      "sha256": "ab3bc6f45769de92cefa4c03b44be5d0b3bc094bc44e7144036ae3f007c9869d",
+      "bytes": 48948
     },
     {
       "path": "tests/test_p1006_r2_preflight.py",
-      "sha256": "a464cb2bf83d0205547e56c84d880a6ab3ed2b419a6152f04f36e1be886d7d4a",
-      "bytes": 58977
+      "sha256": "a5bda837066c605e0e14056cdb57b787f19068126de8301ccf763f0e25c702c8",
+      "bytes": 59369
     },
     {
       "path": "tests/test_p1006_r2_preflight_r1_auth.py",
-      "sha256": "2dadfe57ebdfd18342498f1d711456c56a5b7b0684090bba5b6d3cd69fc253a8",
-      "bytes": 30703
+      "sha256": "1c43efb534cfdf33954fc2db7bd07e993a04bb1d4fe679ee81ec70c1c0f1415d",
+      "bytes": 37133
     },
     {
       "path": "tests/test_p1006_r2_preflight_r1_elements.py",
@@ -1469,8 +1494,8 @@
     },
     {
       "path": "tests/test_p1006_r2_preflight_r1_media.py",
-      "sha256": "68ba2ab1253cd199ba2fb4e8ddcc57da7d4ecd03a1ce5134aa30676fc55c3a81",
-      "bytes": 31895
+      "sha256": "cc8596c4cb1d956d1a44439526ad2f5b1e1cbaba2628d37a526e6b2b96b589d6",
+      "bytes": 31983
     },
     {
       "path": "tests/test_p1006_r2_preflight_storyboard.py",
@@ -1504,8 +1529,8 @@
     },
     {
       "path": "tests/test_production_analysis.py",
-      "sha256": "57d5483e6ae83ff118ca509532d093ebbd8bd3641680a5fc8dc21eee7b81cd14",
-      "bytes": 30086
+      "sha256": "bba0c93312927b081b7bac77e38e55e1ebe7e25cc074b24df7aae8c105f1eb0c",
+      "bytes": 31071
     },
     {
       "path": "tests/test_production_direction.py",
@@ -1539,8 +1564,8 @@
     },
     {
       "path": "tests/test_reports.py",
-      "sha256": "994cf1482861721412421d5a491630a5752f36e6408f372c9b202a8e02ff8a8f",
-      "bytes": 58731
+      "sha256": "360d0d8be960a4ad32e30c04212859df938aede83d577bdd9c42cc374ff3f0e0",
+      "bytes": 58346
     },
     {
       "path": "tests/test_routing.py",
@@ -2055,5 +2080,5 @@
       "result": "PASS"
     }
   ],
-  "generated_at_utc": "2026-11-28T18:29:02Z"
+  "generated_at_utc": "2026-12-22T09:25:07Z"
 }

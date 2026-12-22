@@ -7,15 +7,15 @@
   "base_branch": "main",
   "base_commit": "e1571db68ed87fb973c45960a4a3e27e09ba0d06",
   "branch": "feat/cf-p1-004-universal-production-brain",
-  "head_commit": "18129542f0ee87e5b996dada556ac13587a2f645",
-  "github_branch_head": "75f26f1d85710c282a7d7dd61158ae83afc07909",
-  "source_commit": "18129542f0ee87e5b996dada556ac13587a2f645",
-  "source_tree": "71e9b0a910e5f16b9bf7bf0cecb4fd37047bb634",
-  "remote_branch_head": "75f26f1d85710c282a7d7dd61158ae83afc07909",
+  "head_commit": "dbc379dd6380fc2f7485747833254165ae13b11a",
+  "github_branch_head": "dbc379dd6380fc2f7485747833254165ae13b11a",
+  "source_commit": "dbc379dd6380fc2f7485747833254165ae13b11a",
+  "source_tree": "f70290a1fcd02c58444d9b1542a65371bd41b6aa",
+  "remote_branch_head": "dbc379dd6380fc2f7485747833254165ae13b11a",
   "pr_number": 5,
   "package_identity": "consistency-frame-p1-006-r2-preflight",
-  "provenance_note": "source_commit 18129542f0ee87e5b996dada556ac13587a2f645 is the exact local HEAD the package was built from; remote_branch_head 75f26f1d85710c282a7d7dd61158ae83afc07909 is the live head of feat/cf-p1-004-universal-production-brain at generation time. The two are different commits and neither is claimed to be the other. Local commits since the last push are unpushed and the local history is not the remote history.",
-  "generated_at_utc": "2026-11-28T18:29:02Z",
+  "provenance_note": "source_commit dbc379dd6380fc2f7485747833254165ae13b11a is the exact reviewed source commit; remote_branch_head dbc379dd6380fc2f7485747833254165ae13b11a was the live PR branch head at generation time. Both fields refer to the same exact commit; no source/remote divergence is asserted. The manifest file entries are recomputed from the committed source tree.",
+  "generated_at_utc": "2026-12-22T09:25:07Z",
   "status": "PASS",
   "changed_files": [
     ".gitattributes",
@@ -80,6 +80,7 @@
     "docs/implementation/P0_UPDATED_IMPLEMENTATION_PLAN.md",
     "docs/implementation/build-report.json",
     "docs/runtime/CHARACTER_CONSISTENCY_RUNTIME.md",
+    "docs/runtime/CINEMATIC_DIRECTION_RUNTIME.md",
     "docs/runtime/IDENTITY_RESOLUTION_RUNTIME.md",
     "docs/runtime/IMAGE_TO_VIDEO_RUNTIME.md",
     "docs/runtime/LOCAL_SESSION_AND_TRUST_BOUNDARY.md",
@@ -135,9 +136,12 @@
     "registry/skills.json",
     "registry/workflows.json",
     "release-manifest.json",
+    "reports/CF-WO-P1-006-R2-PREFLIGHT-R2-final-report-bn.md",
+    "reports/CF-WO-P1-006-R2-PREFLIGHT-R2-test-results.json",
     "runtime/__init__.py",
     "runtime/authorization.py",
     "runtime/character_consistency.py",
+    "runtime/cinematic_direction.py",
     "runtime/execution_orchestrator.py",
     "runtime/identity_resolution.py",
     "runtime/image_to_video.py",
@@ -287,6 +291,7 @@
     "tests/run-tests.sh",
     "tests/test_atomic_write.py",
     "tests/test_character_registration.py",
+    "tests/test_cinematic_direction.py",
     "tests/test_e2e_local.py",
     "tests/test_ffmpeg_adapter.py",
     "tests/test_identity_resolution.py",
@@ -344,7 +349,7 @@
     "checks_total": 2,
     "run_url": "https://github.com/msujoy149/consistency-frame/actions/runs/45063530337",
     "pull_request": "https://github.com/msujoy149/consistency-frame/pull/1",
-    "note": "Remote CI PASSED on the GitHub branch head named here (push run #83 + PR run #84, 2/2 checks; p0-test-results artifact (784 bytes, ID 14770342860, digest sha256:017c91538a628aeda58eaada9b0563f0bab43f62e4abf42a200d6011be73cb44): 47 recorded test-run entries, 35 distinct test IDs, 28 distinct command strings, all PASS). The corrections in this package are pushed after that run; their CI run is checked by the parent after the push \u2014 this record is evidence for the head it names, not a claim about a later head."
+    "note": "Remote CI PASSED on the GitHub branch head named here (push run #83 + PR run #84, 2/2 checks; p0-test-results artifact (784 bytes, ID 14770342860, digest sha256:017c91538a628aeda58eaada9b0563f0bab43f62e4abf42a200d6011be73cb44): 47 recorded test-run entries, 35 distinct test IDs, 28 distinct command strings, all PASS). The corrections in this package are pushed after that run; their CI run is checked by the parent after the push — this record is evidence for the head it names, not a claim about a later head."
   },
   "tests": [
     {
@@ -1167,8 +1172,8 @@
     "v2.4: OpenMontage paid provider routes have evidence_level present_locally (documented in the companion's provider guide only, never exercised); no live paid call was made."
   ],
   "security_and_licence_notes": [
-    "Secret scan (validate-repo.py): PASS \u2014 no credentials or private keys in tracked text files.",
-    "Private-data check: PASS \u2014 characters/ tracks only .gitkeep + README.md; no media tracked; .gitignore covers characters/*, private-data/, media extensions, .env, secrets.",
+    "Secret scan (validate-repo.py): PASS — no credentials or private keys in tracked text files.",
+    "Private-data check: PASS — characters/ tracks only .gitkeep + README.md; no media tracked; .gitignore covers characters/*, private-data/, media extensions, .env, secrets.",
     "Licences intact: own work Apache-2.0; VoiceStudio + OpenMontage AGPL-3.0; OmniVoice weights CC-BY-NC, never downloaded by setup.sh.",
     "Installer safety: no whole-directory deletion; manifest-owned sync only; symlink/traversal and unsafe-root rejection tested."
   ],

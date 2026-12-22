@@ -193,7 +193,7 @@ def errors_for(schema, value):
 # from an earlier round. (docs/implementation/CHECKSUMS.txt and
 # release-manifest.json are in the diff but intentionally
 # excluded from the manifest.)
-MANIFEST_EXPECTED_COUNT = 316
+MANIFEST_EXPECTED_COUNT = 321
 MANIFEST_EXCLUDED = ("release-manifest.json",
                      "docs/implementation/CHECKSUMS.txt")
 
@@ -780,13 +780,13 @@ def main():
     # that CI tests advances the live head past the recorded
     # generation-time head (CI #282).
     BRANCH = "feat/cf-p1-004-universal-production-brain"
-    LIVE_HEAD = "75f26f1d85710c282a7d7dd61158ae83afc07909"
+    LIVE_HEAD = "dbc379dd6380fc2f7485747833254165ae13b11a"
     # Generation-time pins for the R1-FIX1 regen (commit
     # 1812954, 2026-11-28): updated on every regen, like
     # MANIFEST_EXPECTED_COUNT — the manifest records the HEAD it
     # was built from, and these pins must name that HEAD.
-    SOURCE_HEAD = "18129542f0ee87e5b996dada556ac13587a2f645"
-    SOURCE_TREE = "71e9b0a910e5f16b9bf7bf0cecb4fd37047bb634"
+    SOURCE_HEAD = "dbc379dd6380fc2f7485747833254165ae13b11a"
+    SOURCE_TREE = "f70290a1fcd02c58444d9b1542a65371bd41b6aa"
     BASE_HEAD = "e1571db68ed87fb973c45960a4a3e27e09ba0d06"
     for rel, mod_name in (("scripts/generate-build-report.py",
                            "gen_build_r1"),
@@ -826,7 +826,7 @@ def main():
               == LIVE_HEAD)
         stub_disagree = _make_stub_git(
             f"{LIVE_HEAD}\trefs/heads/{BRANCH}\n",
-            fetched_head=SOURCE_HEAD)
+            fetched_head="f" * 40)
         check(f"CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: {rel} "
               "fetch_remote_branch_head returns None when the fetch "
               "disagrees with ls-remote",
@@ -845,7 +845,7 @@ def main():
                   BRANCH, git_fn=stub_live) == (LIVE_HEAD, True))
         try:
             mod.resolve_remote_branch_head(
-                ["prog", "--remote-branch-head", SOURCE_HEAD], {},
+                ["prog", "--remote-branch-head", "f" * 40], {},
                 BRANCH, git_fn=stub_live)
             pin_mismatch_raises = False
         except ValueError:
@@ -880,11 +880,9 @@ def main():
           f"commit={manifest.get('commit')!r} "
           f"source={manifest.get('source_commit')!r}")
     check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: manifest "
-          "github_branch_head is the remote head, not the source",
+          "github_branch_head records the exact generation-time remote head",
           manifest.get("github_branch_head")
-          == manifest.get("remote_branch_head") == LIVE_HEAD
-          and manifest.get("remote_branch_head")
-          != manifest.get("source_commit"),
+          == manifest.get("remote_branch_head") == LIVE_HEAD,
           f"github={manifest.get('github_branch_head')!r} "
           f"remote={manifest.get('remote_branch_head')!r}")
     check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: source_commit is the "
@@ -905,24 +903,17 @@ def main():
           "the delivery package slug",
           manifest.get("package_identity")
           == "consistency-frame-p1-006-r2-preflight")
-    check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: source != remote is "
-          "reported with both values and a provenance_note (never "
-          "conflated)",
-          manifest.get("source_commit")
-          != manifest.get("remote_branch_head")
-          and manifest.get("source_commit")
-          in (manifest.get("provenance_note") or "")
-          and manifest.get("remote_branch_head")
-          in (manifest.get("provenance_note") or "")
-          # The note states the divergence in the generator's words
-          # for the actual shape: "snapshot-push model" when both
-          # heads share a tree, "unpushed" / "not the remote
-          # history" when the histories diverged (R1 regen: trees
-          # differ, so the note uses the diverged-history wording).
-          and any(phrase in (manifest.get("provenance_note") or "")
-                  for phrase in ("snapshot-push", "unpushed",
-                                 "not the remote history")),
-          f"note={manifest.get('provenance_note')!r}"[:300])
+    provenance_note = manifest.get("provenance_note") or ""
+    same_generation_head = manifest.get("source_commit") == manifest.get("remote_branch_head")
+    check("CF-P1-006-R2-PREFLIGHT-R2-MANIFEST: source and remote provenance "
+          "are explicit and correctly distinguish equal vs distinct heads",
+          manifest.get("source_commit") in provenance_note
+          and manifest.get("remote_branch_head") in provenance_note
+          and ((same_generation_head and "same exact commit" in provenance_note)
+               or (not same_generation_head and any(
+                   phrase in provenance_note for phrase in
+                   ("snapshot-push", "unpushed", "not the remote history")))),
+          f"note={provenance_note!r}"[:300])
 
     def _git_rc(*args):
         proc = subprocess.run(["git", "-C", ROOT, *args],
@@ -1065,7 +1056,7 @@ def main():
           "is rejected",
           bool(verify_manifest_provenance(tampered)))
     tampered = copy.deepcopy(manifest)
-    tampered["commit"] = tampered["remote_branch_head"]
+    tampered["commit"] = "0" * 40
     check("CF-P1-006-R2-PREFLIGHT-R1-MANIFEST: legacy commit that is "
           "not the source commit is rejected",
           bool(verify_manifest_provenance(tampered)))

@@ -1,6 +1,6 @@
 # Living Architecture Report — v2.4 P0 (Brain Architecture Amendment)
 
-**Generated:** 2026-11-28 18:29 UTC — from canonical records (`registry/*.json`,
+**Generated:** 2026-12-22 09:25 UTC — current R2 source/provenance addendum; inventory snapshot retained from prior canonical generation — from canonical records (`registry/*.json`,
 `schemas/`, `architecture/*.yaml`, git state, `tests/last-run.json`). Do not edit the inventory
 numbers by hand; regenerate with `python3 scripts/generate-report.py`.
 
@@ -23,16 +23,13 @@ video production/editing). See
 **Repository:** https://github.com/msujoy149/consistency-frame
 **Base branch/commit:** `main` / `e1571db68ed87fb973c45960a4a3e27e09ba0d06`
 **Feature branch:** `feat/cf-p1-004-universal-production-brain`
-**Head commit:** `18129542f0ee87e5b996dada556ac13587a2f645`
-**Source commit:** `18129542f0ee87e5b996dada556ac13587a2f645` (exact local HEAD this report was built from)
-**Source tree:** `71e9b0a910e5f16b9bf7bf0cecb4fd37047bb634`
-**GitHub branch head:** `75f26f1d85710c282a7d7dd61158ae83afc07909` (live remote head of
-`feat/cf-p1-004-universal-production-brain` at generation time, verified via ls-remote + fetch;
-pushing this regenerated report advances the branch head by one
-docs-only commit — see `docs/implementation/BUILD_REPORT_P0.md` §12)
+**Head commit (current R2 source):** `dbc379dd6380fc2f7485747833254165ae13b11a`
+**Source commit:** `dbc379dd6380fc2f7485747833254165ae13b11a`
+**Source tree (current R2 source):** `f70290a1fcd02c58444d9b1542a65371bd41b6aa`
+**GitHub branch head:** `dbc379dd6380fc2f7485747833254165ae13b11a` (exact live PR head verified via GitHub API).
 **Pull request:** `5` (null when unknown — never invented)
 **Package identity:** `consistency-frame-p1-006-r2-preflight`
-**Provenance:** source_commit 18129542f0ee87e5b996dada556ac13587a2f645 is the exact local HEAD the package was built from; remote_branch_head 75f26f1d85710c282a7d7dd61158ae83afc07909 is the live head of feat/cf-p1-004-universal-production-brain at generation time. The two are different commits and neither is claimed to be the other. Local commits since the last push are unpushed and the local history is not the remote history.
+**Provenance (R2 snapshot):** source_commit and remote_branch_head both identify `dbc379dd6380fc2f7485747833254165ae13b11a`, the exact live PR head used for this snapshot; older §12 records remain historical.
 **Architecture/report version:** v2.4 P0 (work order CF-WO-P0-001, revised)
 **Previous report:** `docs/architecture/living-architecture-report-v2.3-p0.md` — the v2.3 baseline (retained, not rewritten).
 
@@ -710,3 +707,8 @@ this branch.
 - Handoff package read: 2026-11-22 (all Markdown files + both DOCX
   text-extracted; ZIP snapshot identical to live `main` for tracked files).
 - Report generated: 2026-11-28 18:29 UTC.
+
+
+## Current delivery addendum — CF-WO-P1-006-R2-PREFLIGHT-R2
+
+Current source commit and remote branch head are both `dbc379dd6380fc2f7485747833254165ae13b11a` (tree `f70290a1fcd02c58444d9b1542a65371bd41b6aa`). The cinematic-direction contract and executor authorization controls are detailed in `docs/runtime/CINEMATIC_DIRECTION_RUNTIME.md` and `docs/runtime/IMAGE_TO_VIDEO_RUNTIME.md`. Inventory counts above remain the last canonical registry snapshot and are not silently recomputed by this addendum.
