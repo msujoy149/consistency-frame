@@ -340,10 +340,13 @@ LoRA, VAE, custom node or dataset.
 
 The registry includes `provider-mithi-v2-flash` and an offline local CLI
 adapter. It uses only an already-installed model directory; it never
-downloads weights or installs packages. The model card documents Bengali,
+downloads weights or installs packages. It calls the documented
+`run.py --lang --voice --text --out` CLI exactly; numerical-library thread
+limits are supplied through environment variables, while the model keeps
+its documented automatic GPU/CPU choice. The model card documents Bengali,
 Hindi, English and eight more languages, ten built-in voices, 24 kHz mono
-WAV, CPU inference and Apache-2.0 model/code. Python packages retain their
-own licences, so the dependency chain must be separately reviewed.
+WAV and Apache-2.0 model/code. Python packages retain their own licences,
+so the dependency chain must be separately reviewed.
 
 **Readiness remains NOT_TESTED.** Current tests use a synthetic fixture
 runner, not the real weights, and do not establish speed or output quality

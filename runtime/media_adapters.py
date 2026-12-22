@@ -1085,14 +1085,21 @@ class MithiLocalTTSAdapter(MediaAdapter):
         os.makedirs(os.path.dirname(output), exist_ok=True)
         if os.path.exists(output):
             os.unlink(output)
+        # Use only the upstream-documented CLI flags. Thread limits
+        # are supplied through standard numerical-library environment
+        # variables; device selection remains the model's documented
+        # automatic GPU/CPU choice.
         argv = [self.python_executable, self._model_file(root, "run.py"),
-                "--device", "cpu", "--threads", str(self.threads),
                 "--lang", args["lang"], "--voice", args["voice"],
                 "--text", args["text"], "--out", output]
         env = os.environ.copy()
         env.update({"HF_HUB_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1",
                     "TRANSFORMERS_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1",
-                    "TOKENIZERS_PARALLELISM": "false"})
+                    "TOKENIZERS_PARALLELISM": "false",
+                    "OMP_NUM_THREADS": str(self.threads),
+                    "MKL_NUM_THREADS": str(self.threads),
+                    "OPENBLAS_NUM_THREADS": str(self.threads),
+                    "NUMEXPR_NUM_THREADS": str(self.threads)})
         try:
             result = subprocess.run(argv, cwd=root, env=env,
                                     stdin=subprocess.DEVNULL,

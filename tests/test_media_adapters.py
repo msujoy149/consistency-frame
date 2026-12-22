@@ -580,13 +580,12 @@ def mithi_group(tmpdir):
     os.makedirs(os.path.join(workspace, "evidence"))
     runner = """import argparse, wave
 p = argparse.ArgumentParser()
-p.add_argument('--device')
-p.add_argument('--threads', type=int)
 p.add_argument('--lang')
 p.add_argument('--voice')
 p.add_argument('--text')
 p.add_argument('--out')
 a = p.parse_args()
+assert os.environ.get('OMP_NUM_THREADS') == '2'
 with wave.open(a.out, 'wb') as w:
     w.setnchannels(1)
     w.setsampwidth(2)
