@@ -216,7 +216,7 @@ def _packet_schema_group():
 
 def _provider_records_group():
     records = tc.load_provider_registry()
-    check("CF-P1-004-COMPILER: the default registry loads 16 "
+    check("CF-P1-004-COMPILER: the default registry loads 17 "
           "records including local ComfyUI candidates",
           len(records) == 17, f"got {len(records)}")
     check("CF-P1-004-COMPILER: every registry record validates",
@@ -864,7 +864,7 @@ def _registry_group():
     records = tc.load_provider_registry()
     check("CF-P1-004-COMPILER: load_provider_registry() with the "
           "default path returns 17 records",
-          len(records) == 16)
+          len(records) == 17)
     expect_error(
         "CF-P1-004-COMPILER: a missing registry file raises "
         "TaskCompilerError",
