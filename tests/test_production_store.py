@@ -91,8 +91,12 @@ def format_profile():
 
 
 def new_job(session, job_id="job-store-001"):
-    return create_production_job(session, job_id, "proj-test-001",
-                                 format_profile())
+    # Store/resume fixtures use the pre-CF-CINEMA analysis contract.
+    # Keep them explicitly on the legacy import path; new strict-job
+    # behavior is tested in the production orchestrator suite.
+    return create_production_job(
+        session, job_id, "proj-test-001", format_profile(),
+        legacy_compatibility=True)
 
 
 def analyzing_job(session, job_id="job-store-001"):
