@@ -578,7 +578,7 @@ def mithi_group(tmpdir):
     model_root = os.path.join(workspace, "model")
     os.makedirs(os.path.join(model_root, "indic_encoder"))
     os.makedirs(os.path.join(workspace, "evidence"))
-    runner = """import argparse, wave
+    runner = """import argparse, os, wave
 p = argparse.ArgumentParser()
 p.add_argument('--lang')
 p.add_argument('--voice')
