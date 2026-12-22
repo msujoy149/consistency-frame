@@ -71,6 +71,7 @@ from . import local_session
 from . import script_to_performance
 from . import task_compiler
 from . import cinematic_direction
+from .provider_policy import FREE_ONLY, validate_provider_policy
 from .task_compiler import (
     canonical_json,
     compile_regeneration_packets,
@@ -811,6 +812,11 @@ def validate_job(job) -> list[str]:
     errors.extend(validate_format_profile(
         job.get("format_profile") or {}))
     errors.extend(validate_gate_state(job.get("gate_state") or {}))
+    errors.extend(validate_provider_policy(
+        job.get("provider_policy", FREE_ONLY)))
+    if ("professional_direction_required" in job
+            and type(job.get("professional_direction_required")) is not bool):
+        errors.append("job.professional_direction_required must be an actual boolean")
     stored = job.get("job_hash")
     if isinstance(stored, str) and _SHA_RE.match(stored):
         if job_hash(job) != stored:
@@ -865,7 +871,8 @@ __all__ = [
 def create_production_job(session, job_id, project_id, format_profile,
                           *, commercial_use=False, stills_first=False,
                           script_contract_id=None,
-                          identity_policy=None) -> dict:
+                          identity_policy=None,
+                          legacy_compatibility=False) -> dict:
     """Create a production job in state INTAKE.
 
     ``commercial_use`` marks monetised/commercial production: the
@@ -883,6 +890,7 @@ def create_production_job(session, job_id, project_id, format_profile,
     _require_session(session)
     _require_bool(commercial_use, "commercial_use")
     _require_bool(stills_first, "stills_first")
+    _require_bool(legacy_compatibility, "legacy_compatibility")
     if identity_policy is not None:
         policy_errors = identity_resolution.validate_identity_policy(
             identity_policy)
@@ -912,6 +920,8 @@ def create_production_job(session, job_id, project_id, format_profile,
         "format_profile": copy.deepcopy(format_profile),
         "commercial_use": commercial_use,
         "stills_first": stills_first,
+        "provider_policy": FREE_ONLY,
+        "professional_direction_required": not legacy_compatibility,
         "script_contract_id": script_contract_id,
         "state": "INTAKE",
         "previous_state": None,
