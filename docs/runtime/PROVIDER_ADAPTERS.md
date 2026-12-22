@@ -334,3 +334,44 @@ establish image/video quality, identity continuity, cinematic motion,
 audio, lip-sync, human-like acting or commercial rights. The ComfyUI
 application licence does not automatically license any checkpoint,
 LoRA, VAE, custom node or dataset.
+
+
+## Mithi v2 Flash — optional Bengali local TTS candidate
+
+The registry includes `provider-mithi-v2-flash` and an offline local CLI
+adapter. It uses only an already-installed model directory; it never
+downloads weights or installs packages. The model card documents Bengali,
+Hindi, English and eight more languages, ten built-in voices, 24 kHz mono
+WAV, CPU inference and Apache-2.0 model/code. Python packages retain their
+own licences, so the dependency chain must be separately reviewed.
+
+**Readiness remains NOT_TESTED.** Current tests use a synthetic fixture
+runner, not the real weights, and do not establish speed or output quality
+on Apple Silicon or any target device. The model card warns that intonation
+and emotion are flatter than natural speech, rare names and loanwords may
+be mispronounced, and there is no published MOS/human listening evaluation.
+It therefore does not satisfy human-level expressive performance.
+Commercial routing remains disabled until installed dependency licences
+are cleared.
+
+Source and documented CLI: https://huggingface.co/Oomni/mithi-v2-flash
+
+## Remaining generative and performance providers
+
+Wan2.2-TI2V-5B is a promising local T2V/I2V candidate but is NOT_TESTED here.
+Its official 720p single-GPU instructions specify at least 24 GB VRAM; that
+is a hardware requirement, not evidence of an Apple Silicon execution path.
+No weights are downloaded by this repository. A pinned local workflow,
+offline isolation, licence attestation and a real render/QC pass are required.
+
+LatentSync 1.6 is documented as a lip-sync model under OpenRAIL++ terms.
+Its complete licence conditions, local dependency chain, hardware
+requirements and output quality have not been cleared in this project.
+It is a candidate only; no production lip-sync provider is currently
+registered or matched. Until real execution and phoneme/viseme QC pass,
+lip-sync work remains an unmatched task.
+
+FFmpeg can assemble, probe and transcode media, but does not prove production
+AI video generation, natural facial performance or human-like acting.
+OpenMontage remains demo-render evidence only. NOT_TESTED providers continue
+to be excluded from production matching.
