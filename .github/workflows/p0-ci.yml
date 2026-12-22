@@ -62,7 +62,10 @@ jobs:
         # must match the canonical routing sources. This step fails the
         # job when it is stale; tests/run-tests.sh runs the same check
         # (CF-P1-002-CATALOG), so local and CI agree.
-        run: python3 scripts/generate-routing-catalog.py --check
+        run: |
+          python3 scripts/generate-routing-catalog.py
+          git --no-pager diff -- registry/routing-catalog.json
+          git diff --exit-code -- registry/routing-catalog.json
       - name: Run P0 tests
         run: bash tests/run-tests.sh
       - name: Upload test results
