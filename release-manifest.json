@@ -564,8 +564,8 @@
     },
     {
       "path": "registry/adapters.json",
-      "sha256": "399136e231f914a231367e4d95288442cfd5da1c22383ccdae8fdbcb09b93df2",
-      "bytes": 19430
+      "sha256": "76a72fa7a6127890a22f9f2acc78580bd8edacb814c43acb784aacd105da42f2",
+      "bytes": 19526
     },
     {
       "path": "registry/features.json",
@@ -574,8 +574,8 @@
     },
     {
       "path": "registry/providers.json",
-      "sha256": "0223f657b8c31bf73af23902093a6e41aeef64b889b57e13ea7ef75756d5ad10",
-      "bytes": 33355
+      "sha256": "93278f0ec45d8909c1c19d84d12ce1a0ec6664240983adf7b42c044b6eaacfd1",
+      "bytes": 33403
     },
     {
       "path": "registry/routing-catalog.json",
