@@ -1094,7 +1094,7 @@
   },
   "integrity": {
     "algorithm": "sha256-canonical-json-v1",
-    "fingerprint": "c7e72bbd3f696aee24bbec3fc11d7c97b0a991ac3793db1846ba8d6d5d29ee95"
+    "fingerprint": "a30e1d9f6dbac57a6931ac05c458e4b87fee00b9b3faeb72e9d3a195ab07ebed"
   },
   "intent_modes": {
     "EDIT_EXISTING_MEDIA": {
@@ -2686,7 +2686,7 @@
       "version": "2.4"
     },
     "architecture/COMPANION_CAPABILITY_REGISTRY.yaml": {
-      "sha256": "8d66074342a1fd5c38749e69cbface5e617713c295a8c4c46d44b38d179b69ab",
+      "sha256": "ab61e75be41a8b95e709492043596b3ed9f0d69adc69c55200b89a9e33d6bc9d",
       "version": "2.4"
     },
     "architecture/SKILL_ROUTING_MATRIX.yaml": {
