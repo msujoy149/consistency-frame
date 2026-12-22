@@ -38,7 +38,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 from runtime.media_adapters import (  # noqa: E402
     PROVIDER_SECRET_ENV, PROVIDER_SPECS, HttpProviderAdapter,
-    ComfyUILocalAdapter, OpenMontageAdapter, VoiceStudioAdapter,
+    ComfyUILocalAdapter, MithiLocalTTSAdapter, OpenMontageAdapter, VoiceStudioAdapter,
     _redact, get_adapter, probe_opentimelineio, resolve_provider_secret)
 from runtime.media_execution import MediaExecutionError  # noqa: E402
 
@@ -545,6 +545,10 @@ def factory_group(tmpdir):
                         workspace_root=workspace)
     check("CF-P1-005-ADAPTERS-factory-voicestudio",
           voice.adapter_id == "adapter-voicestudio")
+    mithi = get_adapter("provider-mithi-v2-flash", workspace_root=workspace)
+    check("CF-P1-007-MITHI: local adapter factory registration",
+          isinstance(mithi, MithiLocalTTSAdapter)
+          and mithi.provider_id == "provider-mithi-v2-flash")
     image = get_adapter("provider-openai-image",
                         workspace_root=workspace)
     check("CF-P1-005-ADAPTERS-factory-openai",
@@ -565,6 +569,84 @@ def factory_group(tmpdir):
           len(PROVIDER_SPECS) == 9, str(len(PROVIDER_SPECS)))
     check("CF-P1-005-ADAPTERS-no-sora-spec",
           "provider-sora-video" not in PROVIDER_SPECS)
+
+
+
+def mithi_group(tmpdir):
+    """Offline TTS adapter contract using a synthetic runner fixture only."""
+    workspace = os.path.join(tmpdir, "mithi-workspace")
+    model_root = os.path.join(workspace, "model")
+    os.makedirs(os.path.join(model_root, "indic_encoder"))
+    os.makedirs(os.path.join(workspace, "evidence"))
+    runner = """import argparse, wave
+p = argparse.ArgumentParser()
+p.add_argument('--device')
+p.add_argument('--threads', type=int)
+p.add_argument('--lang')
+p.add_argument('--voice')
+p.add_argument('--text')
+p.add_argument('--out')
+a = p.parse_args()
+with wave.open(a.out, 'wb') as w:
+    w.setnchannels(1)
+    w.setsampwidth(2)
+    w.setframerate(24000)
+    w.writeframes(bytes([0, 0]) * 2400)
+"""
+    local_files = {
+        "run.py": runner,
+        "config.json": json.dumps({"model": "fixture"}),
+        "LICENSE": "Apache License, Version 2.0",
+        "decoder.safetensors": "fixture decoder",
+        "voices.safetensors": "fixture voices",
+        "writer.safetensors": "fixture writer",
+    }
+    for name, content in local_files.items():
+        with open(os.path.join(model_root, name), "w", encoding="utf-8") as f:
+            f.write(content)
+    with open(os.path.join(workspace, "evidence", "offline.txt"),
+              "w", encoding="utf-8") as f:
+        f.write("TEST FIXTURE ONLY: operator isolation declaration")
+    adapter = get_adapter(
+        "provider-mithi-v2-flash", workspace_root=workspace,
+        model_root=model_root, python_executable=sys.executable,
+        threads=2, timeout_s=30)
+    packet = {
+        "task_id": "task-mithi-001", "task_type": "voice-generation",
+        "canonical_instruction": "এটি একটি পরীক্ষামূলক বাক্য।",
+        "voice_binding": {
+            "dialogue_text": "এটি একটি পরীক্ষামূলক বাক্য।",
+            "language": "bn", "voice_profile_id": "anirban",
+            "dialogue_line_id": "line-mithi-001"
+        }
+    }
+    context = {
+        "model_root": model_root, "execution_id": "exec-mithi-001",
+        "license_chain_reviewed": True, "network_isolation_verified": True,
+        "network_isolation_evidence_path": "evidence/offline.txt",
+        "commercial_use": True, "commercial_use_approved": True
+    }
+    result = adapter.submit(adapter.prepare(packet, context), context)
+    audio = result.get("output") or {}
+    check("CF-P1-007-MITHI: runner returns verified 24 kHz mono WAV",
+          result.get("completed") is True
+          and audio.get("format") == "wav"
+          and audio.get("audio_streams", [{}])[0].get("sample_rate") == "24000"
+          and audio.get("audio_streams", [{}])[0].get("channels") == 1
+          and audio.get("duration_seconds") == 0.1)
+    expect_error("CF-P1-007-MITHI: unsupported emotional control is refused",
+                 lambda: adapter.prepare({
+                     **packet, "voice_binding": dict(
+                         packet["voice_binding"], emotional_delivery="excited")
+                 }, context))
+    expect_error("CF-P1-007-MITHI: network isolation declaration is required",
+                 lambda: adapter.prepare(packet, {
+                     **context, "network_isolation_verified": False}))
+    expect_error("CF-P1-007-MITHI: unknown built-in voice is refused",
+                 lambda: adapter.prepare({
+                     **packet, "voice_binding": dict(
+                         packet["voice_binding"], voice_profile_id="unknown")
+                 }, context))
 
 
 def comfyui_group(tmpdir):
@@ -791,6 +873,7 @@ def main():
     credentials_group()
     http_provider_group(tmpdir)
     factory_group(tmpdir)
+    mithi_group(tmpdir)
     comfyui_group(tmpdir)
     print(f"--- CF-P1-005-ADAPTERS: {_checks[0]} checks, "
           f"{len(failures)} failures ---")
