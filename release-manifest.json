@@ -29,18 +29,18 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "0752956777c5d0f7f9873a3227c4c8d0ab9ce0e8c0388d18e0fd72067e00e507",
-      "bytes": 79620
+      "sha256": "cdfcea79b0e2ec675336e34ddfa09e0aef9659bd791d68d6aef0f96722fb8f49",
+      "bytes": 81182
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "a7248f8af60b32e30c8e9dccdde3367c5a53c87737e9b46ea211f5d2c710fcda",
-      "bytes": 97395
+      "sha256": "11db5657ebfa1b154a79a00d243877392ec4972d1fdc4e535fab5e37015f2cab",
+      "bytes": 97982
     },
     {
       "path": "README.md",
-      "sha256": "1eac27c647f126d6bcc939523193b5eaf03ca396e9ebeb7fc940b44c42243c6c",
-      "bytes": 45818
+      "sha256": "0ce0b7a2c07434572c80176d67370affbed98805ca8814b070553181b5d59c85",
+      "bytes": 47110
     },
     {
       "path": "architecture/AGENT_COMPATIBILITY_MATRIX.yaml",
