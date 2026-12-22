@@ -184,7 +184,7 @@ def errors_for(schema, value):
 # no new entry. (docs/implementation/CHECKSUMS.txt and
 # release-manifest.json are in the diff but intentionally
 # excluded from the manifest.)
-# 316 since CF-WO-P1-006-R2-PREFLIGHT-R1 (2026-11-28): four
+# 321 current entries; four files were added in CF-WO-P1-006-R2-PREFLIGHT-R1 (2026-11-28):
 # genuinely new files — three test files
 # (test_p1006_r2_preflight_r1_auth, _r1_media, _r1_elements) and
 # one corrections record
@@ -597,12 +597,12 @@ def main():
     # the negative cases tamper in-memory copies without touching the
     # committed manifest on disk.
     manifest_errors = verify_manifest_entries(manifest, ROOT)
-    check("CF-P1-003-R2-MANIFEST: all 316 entries verify "
+    check("CF-P1-003-R2-MANIFEST: all 321 entries verify "
           "(existence + SHA-256 + byte count)",
           not manifest_errors, "; ".join(manifest_errors[:5]))
     manifest_paths = [f["path"] for f in manifest.get("files", [])]
     check("CF-P1-003-R2-MANIFEST: manifest scope is exactly the "
-          "316 managed files",
+          "321 managed files",
           len(manifest_paths) == MANIFEST_EXPECTED_COUNT
           and len(set(manifest_paths)) == MANIFEST_EXPECTED_COUNT,
           f"entries={len(manifest_paths)}")

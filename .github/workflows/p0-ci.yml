@@ -64,10 +64,7 @@ jobs:
         # (CF-P1-002-CATALOG), so local and CI agree.
         run: python3 scripts/generate-routing-catalog.py --check
       - name: Run P0 tests
-        run: |
-          python3 scripts/generate-registries.py
-          git --no-pager diff --unified=1 -- registry/adapters.json registry/providers.json
-          bash tests/run-tests.sh
+        run: bash tests/run-tests.sh
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 (verified via GitHub API 2026-11-22)
