@@ -974,6 +974,25 @@ class MithiLocalTTSAdapter(MediaAdapter):
     def capabilities(self):
         return {"operations": ["generate-speech"], "task_types": ["voice-generation"]}
 
+    def _workspace_file(self, relative_path):
+        """Resolve an evidence file strictly inside this adapter's workspace."""
+        if (not isinstance(relative_path, str) or not relative_path
+                or os.path.isabs(relative_path)
+                or relative_path.startswith(("/", "\\\\"))):
+            raise MediaExecutionError(
+                "Mithi network-isolation evidence path must be relative")
+        normalized = relative_path.replace("\\\\", "/")
+        if ".." in normalized.split("/"):
+            raise MediaExecutionError(
+                "Mithi evidence path may not traverse parent directories")
+        path = _contained_path(self.workspace_root, normalized)
+        if (path == self.workspace_root
+                or not path.startswith(self.workspace_root + os.sep)
+                or not os.path.isfile(path)):
+            raise MediaExecutionError(
+                "Mithi network-isolation evidence is missing or outside workspace")
+        return path
+
     def _model_file(self, root, name):
         rel = name.replace("\\", "/") if isinstance(name, str) else ""
         if not rel or os.path.isabs(name) or ".." in rel.split("/"):

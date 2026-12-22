@@ -622,6 +622,11 @@ with wave.open(a.out, 'wb') as w:
     }
     context = {
         "model_root": model_root, "execution_id": "exec-mithi-001",
+    check("CF-P1-007-MITHI: network evidence resolves inside workspace",
+          adapter._workspace_file("evidence/offline.txt") ==
+          os.path.realpath(os.path.join(workspace, "evidence", "offline.txt")))
+    expect_error("CF-P1-007-MITHI: parent traversal in evidence path is refused",
+                 lambda: adapter._workspace_file("../outside.txt"))
         "license_chain_reviewed": True, "network_isolation_verified": True,
         "network_isolation_evidence_path": "evidence/offline.txt",
         "commercial_use": True, "commercial_use_approved": True
