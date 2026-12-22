@@ -420,6 +420,17 @@ ADAPTERS = [
      "tests/test_production_orchestrator.py (CF-P1-004-INTAKE mocked Ollama); "
      "no live local model run",
      "untested"),
+    ("adapter-mithi-local", "Mithi v2 Flash (local TTS)", "provider",
+     "HOST_RUNTIME", "NOT_TESTED", "NOT_TESTED",
+     "Offline local CLI bridge for Bengali/Hindi/English and eight other "
+     "languages, with ten built-in voices. Requires user-installed model "
+     "and dependencies. Model card reports flatter emotion and no published "
+     "MOS. Dependency licences need separate review; no real hardware run.",
+     "Synthetic runner fixture only; no real Mithi model execution.",
+     "local offline TTS (24 kHz mono WAV); no emotion/pitch/pause/speed controls",
+     "2026-12-22",
+     "tests/test_media_adapters.py (mock local runner); no real model conformance",
+     "untested"),
 ]
 
 
