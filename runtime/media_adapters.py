@@ -978,10 +978,10 @@ class MithiLocalTTSAdapter(MediaAdapter):
         """Resolve an evidence file strictly inside this adapter's workspace."""
         if (not isinstance(relative_path, str) or not relative_path
                 or os.path.isabs(relative_path)
-                or relative_path.startswith(("/", "\\\\"))):
+                or relative_path.startswith(("/", "\\"))):
             raise MediaExecutionError(
                 "Mithi network-isolation evidence path must be relative")
-        normalized = relative_path.replace("\\\\", "/")
+        normalized = relative_path.replace("\\", "/")
         if ".." in normalized.split("/"):
             raise MediaExecutionError(
                 "Mithi evidence path may not traverse parent directories")

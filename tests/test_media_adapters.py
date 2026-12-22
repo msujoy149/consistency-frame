@@ -627,6 +627,8 @@ with wave.open(a.out, 'wb') as w:
           os.path.realpath(os.path.join(workspace, "evidence", "offline.txt")))
     expect_error("CF-P1-007-MITHI: parent traversal in evidence path is refused",
                  lambda: adapter._workspace_file("../outside.txt"))
+    expect_error("CF-P1-007-MITHI: Windows parent traversal is refused",
+                 lambda: adapter._workspace_file(r"evidence\\..\\outside.txt"))
         "license_chain_reviewed": True, "network_isolation_verified": True,
         "network_isolation_evidence_path": "evidence/offline.txt",
         "commercial_use": True, "commercial_use_approved": True
