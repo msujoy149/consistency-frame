@@ -800,3 +800,29 @@ providers:
       evidence: "mock HTTP lifecycle tests only; no live ComfyUI video model render or hardware conformance run"
       last_verified: "2026-12-22"
     evidence: "runtime/media_adapters.py ComfyUILocalAdapter; registry remains NOT_TESTED until a live local render is validated"
+
+
+  - provider_id: provider-mithi-v2-flash
+    schema_version: "2.5"
+    provider_type: voice-tts
+    operations: [generate-speech]
+    input_constraints: ["exact dialogue text, language code, one of ten built-in voice ids"]
+    output_constraints: ["24 kHz mono WAV; built-in synthetic voice only; no emotion, pitch, pause or speaking-rate controls"]
+    reference_image_capability: false
+    character_reference_capability: false
+    audio_capability: true
+    native_camera_controls: []
+    native_motion_controls: []
+    cost_model: local-free
+    authorization_required: false
+    privacy_transmission: local-only; offline local CLI execution only
+    licence: "Mithi model/code Apache-2.0; installed Python dependencies retain their own licences"
+    commercial_use_approved: false
+    commercial_use_reason: "model licence is Apache-2.0, but the exact installed dependency licence chain must be independently reviewed before commercial clearance"
+    adapter_version: local-cli-v1
+    conformance:
+      status: NOT_TESTED
+      test_id: ""
+      evidence: "synthetic test-runner fixture only; no real model or target-device render"
+      last_verified: "2026-12-22"
+    evidence: "https://huggingface.co/Oomni/mithi-v2-flash; runtime/media_adapters.py MithiLocalTTSAdapter; live model run pending"
