@@ -621,17 +621,17 @@ with wave.open(a.out, 'wb') as w:
     }
     context = {
         "model_root": model_root, "execution_id": "exec-mithi-001",
+        "license_chain_reviewed": True, "network_isolation_verified": True,
+        "network_isolation_evidence_path": "evidence/offline.txt",
+        "commercial_use": True, "commercial_use_approved": True
+    }
     check("CF-P1-007-MITHI: network evidence resolves inside workspace",
           adapter._workspace_file("evidence/offline.txt") ==
           os.path.realpath(os.path.join(workspace, "evidence", "offline.txt")))
     expect_error("CF-P1-007-MITHI: parent traversal in evidence path is refused",
                  lambda: adapter._workspace_file("../outside.txt"))
     expect_error("CF-P1-007-MITHI: Windows parent traversal is refused",
-                 lambda: adapter._workspace_file(r"evidence\\..\\outside.txt"))
-        "license_chain_reviewed": True, "network_isolation_verified": True,
-        "network_isolation_evidence_path": "evidence/offline.txt",
-        "commercial_use": True, "commercial_use_approved": True
-    }
+                 lambda: adapter._workspace_file("evidence\\..\\outside.txt"))
     result = adapter.submit(adapter.prepare(packet, context), context)
     audio = result.get("output") or {}
     check("CF-P1-007-MITHI: runner returns verified 24 kHz mono WAV",
