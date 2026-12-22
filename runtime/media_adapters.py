@@ -1386,12 +1386,12 @@ class ComfyUILocalAdapter(MediaAdapter):
                     "ComfyUI model component attestations must be objects")
             relative = component.get("path")
             if (not isinstance(relative, str) or not relative
-                    or relative.startswith(("/", "\\\\"))
-                    or ".." in relative.replace("\\\\", "/").split("/")):
+                    or relative.startswith(("/", "\\"))
+                    or ".." in relative.replace("\\", "/").split("/")):
                 raise MediaExecutionError(
                     "ComfyUI model component path must be relative and safe")
             model_file = os.path.realpath(os.path.join(
-                model_root_real, *relative.replace("\\\\", "/").split("/")))
+                model_root_real, *relative.replace("\\", "/").split("/")))
             if (model_file == model_root_real
                     or not model_file.startswith(model_root_real + os.sep)
                     or not os.path.isfile(model_file)):
@@ -1616,7 +1616,11 @@ class ComfyUILocalAdapter(MediaAdapter):
             raise MediaExecutionError(
                 "ComfyUI workflow or attestation changed after preflight",
                 code="validation-failed")
-        workflow = json.loads(json.dumps(request.get("workflow") or {}))
+        workflow = self._load_workflow(request.get("workflow_path"))
+        if workflow != request.get("workflow"):
+            raise MediaExecutionError(
+                "ComfyUI in-memory workflow differs from the attested file",
+                code="validation-failed")
         execution_id = request.get("execution_id")
         if not isinstance(execution_id, str) or not re.fullmatch(
                 r"[A-Za-z0-9._-]{1,100}", execution_id):

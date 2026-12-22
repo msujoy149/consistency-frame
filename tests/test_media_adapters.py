@@ -751,6 +751,17 @@ def comfyui_group(tmpdir):
                  lambda: adapter.prepare(packet, {
                      **context,
                      "workflow_attestation_path": "workflows/bad.attestation.json"}))
+    request_before_tamper = adapter.prepare(packet, context)
+    with open(os.path.join(model_root, "test.safetensors"), "ab") as f:
+        f.write(b"changed")
+    expect_error("CF-P1-005-COMFYUI: changed model hash is refused at submit",
+                 lambda: adapter.submit(request_before_tamper, context))
+    with open(os.path.join(model_root, "test.safetensors"), "wb") as f:
+        f.write(model_bytes)
+    request_before_tamper = adapter.prepare(packet, context)
+    request_before_tamper["workflow"]["1"]["inputs"]["text"] = "tampered"
+    expect_error("CF-P1-005-COMFYUI: in-memory workflow tampering is refused",
+                 lambda: adapter.submit(request_before_tamper, context))
     expect_error("CF-P1-005-COMFYUI: global interrupt is never used as per-job cancel",
                  lambda: adapter.cancel("prompt-comfy-001", context))
     expect_error("CF-P1-005-COMFYUI: remote ComfyUI URLs are refused",
