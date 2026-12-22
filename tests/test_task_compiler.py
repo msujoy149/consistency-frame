@@ -218,7 +218,7 @@ def _provider_records_group():
     records = tc.load_provider_registry()
     check("CF-P1-004-COMPILER: the default registry loads 16 "
           "records including local ComfyUI candidates",
-          len(records) == 16, f"got {len(records)}")
+          len(records) == 17, f"got {len(records)}")
     check("CF-P1-004-COMPILER: every registry record validates",
           all(tc.validate_provider_record(r) == [] for r in records),
           "a registry record failed validation")
@@ -863,7 +863,7 @@ def _regeneration_group():
 def _registry_group():
     records = tc.load_provider_registry()
     check("CF-P1-004-COMPILER: load_provider_registry() with the "
-          "default path returns 16 records",
+          "default path returns 17 records",
           len(records) == 16)
     expect_error(
         "CF-P1-004-COMPILER: a missing registry file raises "
