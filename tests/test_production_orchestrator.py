@@ -40,7 +40,7 @@ from runtime.production_orchestrator import (  # noqa: E402
     plan_script_to_production, record_execution_result,
     resolve_character, transition_job,
     validate_analysis_bundle_references, validate_format_profile,
-    validate_gate_state, validate_job)
+    validate_gate_state, validate_job, prepare_script_generation_request)
 
 failures = []
 _checks = [0]
@@ -278,6 +278,9 @@ def format_profile():
 
 
 def new_job(session, job_id="job-short-001", profile=None, **kwargs):
+    # Existing fixtures represent legacy v2.5 jobs; modern defaults are
+    # exercised explicitly by the new-job tests below.
+    kwargs.setdefault("legacy_compatibility", True)
     return create_production_job(
         session, job_id, "proj-test-001",
         profile if profile is not None else format_profile(), **kwargs)
@@ -316,7 +319,8 @@ def valid_job(label, job):
 
 def _creation_group():
     session = fresh_session()
-    job = new_job(session)
+    job = create_production_job(
+        session, "job-short-001", "proj-test-001", format_profile())
     check("CF-P1-004-ORCHESTRATOR: valid job creation starts in "
           "INTAKE",
           job["state"] == "INTAKE"
@@ -336,9 +340,20 @@ def _creation_group():
               "G1", "G2", "G3", "G4", "G5", "G6"]
           and all(g["status"] == "NOT_STARTED"
                   for g in job["gate_state"]["gates"]))
+    check("CF-P1-004-ORCHESTRATOR: new jobs default to strict "
+          "FREE_ONLY routing and mandatory professional direction",
+          job["provider_policy"] == "FREE_ONLY"
+          and job["professional_direction_required"] is True)
     valid_job("CF-P1-004-ORCHESTRATOR: a new job validates and its "
               "hash recomputes", job)
-    check("CF-P1-004-ORCHESTRATOR: validate_gate_state accepts the "
+    legacy = create_production_job(
+        session, "job-legacy-001", "proj-test-001", format_profile(),
+        legacy_compatibility=True)
+    check("CF-P1-004-ORCHESTRATOR: legacy imports preserve old direction "
+          "contract but stay FREE_ONLY",
+          legacy["professional_direction_required"] is False
+          and legacy["provider_policy"] == "FREE_ONLY")
+    valid_job("CF-P1-004-ORCHESTRATOR: validate_gate_state accepts the "
           "fresh gate state",
           validate_gate_state(job["gate_state"]) == [])
 
@@ -850,6 +865,14 @@ def _build_group():
         "CF-P1-004-ORCHESTRATOR: a second bundle build is refused "
         "once the job left ANALYZING",
         lambda: build_bundle(session, job))
+
+    strict_job = create_production_job(
+        session, "job-build-strict-001", "proj-test-001", format_profile())
+    strict_job = transition_job(session, strict_job, "ANALYZING")
+    expect_error(
+        "CF-P1-004-ORCHESTRATOR: new production refuses missing "
+        "CF-CINEMA-1.0 shot direction",
+        lambda: build_bundle(session, strict_job, short_analysis()))
 
 
 # ---------------------------------------------------------------------------
@@ -1494,7 +1517,38 @@ def _r1_plan_entry_group():
               result["job"])
 
 
+
+
+def _script_generation_intake_group():
+    session = fresh_session()
+    job = create_production_job(
+        session, "job-intake-001", "proj-test-001", format_profile())
+    idea = prepare_script_generation_request(
+        session, job,
+        idea_brief="A lonely lighthouse keeper hears a voice in a storm.",
+        reference_assets=[{"path": "references/lighthouse.png", "media_type": "image"}],
+        language="English", target_duration_seconds=60, audience="general")
+    check("CF-P1-004-INTAKE: idea-only intake creates an AI-host script request",
+          idea["mode"] == "IDEA_TO_SCRIPT"
+          and idea["status"] == "AWAITING_AI_REASONING_HOST"
+          and idea["production_policy"]["provider_policy"] == "FREE_ONLY"
+          and idea["production_policy"]["professional_direction_required"]
+          and idea["required_output_schema"] == "schemas/script-contract.json")
+    supplied = prepare_script_generation_request(
+        session, job, script_text="MIRA: I will find the way home.", language="English")
+    check("CF-P1-004-INTAKE: supplied script is passed verbatim to contract conversion",
+          supplied["mode"] == "SCRIPT_TO_CONTRACT"
+          and supplied["source"]["script_text"] == "MIRA: I will find the way home."
+          and "verbatim" in supplied["host_instruction"].lower())
+    expect_error("CF-P1-004-INTAKE: empty request is rejected",
+                 lambda: prepare_script_generation_request(session, job))
+    expect_error("CF-P1-004-INTAKE: unsafe reference path is rejected",
+                 lambda: prepare_script_generation_request(
+                     session, job, reference_assets=[{
+                         "path": "../private/secret.png", "media_type": "image"}]))
+    close_session(session)
 def main():
+    _script_generation_intake_group()
     _creation_group()
     delivered = _lifecycle_group()
     _invalid_transitions_group(delivered)

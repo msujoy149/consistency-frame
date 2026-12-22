@@ -62,6 +62,9 @@ import re
 
 from . import local_session
 from . import cinematic_direction
+from .provider_policy import (
+    FREE_ONLY, validate_provider_policy, is_free_local_provider,
+)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 SCHEMAS_DIR = os.path.join(ROOT, "schemas")
@@ -483,7 +486,8 @@ def load_provider_registry(providers_path=None) -> list[dict]:
 
 def match_provider_for_task(task_type: str, providers,
                             *, commercial_use: bool = False,
-                            needs_clone: bool = False):
+                            needs_clone: bool = False,
+                            provider_policy: str = FREE_ONLY):
     """Match one task to the best evidenced provider.
 
     Returns ``(provider_id or None, reason)``. Matching is
@@ -494,6 +498,9 @@ def match_provider_for_task(task_type: str, providers,
     jobs exclude every provider whose ``commercial_use_approved`` is
     false. NOT_TESTED and FAILED providers are never matched.
     """
+    policy_errors = validate_provider_policy(provider_policy)
+    if policy_errors:
+        return None, "; ".join(policy_errors)
     if task_type not in TASK_PROVIDER_REQUIREMENTS:
         return None, f"unknown task type {task_type!r}"
     req = TASK_PROVIDER_REQUIREMENTS[task_type]
@@ -506,6 +513,10 @@ def match_provider_for_task(task_type: str, providers,
         conformance = provider.get("conformance") or {}
         status = conformance.get("status")
         if status not in _MATCHABLE:
+            continue
+        # Do not mistake a cloud free tier or trial credit for a free
+        # local provider. Production routing admits local-free only.
+        if provider_policy == FREE_ONLY and not is_free_local_provider(provider):
             continue
         if provider.get("provider_type") not in req["types"]:
             continue
@@ -526,7 +537,9 @@ def match_provider_for_task(task_type: str, providers,
     if not candidates:
         reason = ("no matched provider: no VERIFIED or EXERCISED "
                   "provider evidences the required capabilities"
-                  + (" for a commercial job" if commercial_use else ""))
+                  + (" for a commercial job" if commercial_use else "")
+                  + (" under FREE_ONLY (local-free, local-only tools only)"
+                     if provider_policy == FREE_ONLY else ""))
         return None, reason
     candidates.sort()
     return candidates[0][1], "matched"
@@ -738,6 +751,10 @@ def compile_task_package(session, job, bundle, analysis=None,
         raise TaskCompilerError(bundle_errors)
     commercial_use = job.get("commercial_use") is True
     stills_first = job.get("stills_first") is True
+    provider_policy = job.get("provider_policy", FREE_ONLY)
+    policy_errors = validate_provider_policy(provider_policy)
+    if policy_errors:
+        raise TaskCompilerError(policy_errors)
     providers = (copy.deepcopy(providers) if providers is not None
                  else load_provider_registry(providers_path))
     for provider in providers:

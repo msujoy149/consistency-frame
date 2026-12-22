@@ -850,6 +850,7 @@ __all__ = [
     "validate_gate_state",
     "validate_job",
     "create_production_job",
+    "prepare_script_generation_request",
     "transition_job",
     "resolve_character",
     "build_production_bundle",
@@ -932,6 +933,96 @@ def create_production_job(session, job_id, project_id, format_profile,
         raise ProductionOrchestratorError(errors)
     return _with_hash(job)
 
+
+
+
+def prepare_script_generation_request(session, job, *, idea_brief=None,
+                                      script_text=None, reference_assets=None,
+                                      language=None, target_duration_seconds=None,
+                                      audience=None) -> dict:
+    """Prepare the reasoning-host handoff for idea-first or script-first intake.
+
+    The Brain has no embedded LLM. The connected reasoning host creates a
+    ScriptContract from an idea/reference set, or structures a supplied
+    script without rewriting it. Media work starts after the returned
+    ScriptContract and its production analysis pass validation.
+    """
+    _require_session(session)
+    if not isinstance(job, dict) or job.get("session_id") != session.session_id:
+        raise ProductionOrchestratorError("job is missing or belongs to a different session")
+    if job.get("state") != "INTAKE":
+        raise ProductionOrchestratorError("script intake is only available in INTAKE")
+    if idea_brief is not None and (not isinstance(idea_brief, str) or not idea_brief.strip()):
+        raise ProductionOrchestratorError("idea_brief must be a non-empty string when supplied")
+    if script_text is not None and (not isinstance(script_text, str) or not script_text.strip()):
+        raise ProductionOrchestratorError("script_text must be a non-empty string when supplied")
+    if target_duration_seconds is not None and (type(target_duration_seconds) is not int or target_duration_seconds <= 0):
+        raise ProductionOrchestratorError("target_duration_seconds must be a positive integer")
+    assets = []
+    for index, asset in enumerate(reference_assets or []):
+        if not isinstance(asset, dict):
+            raise ProductionOrchestratorError(f"reference_assets[{index}] must be an object")
+        path = asset.get("path")
+        media_type = asset.get("media_type")
+        normalized = path.replace(chr(92), "/") if isinstance(path, str) else ""
+        if (not isinstance(path, str) or not path or path.startswith(("/", chr(92)))
+                or ".." in normalized.split("/")
+                or not re.fullmatch(r"[A-Za-z0-9._/-]+", path)):
+            raise ProductionOrchestratorError(f"reference_assets[{index}].path must be a safe relative path")
+        if media_type not in ("image", "video", "audio", "document"):
+            raise ProductionOrchestratorError(f"reference_assets[{index}].media_type is unsupported")
+        sha = asset.get("sha256")
+        if sha is not None and (not isinstance(sha, str) or not _SHA_RE.match(sha)):
+            raise ProductionOrchestratorError(f"reference_assets[{index}].sha256 must be a SHA-256 digest")
+        entry = {"path": path, "media_type": media_type}
+        if sha is not None:
+            entry["sha256"] = sha
+        if isinstance(asset.get("role"), str) and asset["role"]:
+            entry["role"] = asset["role"]
+        assets.append(entry)
+    if script_text is None and not (idea_brief and idea_brief.strip()) and not assets:
+        raise ProductionOrchestratorError("intake needs a script, an idea brief, or a reference asset")
+    if script_text is not None:
+        mode = "SCRIPT_TO_CONTRACT"
+        source = {"script_text": script_text}
+        instruction = (
+            "Convert the supplied script into schemas/script-contract.json. Preserve every dialogue line verbatim and in order; do not rewrite, translate, add or remove dialogue. Keep story events and ending unchanged. Then prepare CF-CINEMA-1.0 direction for every shot and humanized performance direction.")
+    else:
+        mode = "IDEA_TO_SCRIPT"
+        source = {"idea_brief": idea_brief or ""}
+        instruction = (
+            "Act as the screenwriter under the Consistency Frame director. Create an original, shootable script grounded in the user's idea and supplied reference assets. Inspect actual assets; do not invent facts about real people, places or events. Build a hook, narrative arc, scenes, beats, visible actions, natural dialogue where appropriate, emotional turns and a satisfying ending. Return schemas/script-contract.json, then prepare production analysis with CF-CINEMA-1.0 for every shot and humanized performance direction. Do not generate media yet.")
+    source["reference_assets"] = assets
+    if script_text is not None and idea_brief:
+        source["idea_brief"] = idea_brief
+    if language:
+        source["language"] = str(language)
+    if target_duration_seconds is not None:
+        source["target_duration_seconds"] = target_duration_seconds
+    if audience:
+        source["audience"] = str(audience)
+    request = {
+        "schema_version": ORCHESTRATOR_SCHEMA_VERSION,
+        "request_id": "script-request-" + job["job_id"],
+        "job_id": job["job_id"],
+        "project_id": job["project_id"],
+        "mode": mode,
+        "status": "AWAITING_AI_REASONING_HOST",
+        "source": source,
+        "production_policy": {
+            "provider_policy": job.get("provider_policy", FREE_ONLY),
+            "professional_direction_required": job.get("professional_direction_required", False),
+            "dialogue_policy": "VERBATIM_UNLESS_USER_EXPLICITLY_AUTHORIZES_REWRITE",
+            "quality_policy": "HUMANIZED_PROFESSIONAL",
+        },
+        "host_instruction": instruction,
+        "required_output_schema": "schemas/script-contract.json",
+        "next_step": "Validate the returned ScriptContract, then plan production with its matching production-analysis draft.",
+    }
+    errors = schema_errors("production-intake", request, "production_intake")
+    if errors:
+        raise ProductionOrchestratorError(errors)
+    return request
 
 def transition_job(session, job, new_state) -> dict:
     """Move a job to a new state, enforcing the state machine.
@@ -1350,6 +1441,13 @@ def build_production_bundle(session, job, routing_plan, script, profile,
     errors = validate_production_analysis(analysis, script)
     if errors:
         raise ProductionOrchestratorError(errors)
+    if job.get("professional_direction_required", False) is True:
+        if analysis.get("cinematography_standard") != cinematic_direction.STANDARD_ID:
+            raise ProductionOrchestratorError(
+                "new productions require cinematography_standard "
+                f"{cinematic_direction.STANDARD_ID}; every shot needs "
+                "complete emotional camera, lens, focus, lighting, colour, "
+                "skin-tone and continuity direction")
     if analysis.get("project_id") != job.get("project_id"):
         raise ProductionOrchestratorError(
             "analysis.project_id "

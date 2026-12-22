@@ -282,3 +282,10 @@ every valid v2.5 record remains valid. The generated registry
 (`registry/providers.json`) is compiled from the `providers:`
 section of `architecture/COMPANION_CAPABILITY_REGISTRY.yaml` by
 `scripts/generate-registries.py`.
+
+
+## FREE_ONLY production routing
+
+Every new production job defaults to `FREE_ONLY`. Only a provider explicitly evidenced as `cost_model: local-free`, `authorization_required: false`, and `privacy_transmission` beginning with `local-only` can be selected. A cloud API's free tier, promotional credit, free trial, subscription, or unknown pricing is not a local-free provider and is excluded. Paid-provider adapters remain available for isolated contract tests and future policy work, but production planning and execution cannot select them under this policy. When no suitable local provider is evidenced, the task remains an unmatched handoff; no paid request is submitted.
+
+This is a cost boundary, not a blanket commercial licence clearance. Existing model-weight and component licence restrictions still apply; in particular, the default VoiceStudio OmniVoice weights remain non-commercial only.

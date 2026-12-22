@@ -272,6 +272,9 @@ def _synthetic_voice_provider(with_clone):
         "provider_type": "voice-tts",
         "operations": operations,
         "commercial_use_approved": True,
+        "cost_model": "local-free",
+        "authorization_required": False,
+        "privacy_transmission": "local-only",
         "audio_capability": True,
         "conformance": {"status": "EXERCISED", "evidence": "test",
                         "last_verified": "2026-11-26"},
@@ -377,6 +380,23 @@ def _matching_group():
           provider == "provider-test-voice",
           f"got {provider!r} ({reason})")
 
+    paid_only = clone(with_clone)
+    paid_only["provider_id"] = "provider-test-paid-only"
+    paid_only["cost_model"] = "paid-per-call"
+    provider, reason = tc.match_provider_for_task(
+        "voice-generation", [paid_only], needs_clone=True)
+    check("CF-P1-004-COMPILER: FREE_ONLY refuses paid providers even "
+          "when their capabilities match",
+          provider is None and "FREE_ONLY" in reason,
+          f"got {provider!r} ({reason})")
+    unclassified = clone(with_clone)
+    unclassified["provider_id"] = "provider-test-cost-unknown"
+    unclassified.pop("cost_model", None)
+    provider, reason = tc.match_provider_for_task(
+        "voice-generation", [unclassified])
+    check("CF-P1-004-COMPILER: FREE_ONLY refuses unknown-cost providers",
+          provider is None and "FREE_ONLY" in reason,
+          f"got {provider!r} ({reason})")
     # NOT_TESTED never matches, even with the right operations.
     untested = clone(with_clone)
     untested["provider_id"] = "provider-test-untested"

@@ -38,6 +38,13 @@ bare, always with the quality commands (correct, cinematic,
 human-generated, per the need and the script) and the main flow (the
 step-by-step order for every video, in §7).
 
+## Production invariants — mandatory for every new job
+
+- **FREE_ONLY provider routing.** Select only providers explicitly evidenced as `cost_model: local-free`, `authorization_required: false`, and `privacy_transmission` beginning with `local-only`. Cloud free tiers, promotional credits, free trials, subscriptions, paid APIs, and unknown-cost routes are not free-only. Never spend money automatically. When no suitable free provider is verified, block or hand off the task without pretending it was executed.
+- **Mandatory director-level shot plan.** Every new job requires `CF-CINEMA-1.0` on every shot: emotional intent and audience effect, motivated camera movement, composition, lens, focus, lighting, exposure, colour, skin-tone protection, eyeline, screen direction, and continuity. Only explicitly imported legacy jobs may omit this contract.
+- **Two supported story-intake paths.** With a supplied script, preserve dialogue verbatim in the ScriptContract unless the user explicitly authorises rewriting. With no script, the connected AI reasoning host creates an original script from the user's idea and/or reference assets, then returns the same ScriptContract. The Brain validates it before media planning; the runtime itself does not contain an LLM.
+- **Humanized performance is an execution requirement.** Direct emotion through facial expression, eyes, breathing, posture, gesture, micro-motion, and listener reactions. Align mouth articulation to the actual generated speech. Never claim lip-sync is complete merely because TTS audio exists.
+
 ## Skills (source of truth)
 
 - `skills/character-consistency/` — character registry, identity

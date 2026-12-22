@@ -280,3 +280,10 @@ any AI platform. The 11 professional systems are listed twice — once in the pr
 - **Licence** — this project's own work under Apache-2.0; VoiceStudio
   and OpenMontage under AGPL-3.0 (bundled components, licences intact);
   OmniVoice model under CC-BY-NC (noncommercial).
+
+
+## Unreleased — FREE_ONLY and director-level production defaults
+
+- New production jobs default to enforced `FREE_ONLY` provider routing; cloud free tiers, promotional credits, paid APIs, and unknown-cost providers are excluded from production selection.
+- New production jobs require `CF-CINEMA-1.0` for every shot; explicit legacy import compatibility is retained without relaxing the free-only rule.
+- Added a script/idea intake handoff for the connected AI reasoning host, preserving supplied dialogue and supporting original script generation from idea and/or reference assets.

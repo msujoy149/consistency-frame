@@ -52,6 +52,7 @@ import copy
 
 from . import local_session
 from . import production_orchestrator
+from .provider_policy import FREE_ONLY, validate_provider_policy
 from . import task_compiler
 from . import timeline_delivery
 from .media_execution import (
@@ -126,6 +127,10 @@ def select_execution_providers(session, job, package, providers=None,
     if providers is None:
         providers = task_compiler.load_provider_registry(
             providers_path)
+    provider_policy = job.get("provider_policy", FREE_ONLY)
+    policy_errors = validate_provider_policy(provider_policy)
+    if policy_errors:
+        raise ExecutionOrchestratorError(policy_errors)
     commercial = bool(job.get("commercial_use"))
     selections = {}
     for packet in package.get("packets") or []:
@@ -135,6 +140,7 @@ def select_execution_providers(session, job, package, providers=None,
         provider_id, reason = task_compiler.match_provider_for_task(
             packet.get("task_type"), providers,
             commercial_use=commercial,
+            provider_policy=provider_policy,
             needs_clone=bool(
                 (packet.get("voice_binding") or {}).get("clone_voice")))
         selections[task_id] = {"provider_id": provider_id,

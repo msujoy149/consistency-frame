@@ -434,3 +434,14 @@ authoritative and live in the production profile.
 - No silent fallback: an unmatched provider, an unresolved user
   decision, a failed gate, or a missing voice profile is an
   explicit error or an explicit handoff, never a quiet substitute.
+
+
+## New production defaults: FREE_ONLY + mandatory film direction
+
+Every new job created by `create_production_job` records `provider_policy: FREE_ONLY` and `professional_direction_required: true`. Provider matching and execution selection admit only provider records with `cost_model: local-free`, `authorization_required: false`, and `privacy_transmission` beginning with `local-only`. A cloud API free tier, promotional credits, free trial, subscription, or unknown/zero-quoted API price is not a local-free provider. If no evidenced free provider can perform a task, it remains unmatched; no paid fallback is attempted.
+
+For a new job, `build_production_bundle` refuses analysis that omits `cinematography_standard: CF-CINEMA-1.0`. Existing validators then check every shot's full cinematic direction, and the bundle cross-reference check requires coverage of every Shot Plan shot. Only an explicit `legacy_compatibility=True` import may omit this contract; that import still uses FREE_ONLY routing.
+
+## Script-first and idea-first intake
+
+`prepare_script_generation_request` creates a deterministic handoff for the connected AI reasoning host. A supplied script becomes a verbatim-preserving ScriptContract request. An idea brief and/or reference assets become an idea-to-script request. The host must return a canonical `schemas/script-contract.json` result; the Brain validates it before `plan_script_to_production`. This function prepares the handoff and does not pretend an LLM has run.

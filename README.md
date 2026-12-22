@@ -47,6 +47,14 @@ sound, editing, grading, disclosure, and quality control. Nothing is left
 to chance, and nothing is left vague — every rule is a rule an AI can
 follow and a human can check.
 
+## Production defaults: free-only and director-level quality
+
+Every new production job uses **FREE_ONLY** routing. Only evidenced local tools with zero API cost, local-only data handling, and no provider credentials are eligible. Cloud free tiers, trials, promotional credits, subscriptions, paid APIs, and unknown-cost routes are excluded. If no suitable free provider is verified for a task, it remains blocked or is handed off honestly; the system never spends money or lowers the quality bar to force a result.
+
+Every new job also requires **CF-CINEMA-1.0** shot direction: emotion-to-camera motivation, composition, lens, focus, camera movement, lighting, exposure, colour, skin-tone protection, eyeline, screen direction, and continuity for every planned shot. Legacy imports may retain their old analysis contract, but new work cannot silently opt out.
+
+A production can start from a supplied script or from an idea and/or reference assets. With a script, dialogue is preserved verbatim unless rewriting is explicitly authorised. Without a script, Consistency Frame prepares an idea-to-script request for the connected AI reasoning host; that host writes the ScriptContract, after which the Brain validates and directs production. The runtime does not pretend to contain its own LLM.
+
 ## The Brain, the host, and the providers
 
 Consistency Frame is the **Central Brain** of a video production
