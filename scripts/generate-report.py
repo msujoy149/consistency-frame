@@ -9,15 +9,36 @@ is absent, tests are reported as NOT RUN — never as passed.
 
 Usage:
   python3 scripts/generate-report.py [--check] [--github-head <sha>]
-    [--base <sha>]
+    [--base <sha>] [--branch <name>] [--pr-number <n>]
+    [--remote-branch-head <sha>]
   --check exits 1 if the committed report differs from a fresh
   generation (used by CI).
-  --github-head records the GitHub branch head this report describes
-  (default: the CF_GITHUB_HEAD env var, else the current git HEAD).
+  --github-head pins the recorded remote head (see provenance below).
+  --remote-branch-head pins the live remote head explicitly;
+  --github-head is accepted as the same pin (the established flag).
+  --branch pins the branch name (needed on a detached HEAD, where
+  git records no branch); --pr-number (or CF_PR_NUMBER) records the
+  pull-request number, null when unknown — never invented.
   --base pins the manifest base commit this report describes
-  (default: the local origin/main ref). An explicit --base keeps the
-  manifest scope stable when a fetch moves the local origin/main
-  ref (P1-003-R1); the base is the P0 merge commit on main.
+  (default: the P0 merge commit on main, e1571db6...; the historical
+  default was the local origin/main ref, which a fetch can move —
+  P1-003-R1). An explicit --base keeps the manifest scope stable
+  when a fetch moves the local origin/main ref (P1-003-R1); the base
+  is the P0 merge commit on main.
+  Provenance (CF-WO-P1-006-R2-PREFLIGHT-R1): the report records the
+  build's provenance as separate fields — source_commit (the exact
+  local HEAD built from), source_tree, remote_branch_head (the actual
+  live head of the branch, via `git ls-remote origin <branch>`
+  verified against a fetch of the remote branch — never assumed, and
+  never the local HEAD by default), base_commit, branch, pr_number,
+  generated_at (the HEAD commit's time, NOT the wall clock) and
+  package_identity. A pinned remote head is still checked against
+  the live remote when the lookup succeeds; a pin that disagrees
+  with the live head fails closed. When source and remote head
+  differ, both are recorded plus a provenance_note (normal cases:
+  unpushed local commits, or the snapshot-push model where local
+  commit SHAs never appear in the remote history). The legacy
+  `commit` field is defined as the source commit at generation time.
   The remote head advances by one docs-only commit when the regenerated
   report is pushed; the delivery message states that final head.
 """
@@ -25,6 +46,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -71,16 +93,221 @@ def resolve_github_head(argv, environ, default_head: str) -> str:
 
 
 def resolve_base(argv) -> str:
-    """Manifest base commit: --base wins, else the local
-    origin/main ref (the historical default). An explicit --base
-    keeps the manifest scope stable when a fetch moves the local
-    origin/main ref — a fetch moved it in P1-003 and the manifest
-    silently shrank from 182 entries to 30 (P1-003-R1)."""
+    """Manifest base commit: --base wins, else CF_MANIFEST_BASE, else
+    DEFAULT_BASE (the P0 merge commit on main). The historical default
+    was the local origin/main ref; a fetch can move that ref — a fetch
+    moved it in P1-003 and the manifest silently shrank from 182
+    entries to 30 (P1-003-R1). Pinning the default to the base every
+    regen since P1-003 has passed explicitly keeps the manifest scope
+    stable."""
     if "--base" in argv:
         i = argv.index("--base")
         if i + 1 < len(argv) and argv[i + 1]:
             return argv[i + 1]
-    return git("rev-parse", "origin/main")
+    return os.environ.get("CF_MANIFEST_BASE") or DEFAULT_BASE
+
+
+# --- Release-manifest provenance (CF-WO-P1-006-R2-PREFLIGHT-R1) --------
+# The preflight package's manifest recorded one commit (the local HEAD
+# at generation time) with no distinction between local source and
+# remote head — and that commit does not exist in the remote PR history,
+# because this repo pushes via snapshot pushes (a push creates a NEW
+# remote commit with the same tree; local commit SHAs are not in the
+# remote history by design). The helpers below record provenance as
+# separate, clearly named fields and validate it before anything is
+# claimed. The same block lives in scripts/generate-build-report.py
+# (no shared module is in scope for this correction); the two copies
+# must stay in agreement — tests/test_reports.py checks both outputs
+# carry identical provenance values.
+PACKAGE_IDENTITY = "consistency-frame-p1-006-r2-preflight"
+DEFAULT_BASE = "e1571db68ed87fb973c45960a4a3e27e09ba0d06"
+
+
+def _run_git(args: list) -> tuple:
+    """Run git, returning (returncode, stdout). Never raises: a failed
+    lookup is a failed verification, not a crash."""
+    try:
+        proc = subprocess.run(["git", "-C", ROOT, *args],
+                              capture_output=True, text=True, timeout=120)
+        return proc.returncode, proc.stdout.strip()
+    except Exception:
+        return 1, ""
+
+
+def _flag_value(argv, flag: str):
+    if flag in argv:
+        i = argv.index(flag)
+        if i + 1 < len(argv) and argv[i + 1]:
+            return argv[i + 1]
+    return None
+
+
+def resolve_pr_number(argv, environ):
+    """Pull-request number: --pr-number wins, then the CF_PR_NUMBER
+    env var, else None (unknown — never invented). A non-numeric or
+    non-positive value is unknown, not a value to guess from."""
+    raw = _flag_value(argv, "--pr-number") or environ.get("CF_PR_NUMBER")
+    if raw is None or str(raw).strip() == "":
+        return None
+    try:
+        number = int(str(raw).strip())
+    except ValueError:
+        return None
+    return number if number > 0 else None
+
+
+def resolve_branch(argv, environ) -> str:
+    """Branch name: --branch wins, then CF_BRANCH, then the current
+    branch. On a detached HEAD the local branch name does not exist,
+    so a remote branch whose tip is this commit names it; otherwise
+    the literal "HEAD" (honest, not a guessed branch)."""
+    raw = _flag_value(argv, "--branch") or environ.get("CF_BRANCH")
+    if raw:
+        return raw
+    branch = git("rev-parse", "--abbrev-ref", "HEAD")
+    if branch and branch != "HEAD":
+        return branch
+    rc, out = _run_git(["branch", "-r", "--contains", "HEAD"])
+    if rc == 0:
+        for line in out.splitlines():
+            name = line.strip()
+            if name.startswith("origin/"):
+                return name[len("origin/"):]
+    return "HEAD"
+
+
+def fetch_remote_branch_head(branch: str, git_fn=None):
+    """Live remote head of `branch`: `git ls-remote origin <branch>`,
+    verified to match a fetch of the remote branch (`git fetch origin
+    <branch>` + `git rev-parse FETCH_HEAD`). Returns the 40-hex SHA,
+    or None when the remote head cannot be obtained or the two do not
+    agree. Never assumes: a value is returned only when ls-remote and
+    the fetched head match. `git_fn` is an injectable (returncode,
+    stdout) runner for tests; it defaults to _run_git."""
+    run = git_fn or _run_git
+    rc, out = run(["ls-remote", "origin", branch])
+    if rc != 0:
+        return None
+    remote = None
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[1] == f"refs/heads/{branch}":
+            remote = parts[0].strip()
+    if not remote or re.fullmatch(r"[0-9a-f]{40}", remote) is None:
+        return None
+    rc, _ = run(["fetch", "origin", branch])
+    if rc != 0:
+        return None
+    rc, fetched = run(["rev-parse", "FETCH_HEAD"])
+    if rc != 0 or fetched != remote:
+        return None
+    return remote
+
+
+def resolve_remote_branch_head(argv, environ, branch: str, git_fn=None):
+    """Remote branch head: --remote-branch-head wins, then
+    CF_REMOTE_BRANCH_HEAD, then --github-head / CF_GITHUB_HEAD (the
+    established pin for the known remote head), else a live
+    ls-remote + fetch verification. A pinned value is still checked
+    against the live remote when the lookup succeeds: a pin that
+    disagrees with the live head raises ValueError (fail closed)
+    instead of recording a stale head as the live one. Returns
+    (head_or_None, pinned_bool)."""
+    pin = (_flag_value(argv, "--remote-branch-head")
+           or environ.get("CF_REMOTE_BRANCH_HEAD")
+           or _flag_value(argv, "--github-head")
+           or environ.get("CF_GITHUB_HEAD"))
+    live = fetch_remote_branch_head(branch, git_fn=git_fn)
+    if pin:
+        if not isinstance(pin, str) \
+                or re.fullmatch(r"[0-9a-f]{40}", pin) is None:
+            raise ValueError(
+                f"pinned remote head is not a 40-char SHA: {pin!r}")
+        if live is not None and live != pin:
+            raise ValueError(
+                f"pinned remote head {pin} does not match the live "
+                f"remote head {live} for branch {branch}")
+        return pin, True
+    return live, False
+
+
+def _commit_exists(sha: str) -> bool:
+    rc, _ = _run_git(["cat-file", "-e", f"{sha}^{{commit}}"])
+    return rc == 0
+
+
+def build_provenance(argv, environ, head: str, base: str, branch: str,
+                     git_fn=None) -> dict:
+    """Assemble the release-manifest provenance record. The legacy
+    `commit` / `github_branch_head` fields are defined here, not
+    guessed elsewhere: `commit` is the source commit at generation
+    time, and `github_branch_head` is the verified live remote head
+    (or None when it could not be verified — never the local head).
+    Raises ValueError when the source or base commit does not exist
+    locally, or when a pinned remote head disagrees with the live
+    remote. `git_fn` is passed through to the live lookup for
+    tests."""
+    if not _commit_exists(head):
+        raise ValueError(f"source commit does not exist locally: {head}")
+    if not _commit_exists(base):
+        raise ValueError(f"base commit does not exist locally: {base}")
+    rc, tree = _run_git(["rev-parse", f"{head}^{{tree}}"])
+    source_tree = tree if rc == 0 and tree else "unknown"
+    remote, pinned = resolve_remote_branch_head(argv, environ, branch,
+                                                git_fn=git_fn)
+    pr_number = resolve_pr_number(argv, environ)
+    if remote is None:
+        provenance_note = (
+            "remote_branch_head could not be verified against the live "
+            "remote at generation time (ls-remote/fetch unavailable or "
+            "disagreeing); no remote provenance is claimed. "
+            f"source_commit {head} is the local HEAD only.")
+    elif remote == head:
+        provenance_note = (
+            f"source_commit {head} is the live remote head of {branch} "
+            "at generation time: the package was built from the remote "
+            "head itself.")
+    else:
+        parts = [
+            f"source_commit {head} is the exact local HEAD the package "
+            f"was built from; remote_branch_head {remote} is the live "
+            f"head of {branch} at generation time. The two are different "
+            "commits and neither is claimed to be the other."]
+        if source_tree != "unknown":
+            rc, remote_tree = _run_git(
+                ["rev-parse", f"{remote}^{{tree}}"])
+            if rc == 0 and remote_tree == source_tree:
+                parts.append(
+                    f"Both heads share tree {source_tree}, so the "
+                    "recorded content is identical and only the commit "
+                    "identity differs (snapshot-push model: a push "
+                    "creates a new remote commit with the same tree; "
+                    "local commit SHAs never appear in the remote "
+                    "history).")
+        rc, _ = _run_git(["merge-base", "--is-ancestor", remote, head])
+        if rc == 0:
+            rc, count = _run_git(
+                ["rev-list", "--count", f"{remote}..{head}"])
+            parts.append(
+                "The remote head is an ancestor of the source commit; "
+                f"{count or '?'} local commit(s) since then are unpushed.")
+        else:
+            parts.append(
+                "Local commits since the last push are unpushed and the "
+                "local history is not the remote history.")
+        provenance_note = " ".join(parts)
+    return {
+        "source_commit": head,
+        "source_tree": source_tree,
+        "remote_branch_head": remote,
+        "base_commit": base,
+        "branch": branch,
+        "pr_number": pr_number,
+        "package_identity": PACKAGE_IDENTITY,
+        "provenance_note": provenance_note,
+        "github_branch_head": remote,
+        "pinned_remote": pinned,
+    }
 
 
 def main() -> int:
@@ -90,10 +317,27 @@ def main() -> int:
     adapters = load("adapters.json")
     schema_files = sorted(f for f in os.listdir(os.path.join(ROOT, "schemas"))
                           if f.endswith(".json"))
-    branch = git("rev-parse", "--abbrev-ref", "HEAD")
+    branch = resolve_branch(sys.argv, os.environ)
     head = git("rev-parse", "HEAD")
     base = resolve_base(sys.argv)
-    github_head = resolve_github_head(sys.argv, os.environ, head)
+    try:
+        provenance = build_provenance(sys.argv, os.environ, head, base,
+                                      branch)
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    # The living report carries no schema constraint, so an unverified
+    # remote head is recorded as an explicit note (never as the local
+    # HEAD). The machine-readable manifest generator refuses to write
+    # in that case instead — see scripts/generate-build-report.py.
+    github_head = provenance["github_branch_head"]
+    github_head_display = (f"`{github_head}`" if github_head
+                           else "unverified (no remote provenance "
+                           "claimed — see Provenance)")
+    source_tree = provenance["source_tree"]
+    pr_number = provenance["pr_number"]
+    pr_display = str(pr_number) if pr_number is not None else "unknown"
+    provenance_note = provenance["provenance_note"]
     changed = git("diff", "--name-only", f"{base}...HEAD")
     if not changed:
         changed = git("diff", "--name-only", "HEAD")
@@ -192,9 +436,15 @@ video production/editing). See
 **Base branch/commit:** `main` / `{base}`
 **Feature branch:** `{branch}`
 **Head commit:** `{head}`
-**GitHub branch head:** `{github_head}` (remote head of `{branch}` at
-generation time; pushing this regenerated report advances the branch
-head by one docs-only commit — see `docs/implementation/BUILD_REPORT_P0.md` §12)
+**Source commit:** `{head}` (exact local HEAD this report was built from)
+**Source tree:** `{source_tree}`
+**GitHub branch head:** {github_head_display} (live remote head of
+`{branch}` at generation time, verified via ls-remote + fetch;
+pushing this regenerated report advances the branch head by one
+docs-only commit — see `docs/implementation/BUILD_REPORT_P0.md` §12)
+**Pull request:** `{pr_display}` (null when unknown — never invented)
+**Package identity:** `{PACKAGE_IDENTITY}`
+**Provenance:** {provenance_note}
 **Architecture/report version:** v2.4 P0 (work order CF-WO-P0-001, revised)
 **Previous report:** `docs/architecture/living-architecture-report-v2.3-p0.md` — the v2.3 baseline (retained, not rewritten).
 

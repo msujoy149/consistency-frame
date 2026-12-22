@@ -29,6 +29,8 @@ change tested.
 | `reference-learning.json` | Learning-candidate lifecycle (`OBSERVED → … → ACCEPTED → DEPRECATED`) |
 | `script-contract.json` | Script / scene / shot / performance contract (`VERBATIM_SCRIPT` default) |
 | `timeline-manifest.json` | **v2.3/v2.5** Editor-neutral timeline manifest — v2.5 (P0-007) adds video-clip + shot bindings, audio-clip + dialogue bindings, synchronization groups, and cross-reference validation; not a renderer |
+| `production-intake.json` | Idea-first or supplied-script handoff for the connected AI reasoning host |
+| `production-analysis.json` | Structured scene/shot/character/emotion/audio analysis, including CF-CINEMA-1.0 direction |
 | `scene-plan.json` | **v2.4/v2.5** Scene plan — scenes, beats, dramatic intent, emotion + intensity + transitions |
 | `shot-plan.json` | **v2.4/v2.5** Shot plan — framing, camera angle/movement, lighting per shot |
 | `performance-plan.json` | **v2.4/v2.5** Performance plan — per dialogue line: face, micro-expressions, gaze, posture, gesture, breathing, voice, lip-sync |

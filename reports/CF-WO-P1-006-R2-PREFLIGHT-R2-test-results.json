@@ -1,0 +1,209 @@
+{
+  "work_order": "CF-WO-P1-006-R2-PREFLIGHT-R2",
+  "date": "2026-12-22",
+  "local_targeted_suites": [
+    {
+      "suite": "tests/test_p1006_r2_image_to_video.py",
+      "checks": 90,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_p1006_r2_preflight_r1_auth.py",
+      "checks": 79,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_p1006_r2_preflight_r1_media.py",
+      "checks": 49,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_p1006_r2_preflight_r1_elements.py",
+      "checks": 34,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_p1006_r2_preflight.py",
+      "checks": 100,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_p1006_r2_preflight_storyboard.py",
+      "checks": 75,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_production_analysis.py",
+      "checks": 220,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_cinematic_direction.py",
+      "checks": 18,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_p1006_audio.py",
+      "checks": 59,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_task_compiler.py",
+      "checks": 118,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_production_orchestrator.py",
+      "checks": 178,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_p1006_project.py",
+      "checks": 73,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_p1006_assets.py",
+      "checks": 89,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_p1006_voice.py",
+      "checks": 38,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_p1006_timeline.py",
+      "checks": 45,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_p1006_delivery.py",
+      "checks": 64,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_p1006_e2e.py",
+      "checks": 16,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_provider_contracts.py",
+      "checks": 165,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_media_adapters.py",
+      "checks": 51,
+      "status": "PASS"
+    },
+    {
+      "suite": "tests/test_provider_url_security.py",
+      "checks": 170,
+      "status": "PASS"
+    }
+  ],
+  "total_targeted_checks": 1731,
+  "additional_checks": [
+    {
+      "command": "python tests/test_schemas.py",
+      "status": "PASS"
+    },
+    {
+      "command": "python scripts/validate-repo.py",
+      "status": "PASS"
+    },
+    {
+      "command": "python scripts/generate-registries.py --check",
+      "status": "PASS"
+    },
+    {
+      "command": "python scripts/generate-routing-catalog.py --check",
+      "status": "PASS"
+    },
+    {
+      "command": "python -m py_compile runtime/image_to_video.py runtime/provider_contracts.py runtime/task_compiler.py runtime/production_orchestrator.py runtime/cinematic_direction.py tests/test_cinematic_direction.py",
+      "status": "PASS"
+    },
+    {
+      "command": "python tests/test_media_execution.py",
+      "checks": 92,
+      "status": "PASS"
+    },
+    {
+      "command": "python tests/test_production_direction.py",
+      "status": "PASS"
+    }
+  ],
+  "not_passed_or_not_run": [
+    {
+      "suite": "tests/test_p1006_assembly.py",
+      "status": "TIMEOUT",
+      "note": "Local container execution timed out; not counted as PASS."
+    },
+    {
+      "suite": "tests/test_p1006_r1_character.py",
+      "status": "TIMEOUT",
+      "note": "Local container execution timed out; not counted as PASS."
+    },
+    {
+      "suite": "tests/run-tests.sh",
+      "status": "NOT_RUN_AS_FULL_SUITE",
+      "note": "Extracted source ZIP had no .git directory; git-dependent checks require CI/clone."
+    }
+  ],
+  "provider_calls": 0,
+  "paid_api_calls": 0,
+  "real_image_generation": 0,
+  "real_video_generation": 0,
+  "real_final_render": 0,
+  "pr_state_at_start": "open-draft-unmerged",
+  "gates": {
+    "gate_a": "not_approved",
+    "gate_b": "blocked"
+  },
+  "ci_attempts": [
+    {
+      "run_number": 284,
+      "run_id": 51021743731,
+      "url": "https://github.com/msujoy149/consistency-frame/actions/runs/51021743731",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": {
+        "p1-006-execution": "success",
+        "windows-compat (3.10)": "success",
+        "windows-compat (3.12)": "success",
+        "p0-validate": "failure"
+      },
+      "failure_root_cause": "release-manifest.json remained at the pre-R2 316-entry state: 14 existing paths had stale hashes/byte sizes and five new R2 files were absent. The P0 report-validation groups failed because test_reports.py exits non-zero on that shared manifest error. All other P0 checks in that job passed.",
+      "corrective_action": "Regenerated 321-entry manifest against the R2 source tree, refreshed build-report changed_files (323 entries including two intentional exclusions), detached CHECKSUMS, and updated test_reports.py provenance/count checks. Re-run in CI #285 required."
+    }
+  ],
+  "release_provenance": {
+    "source_commit": "dbc379dd6380fc2f7485747833254165ae13b11a",
+    "source_tree": "f70290a1fcd02c58444d9b1542a65371bd41b6aa",
+    "remote_branch_head": "dbc379dd6380fc2f7485747833254165ae13b11a",
+    "base_commit": "e1571db68ed87fb973c45960a4a3e27e09ba0d06",
+    "branch": "feat/cf-p1-004-universal-production-brain",
+    "pr_number": 5,
+    "generated_at_utc": "2026-12-22T09:25:07Z",
+    "manifest_entries": 321
+  },
+  "post_ci284_verification": {
+    "manifest_entries": 321,
+    "manifest_hash_size_checks": "321/321 PASS locally",
+    "detached_checksums": "3/3 PASS locally",
+    "test_reports_local": "all checks PASS except base_commit git-object existence, not runnable in extracted ZIP without .git",
+    "additional_local_checks": [
+      {
+        "command": "python tests/test_media_execution.py",
+        "checks": 92,
+        "status": "PASS"
+      },
+      {
+        "command": "python tests/test_production_direction.py",
+        "status": "PASS"
+      }
+    ]
+  }
+}
