@@ -44,8 +44,8 @@
     },
     {
       "path": "architecture/COMPANION_CAPABILITY_REGISTRY.yaml",
-      "sha256": "d1dc742bea4b224a1ab34d44e29dc8861b384a97db9f0054e8fc804b2222ca4a",
-      "bytes": 56792
+      "sha256": "ab61e75be41a8b95e709492043596b3ed9f0d69adc69c55200b89a9e33d6bc9d",
+      "bytes": 58098
     },
     {
       "path": "architecture/intent-modes.yaml",
@@ -344,8 +344,8 @@
     },
     {
       "path": "docs/runtime/PROVIDER_ADAPTERS.md",
-      "sha256": "4ba61a7e2a2cf330165760d92c976e128d40e93caf73cec1d53f718f93fa7918",
-      "bytes": 27019
+      "sha256": "ad5924ceaee210d04d33bf4da2545b9fe49075cb374511cce37d8e423bc024dc",
+      "bytes": 29202
     },
     {
       "path": "docs/runtime/SCRIPT_TO_PERFORMANCE_RUNTIME.md",
@@ -564,8 +564,8 @@
     },
     {
       "path": "registry/adapters.json",
-      "sha256": "9000b566dadb6bf42b7d3ca96e8b64b0215183fcdf0085d8f0ea1dc1fcdfdc47",
-      "bytes": 19473
+      "sha256": "78ed4da0a5cbc1bf3e64312acb4bd550ac6d6c30838152482975dd698abcd251",
+      "bytes": 20633
     },
     {
       "path": "registry/features.json",
@@ -574,8 +574,8 @@
     },
     {
       "path": "registry/providers.json",
-      "sha256": "93278f0ec45d8909c1c19d84d12ce1a0ec6664240983adf7b42c044b6eaacfd1",
-      "bytes": 33403
+      "sha256": "b30463523dbdd31ff454c71b352b406170765491955714ec4fda35eb385d0fc6",
+      "bytes": 34856
     },
     {
       "path": "registry/routing-catalog.json",
@@ -644,8 +644,8 @@
     },
     {
       "path": "runtime/media_adapters.py",
-      "sha256": "5d17f0bb16d832a701a570dabff1990d06090b8bfba3483ee5fc935ace004ae4",
-      "bytes": 145817
+      "sha256": "516ffba1cd48129db77efd620ddc5293a0fce81b6da01fc9c9d6c2f373f1ad0e",
+      "bytes": 155329
     },
     {
       "path": "runtime/media_execution.py",
@@ -944,8 +944,8 @@
     },
     {
       "path": "scripts/generate-registries.py",
-      "sha256": "01cc8836463f360ecc5ff6f9b9b949648fb646264717704b0bf5456409ce4dbf",
-      "bytes": 26105
+      "sha256": "d14aa5e2af73f2163fe505386505c3986e3e95a476015765c505a480415887b1",
+      "bytes": 26803
     },
     {
       "path": "scripts/generate-report.py",
@@ -1419,8 +1419,8 @@
     },
     {
       "path": "tests/test_media_adapters.py",
-      "sha256": "0c849d47519cd4ccb73526543f9cd761ef6b18fdd827b011a0f07f8d2a684718",
-      "bytes": 35668
+      "sha256": "37f9cd110e9cbc0233500af02ec644e7a447b2188b6fd0ec39c0f469d1d0d8f9",
+      "bytes": 39500
     },
     {
       "path": "tests/test_media_execution.py",
@@ -1594,7 +1594,7 @@
     },
     {
       "path": "tests/test_task_compiler.py",
-      "sha256": "bcbca6ec5675c63680cd540d9b08a0ef7aa4770ea154d7df4cc368ce3556a6d3",
+      "sha256": "efed98e32c2fcb7465084d7a653a030f8f1d35d3853ffe0d046874cf7a7079cb",
       "bytes": 50109
     },
     {
