@@ -216,9 +216,9 @@ def _packet_schema_group():
 
 def _provider_records_group():
     records = tc.load_provider_registry()
-    check("CF-P1-004-COMPILER: the default registry loads 14 "
-          "records",
-          len(records) == 14, f"got {len(records)}")
+    check("CF-P1-004-COMPILER: the default registry loads 16 "
+          "records including local ComfyUI candidates",
+          len(records) == 16, f"got {len(records)}")
     check("CF-P1-004-COMPILER: every registry record validates",
           all(tc.validate_provider_record(r) == [] for r in records),
           "a registry record failed validation")
@@ -232,6 +232,15 @@ def _provider_records_group():
           and by_id["provider-ffmpeg"]["commercial_use_approved"]
           is True
           and by_id["provider-voicestudio-omnivoice"]
+          ["commercial_use_approved"] is False)
+    check("CF-P1-004-COMPILER: ComfyUI candidates are recorded but not production-ready",
+          by_id["provider-comfyui-image"]["conformance"]["status"]
+          == "NOT_TESTED"
+          and by_id["provider-comfyui-video"]["conformance"]["status"]
+          == "NOT_TESTED"
+          and by_id["provider-comfyui-image"]
+          ["commercial_use_approved"] is False
+          and by_id["provider-comfyui-video"]
           ["commercial_use_approved"] is False)
 
     base = clone(records[0])

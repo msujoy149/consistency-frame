@@ -38,8 +38,8 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 from runtime.media_adapters import (  # noqa: E402
     PROVIDER_SECRET_ENV, PROVIDER_SPECS, HttpProviderAdapter,
-    OpenMontageAdapter, VoiceStudioAdapter, _redact, get_adapter,
-    probe_opentimelineio, resolve_provider_secret)
+    ComfyUILocalAdapter, OpenMontageAdapter, VoiceStudioAdapter,
+    _redact, get_adapter, probe_opentimelineio, resolve_provider_secret)
 from runtime.media_execution import MediaExecutionError  # noqa: E402
 
 failures = []
@@ -567,6 +567,127 @@ def factory_group(tmpdir):
           "provider-sora-video" not in PROVIDER_SPECS)
 
 
+def comfyui_group(tmpdir):
+    """CF-P1-005-COMFYUI: mock-tested loopback workflow lifecycle."""
+    workspace = os.path.join(tmpdir, "comfyui-workspace")
+    os.makedirs(os.path.join(workspace, "workflows"))
+    os.makedirs(os.path.join(workspace, "references"))
+    workflow = {
+        "1": {"class_type": "CLIPTextEncode",
+              "inputs": {"text": "{{CF_PROMPT}}"}},
+        "2": {"class_type": "KSampler",
+              "inputs": {"seed": "{{CF_SEED}}",
+                         "width": "{{CF_WIDTH}}",
+                         "height": "{{CF_HEIGHT}}"}},
+        "3": {"class_type": "SaveImage",
+              "inputs": {"filename_prefix": "{{CF_OUTPUT_PREFIX}}"}},
+    }
+    with open(os.path.join(workspace, "workflows", "image.json"),
+              "w", encoding="utf-8") as handle:
+        json.dump(workflow, handle)
+    image_bytes = bytes.fromhex(
+        "89504e470d0a1a0a0000000d494844520000000100000001"
+        "0802000000907753de0000000b49444154789c636000020000"
+        "050001a5f645400000000049454e44ae426082")
+    with open(os.path.join(workspace, "references", "ref.png"), "wb") as f:
+        f.write(image_bytes)
+
+    seen = {"submitted": None, "uploads": 0, "retrievals": 0}
+
+    def transport(method, url, *, headers=None, body=None):
+        if method == "GET" and url.endswith("/system_stats"):
+            return (200, {}, b"{}")
+        if method == "POST" and url.endswith("/upload/image"):
+            seen["uploads"] += 1
+            if b'name="image"' not in body or image_bytes not in body:
+                return (400, {}, b'{"error":"image missing"}')
+            return (200, {}, json.dumps({
+                "name": "ref.png", "subfolder": "", "type": "input"
+            }).encode("utf-8"))
+        if method == "POST" and url.endswith("/prompt"):
+            seen["submitted"] = json.loads(body.decode("utf-8"))
+            return (200, {}, b'{"prompt_id":"prompt-comfy-001"}')
+        if method == "GET" and url.endswith("/history/prompt-comfy-001"):
+            return (200, {}, json.dumps({
+                "prompt-comfy-001": {
+                    "status": {"completed": True, "status_str": "success",
+                               "messages": []},
+                    "outputs": {"3": {
+                        "images": [{"filename": "frame.png",
+                                    "subfolder": "", "type": "output"}]
+                    }},
+                }
+            }).encode("utf-8"))
+        if method == "GET" and url.startswith("http://127.0.0.1:8188/view?"):
+            seen["retrievals"] += 1
+            return (200, {"Content-Type": "image/png"}, image_bytes)
+        return (404, {}, b"not found")
+
+    adapter = get_adapter(
+        "provider-comfyui-image", workspace_root=workspace,
+        transport=transport)
+    packet = {"task_id": "exec-comfy-001",
+              "task_type": "image-generation",
+              "canonical_instruction": "a lighthouse at dawn"}
+    context = {
+        "execution_id": "exec-comfy-001",
+        "workflow_path": "workflows/image.json",
+        "reference_image_paths": ["references/ref.png"],
+        "width": 512, "height": 768, "seed": 17,
+    }
+    request = adapter.prepare(packet, context)
+    submitted = adapter.submit(request, context)
+    check("CF-P1-005-COMFYUI: local image workflow submission accepted",
+          submitted.get("completed") is False
+          and submitted.get("provider_job_id") == "prompt-comfy-001")
+    workflow_payload = seen["submitted"]["prompt"]
+    check("CF-P1-005-COMFYUI: placeholders are filled without losing JSON number types",
+          workflow_payload["1"]["inputs"]["text"] == "a lighthouse at dawn"
+          and workflow_payload["2"]["inputs"]["seed"] == 17
+          and type(workflow_payload["2"]["inputs"]["width"]) is int
+          and workflow_payload["2"]["inputs"]["width"] == 512
+          and workflow_payload["2"]["inputs"]["height"] == 768
+          and workflow_payload["3"]["inputs"]["filename_prefix"]
+          == "consistency-frame-exec-comfy-001")
+    check("CF-P1-005-COMFYUI: local reference image uploads and binds",
+          seen["uploads"] == 1
+          and workflow_payload["1"]["inputs"]["text"]
+          == "a lighthouse at dawn")
+    polled = adapter.poll("prompt-comfy-001", context)
+    check("CF-P1-005-COMFYUI: local history polling collects output refs",
+          polled.get("completed") is True
+          and len(polled["output"]["output_refs"]) == 1)
+    output_ref = polled["output"]["output_refs"][0]
+    output_path = adapter.retrieve(
+        "prompt-comfy-001", output_ref, context)
+    artifact = adapter.verify_output(output_path, packet, context)
+    check("CF-P1-005-COMFYUI: retrieved image is verified in workspace",
+          artifact.get("bytes") == len(image_bytes)
+          and artifact.get("sha256") == hashlib.sha256(
+              image_bytes).hexdigest()
+          and os.path.isfile(output_path)
+          and seen["retrievals"] == 1)
+    expect_error("CF-P1-005-COMFYUI: global interrupt is never used as per-job cancel",
+                 lambda: adapter.cancel("prompt-comfy-001", context))
+    expect_error("CF-P1-005-COMFYUI: remote ComfyUI URLs are refused",
+                 lambda: get_adapter(
+                     "provider-comfyui-image", workspace_root=workspace,
+                     base_url="http://192.168.1.4:8188",
+                     transport=transport))
+    expect_error("CF-P1-005-COMFYUI: unsafe workflow path is refused",
+                 lambda: get_adapter(
+                     "provider-comfyui-image", workspace_root=workspace,
+                     transport=transport).prepare(
+                         packet, {"workflow_path": "../outside.json"}))
+    video = get_adapter(
+        "provider-comfyui-video", workspace_root=workspace,
+        transport=transport)
+    check("CF-P1-005-COMFYUI: image and video provider identities stay separate",
+          isinstance(adapter, ComfyUILocalAdapter)
+          and video.provider_id == "provider-comfyui-video"
+          and video.capabilities()["task_types"] == ["video-generation"])
+
+
 def main():
     tmpdir = tempfile.mkdtemp(prefix="cf-p1-005-adapters-")
     voicestudio_group(tmpdir)
@@ -575,6 +696,7 @@ def main():
     credentials_group()
     http_provider_group(tmpdir)
     factory_group(tmpdir)
+    comfyui_group(tmpdir)
     print(f"--- CF-P1-005-ADAPTERS: {_checks[0]} checks, "
           f"{len(failures)} failures ---")
     if failures:

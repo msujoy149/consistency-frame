@@ -445,3 +445,65 @@ For a new job, `build_production_bundle` refuses analysis that omits `cinematogr
 ## Script-first and idea-first intake
 
 `prepare_script_generation_request` creates a deterministic handoff for the connected AI reasoning host. A supplied script becomes a verbatim-preserving ScriptContract request. An idea brief and/or reference assets become an idea-to-script request. The host must return a canonical `schemas/script-contract.json` result; the Brain validates it before `plan_script_to_production`. This function prepares the handoff and does not pretend an LLM has run.
+
+
+## Local reasoning-host execution — Ollama
+
+LocalOllamaReasoningHost connects the intake handoff to an already-running
+Ollama instance on an explicit loopback address (127.0.0.1 or ::1).
+It never pulls a model, calls a cloud model, reads an API key, or silently
+falls back to a remote service. The configured model must already appear in
+Ollama's local /api/tags response; model names marked as cloud are refused.
+
+The host accepts the deterministic request from
+prepare_script_generation_request(session, job, ...) and requests a
+structured response conforming to the repository's canonical ScriptContract,
+ProductionProfile, ScenePlan, ShotPlan, PerformancePlan and
+ProductionAnalysis schemas. It then invokes the existing validators,
+requires CF-CINEMA-1.0 on every shot, checks cross-plan/project references,
+and returns the validated planning records. It does not start media
+execution or advance any G1–G6 gate.
+
+Reference input currently supported by this bridge:
+
+- PNG, JPEG and WEBP images are sent as local vision inputs.
+- Video is inspected locally with ffprobe and three chronological
+  keyframes are sampled with FFmpeg. This is keyframe review, not a claim
+  that the model inspected every frame or understood continuous motion.
+- UTF-8 text/Markdown/CSV/JSON/YAML documents can be read as reference text.
+- Audio transcription and PDF/OCR are deliberately refused until separately
+  verified local ASR/document pipelines are installed. No cloud transcription
+  or OCR fallback is attempted.
+
+Example:
+
+~~~python
+from runtime.production_orchestrator import (
+    prepare_script_generation_request, LocalOllamaReasoningHost,
+)
+
+request = prepare_script_generation_request(
+    session, job,
+    idea_brief="A lighthouse keeper makes a difficult choice.",
+    reference_assets=[
+        {"path": "references/lighthouse.png", "media_type": "image"}
+    ],
+    language="English",
+    target_duration_seconds=60,
+    audience="general",
+)
+host = LocalOllamaReasoningHost(model="YOUR_INSTALLED_LOCAL_MODEL")
+result = host.generate_and_plan(
+    session, job, request,
+    workspace_root=workspace_root,
+    store_root=private_production_store,
+)
+# result.status is PLANNED only when schema validation, deterministic
+# skill routing and production-task compilation all succeed. Otherwise
+# inspect the returned NEEDS_* handoff; never auto-approve it.
+~~~
+
+A model that cannot follow the supplied JSON schema, lacks vision support for
+image references, or omits a complete shot direction is rejected. The model
+must be installed and started by the user; installation and model licensing
+are not silently assumed by this runtime.

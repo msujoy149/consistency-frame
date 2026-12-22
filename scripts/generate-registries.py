@@ -393,6 +393,33 @@ ADAPTERS = [
      "none recorded in this account",
      "editing/rendering inside Adobe Premiere Pro (application)",
      "2026-11-22", "none in P0", "untested"),
+    ("adapter-comfyui-local", "ComfyUI (local API workflow adapter)",
+     "provider", "HOST_RUNTIME", "NOT_TESTED", "NOT_TESTED",
+     "Loopback-only API workflow execution; requires a user-installed "
+     "ComfyUI instance, workflow, checkpoint and custom nodes. Every "
+     "model/custom-node licence must be independently reviewed; "
+     "no commercial clearance or live render evidence exists. "
+     "Per-prompt cancellation is unsupported because /interrupt is global.",
+     "Mocked HTTP lifecycle tests only; no live ComfyUI render.",
+     "local image/video workflow submission, polling and output retrieval",
+     "2026-12-22",
+     "tests/test_media_adapters.py (CF-P1-005-COMFYUI mocked lifecycle); "
+     "no live model render",
+     "untested"),
+    ("adapter-ollama-local", "Ollama (local Director Brain reasoning host)",
+     "host", "HOST_RUNTIME", "NOT_TESTED", "NOT_TESTED",
+     "Loopback-only local reasoning bridge. Requires an already-installed "
+     "Ollama model; it never downloads or pulls models and never falls back "
+     "to cloud. Mocked API tests only; JSON-schema compliance, vision model "
+     "quality, hardware performance and live local reasoning are not "
+     "conformance-tested.",
+     "Mocked /api/tags and /api/chat contract tests only; no live model run.",
+     "idea/script-to-validated ScriptContract, production plans, deterministic "
+     "skill routing and task compilation; does not render media",
+     "2026-12-22",
+     "tests/test_production_orchestrator.py (CF-P1-004-INTAKE mocked Ollama); "
+     "no live local model run",
+     "untested"),
 ]
 
 

@@ -34,6 +34,7 @@ from runtime.local_session import (  # noqa: E402
     close_session, is_active_session, load_or_create_profile,
     start_session)
 from runtime.production_orchestrator import (  # noqa: E402
+    LocalOllamaReasoningHost, LocalReasoningHostError,
     ProductionOrchestratorError, create_production_job,
     build_production_bundle, build_qc_correction_tasks,
     compile_provider_tasks, evaluate_production_gate, job_hash,
@@ -81,6 +82,57 @@ def load_fixture(name):
 
 def short_analysis():
     return load_fixture("production-analysis-short.json")
+
+def _cf_cinematic_direction():
+    return {
+        "emotion": "hesitation resolving into determination",
+        "emotional_intensity": 7,
+        "emotion_to_camera_rationale": "A restrained frame keeps the choice intimate.",
+        "audience_effect": "The audience reads the character's decision.",
+        "camera_movement": "static",
+        "camera_motivation": "Hold still so the emotional choice can land.",
+        "camera_start_state": "medium close-up, eye-level, balanced thirds",
+        "camera_end_state": "medium close-up, eye-level, balanced thirds",
+        "camera_timing": "hold through the decision beat",
+        "camera_speed": "static",
+        "camera_easing": "linear",
+        "composition": "rule of thirds with clear eyeline space",
+        "focal_length_mm": 50,
+        "lens_intent": "natural perspective without facial distortion",
+        "focus_target": "protagonist near eye",
+        "focus_behavior": "locked",
+        "focus_rationale": "Keep the emotional focus on the speaking character.",
+        "lighting_source": "soft motivated morning skylight",
+        "lighting_direction": "camera-left at 45 degrees",
+        "lighting_quality": "large diffused but directional source",
+        "fill_strategy": "low-ratio bounce preserving facial shape",
+        "rim_strategy": "subtle environmental separation",
+        "key_light_temperature_kelvin": 5400,
+        "colour_look": "natural warm morning highlights and neutral shadows",
+        "white_balance_kelvin": 5200,
+        "exposure_strategy": "protect skin highlights and retain shadow detail",
+        "highlight_rolloff": "soft highlight shoulder",
+        "shadow_detail": "natural texture without crushed blacks",
+        "skin_tone_reference": "approved character reference under neutral light",
+        "skin_tone_protection": "preserve natural undertone and hue",
+        "screen_direction": "consistent left-to-right geography",
+        "eyeline_axis": "match the established scene eyeline",
+        "continuity_notes": "preserve wardrobe, prop, pose and light direction",
+        "photorealism_notes": "natural pores and physically plausible motion",
+        "natural_skin_texture": True,
+        "no_waxy_skin": True,
+        "no_beauty_filter": True,
+        "provenance": "INFERRED_FOR_PRODUCTION",
+    }
+
+
+def _strict_short_analysis():
+    value = short_analysis()
+    value["cinematography_standard"] = "CF-CINEMA-1.0"
+    for direction in value["shot_direction"]:
+        direction["cinematic_direction"] = _cf_cinematic_direction()
+    return value
+
 
 
 def long_analysis():
@@ -1546,6 +1598,99 @@ def _script_generation_intake_group():
                  lambda: prepare_script_generation_request(
                      session, job, reference_assets=[{
                          "path": "../private/secret.png", "media_type": "image"}]))
+
+    # The local Ollama bridge accepts only an installed loopback model.
+    local_root = tempfile.mkdtemp(prefix="cf-local-ollama-")
+    os.makedirs(os.path.join(local_root, "references"))
+    image_bytes = bytes.fromhex(
+        "89504e470d0a1a0a0000000d494844520000000100000001"
+        "0802000000907753de0000000b49444154789c636000020000"
+        "050001a5f645400000000049454e44ae426082")
+    with open(os.path.join(local_root, "references", "ref.png"), "wb") as f:
+        f.write(image_bytes)
+    model_output = {
+        "script_contract": T.script(),
+        "production_profile": T.profile(),
+        "scene_plan": T.draft()["scene_plan"],
+        "shot_plan": T.draft()["shot_plan"],
+        "performance_plan": T.draft()["performance_plan"],
+        "audio_plan": T.draft()["audio_plan"],
+        "editing_plan": T.draft()["editing_plan"],
+        "character_voice_binding": T.draft()["character_voice_binding"],
+        "character_voice_bindings": T.draft()["character_voice_bindings"],
+        "production_analysis": _strict_short_analysis(),
+        "source_script_echo": "",
+    }
+    seen_requests = []
+
+    def local_transport(method, url, *, data=None, headers=None):
+        if method == "GET" and url.endswith("/api/tags"):
+            return (200, {}, json.dumps({
+                "models": [{"name": "director-test:latest",
+                            "model": "director-test:latest"}]
+            }).encode("utf-8"))
+        seen_requests.append(json.loads(data.decode("utf-8")))
+        return (200, {}, json.dumps({
+            "message": {"role": "assistant",
+                        "content": json.dumps(model_output)}
+        }).encode("utf-8"))
+
+    idea_request = prepare_script_generation_request(
+        session, job, idea_brief="A riverbank decision story.",
+        reference_assets=[{"path": "references/ref.png",
+                           "media_type": "image"}],
+        language="English", target_duration_seconds=45)
+    host = LocalOllamaReasoningHost(
+        model="director-test:latest", http_client=local_transport)
+    generated = host.generate(
+        session, job, idea_request, workspace_root=local_root)
+    check("CF-P1-004-INTAKE: local Ollama validates complete Director Brain contracts",
+          generated["status"] == "VALIDATED_FOR_PRODUCTION_PLANNING"
+          and generated["provider_policy"] == "FREE_ONLY"
+          and generated["production_analysis"]["cinematography_standard"]
+          == "CF-CINEMA-1.0")
+    check("CF-P1-004-INTAKE: image references are attached to local vision request",
+          generated["reference_images_sent"] == 1
+          and len(seen_requests) == 1
+          and len(seen_requests[0]["messages"][-1]["images"]) == 1
+          and seen_requests[0]["stream"] is False
+          and seen_requests[0]["model"] == "director-test:latest")
+    check("CF-P1-004-INTAKE: local host does not advance production gates",
+          generated["media_execution_started"] is False
+          and generated["gates_advanced"] is False
+          and job["state"] == "INTAKE")
+
+    # Canonical JSON ScriptContract input is not rewritten.
+    canonical_script = json.dumps(T.script(), ensure_ascii=False)
+    script_request = prepare_script_generation_request(
+        session, job, script_text=canonical_script)
+    script_output = clone(model_output)
+    script_output["source_script_echo"] = canonical_script
+    old_response = clone(model_output)
+    model_output.clear()
+    model_output.update(script_output)
+    try:
+        generated_script = host.generate(
+            session, job, script_request, workspace_root=local_root)
+        check("CF-P1-004-INTAKE: JSON ScriptContract input is preserved exactly",
+              generated_script["script_contract"] == T.script())
+    finally:
+        model_output.clear()
+        model_output.update(old_response)
+
+    expect_error("CF-P1-004-INTAKE: non-loopback reasoning URLs are refused",
+                 lambda: LocalOllamaReasoningHost(
+                     model="director-test:latest",
+                     base_url="http://192.168.1.20:11434",
+                     http_client=local_transport))
+    expect_error("CF-P1-004-INTAKE: audio references require a verified local ASR route",
+                 lambda: host.generate(
+                     session, job,
+                     prepare_script_generation_request(
+                         session, job, idea_brief="Audio reference test.",
+                         reference_assets=[{"path": "references/ref.png",
+                                            "media_type": "audio"}]),
+                     workspace_root=local_root))
     close_session(session)
 def main():
     _script_generation_intake_group()

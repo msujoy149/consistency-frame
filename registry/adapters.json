@@ -1,10 +1,10 @@
 {
-  "count": 15,
+  "count": 17,
   "note": "No adapter is marked 'supported' in P0: a capability is supported only after a real conformance test passes. adapter-muse is conformance VERIFIED (CF-P0-ADAPTER-001, 2026-11-26) and adapter-ffmpeg is conformance VERIFIED (CF-P1-005-FFMPEG, 2026-11-27); adapter-openmontage is conformance VERIFIED by a manual adapter run 2026-11-27 (no automated test id); every other adapter here is 'untested' (conformance NOT_TESTED) or 'planned'.",
   "records": [
     {
       "adapter_id": "adapter-muse",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "tests/test_muse_adapter_conformance.py (CF-P0-ADAPTER-001, 20 checks, passed 2026-11-26)",
@@ -18,7 +18,7 @@
       "limitations": [
         "No documented native custom-SKILL.md install flow (Meta Help Centre). Use the versioned knowledge pack / uploaded workspace files instead. Knowledge-pack availability in a Muse workspace conformance-tested here (CF-P0-ADAPTER-001, 2026-11-26)."
       ],
-      "media_execution": "none \u2014 directs companions/providers only; generates no video or audio itself",
+      "media_execution": "none — directs companions/providers only; generates no video or audio itself",
       "name": "Muse (Meta)",
       "native_skill_install": "UNSUPPORTED",
       "privacy": "private assets stay in the private overlay; never committed",
@@ -27,7 +27,7 @@
     },
     {
       "adapter_id": "adapter-claude-code",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "none in P0",
@@ -41,7 +41,7 @@
       "limitations": [
         "Plugin marketplace files exist (.claude-plugin/marketplace.json). Loaded skill version, precedence and permissions have not been conformance-tested here."
       ],
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "Claude Code",
       "native_skill_install": "NOT_TESTED",
       "privacy": "private assets stay in the private overlay; never committed",
@@ -50,7 +50,7 @@
     },
     {
       "adapter_id": "adapter-codex",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "none in P0",
@@ -64,7 +64,7 @@
       "limitations": [
         "Plugin manifest exists (plugin.json, .codex-plugin/plugin.json). Loading behaviour has not been conformance-tested here."
       ],
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "Codex",
       "native_skill_install": "NOT_TESTED",
       "privacy": "private assets stay in the private overlay; never committed",
@@ -73,7 +73,7 @@
     },
     {
       "adapter_id": "adapter-gemini-cli",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "none in P0",
@@ -87,7 +87,7 @@
       "limitations": [
         "Extension manifest exists (gemini-extension.json). Workspace/user/extension precedence has not been conformance-tested here."
       ],
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "Gemini CLI",
       "native_skill_install": "NOT_TESTED",
       "privacy": "private assets stay in the private overlay; never committed",
@@ -96,7 +96,7 @@
     },
     {
       "adapter_id": "adapter-antigravity",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "none in P0",
@@ -110,7 +110,7 @@
       "limitations": [
         "Skills in .agents/skills/, rules in AGENTS.md / GEMINI.md. Actual discovery in the installed Antigravity version has not been tested here."
       ],
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "Antigravity",
       "native_skill_install": "NOT_TESTED",
       "privacy": "private assets stay in the private overlay; never committed",
@@ -119,7 +119,7 @@
     },
     {
       "adapter_id": "adapter-chatgpt",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "none in P0",
@@ -133,7 +133,7 @@
       "limitations": [
         "Skills uploaded via the Skills tab (per docs/06). Upload/loading behaviour has not been conformance-tested here."
       ],
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "ChatGPT",
       "native_skill_install": "NOT_TESTED",
       "privacy": "private assets stay in the private overlay; never committed",
@@ -142,7 +142,7 @@
     },
     {
       "adapter_id": "adapter-claude",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "none in P0",
@@ -156,7 +156,7 @@
       "limitations": [
         "Knowledge pack (Brain Instructions + Skills + Project Context + Workflow Contracts) is the intended path for hosts without a native install; it has not been tried in this account."
       ],
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "Claude",
       "native_skill_install": "NOT_TESTED",
       "privacy": "private assets stay in the private overlay; never committed",
@@ -165,7 +165,7 @@
     },
     {
       "adapter_id": "adapter-cursor",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "none in P0",
@@ -179,7 +179,7 @@
       "limitations": [
         "Knowledge pack is the intended path; it has not been tried in this account."
       ],
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "Cursor",
       "native_skill_install": "NOT_TESTED",
       "privacy": "private assets stay in the private overlay; never committed",
@@ -188,7 +188,7 @@
     },
     {
       "adapter_id": "adapter-copilot",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "none in P0",
@@ -202,7 +202,7 @@
       "limitations": [
         "Knowledge pack is the intended path; it has not been tried in this account."
       ],
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "GitHub Copilot",
       "native_skill_install": "NOT_TESTED",
       "privacy": "private assets stay in the private overlay; never committed",
@@ -211,7 +211,7 @@
     },
     {
       "adapter_id": "adapter-opencode",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "none in P0",
@@ -225,7 +225,7 @@
       "limitations": [
         "Documented .opencode/skills path exists in OpenCode docs; no manifest or conformance test exists in this repo. Planned, not tested."
       ],
-      "media_execution": "none evidenced \u2014 no record of this host generating media in this account",
+      "media_execution": "none evidenced — no record of this host generating media in this account",
       "name": "OpenCode",
       "native_skill_install": "NOT_TESTED",
       "privacy": "private assets stay in the private overlay; never committed",
@@ -234,7 +234,7 @@
     },
     {
       "adapter_id": "adapter-voicestudio",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "none in P0",
@@ -257,7 +257,7 @@
     },
     {
       "adapter_id": "adapter-openmontage",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "manual adapter run 2026-11-27 (no automated test id): OpenMontageAdapter.submit rendered animated-reel-20s, output evidence/p1005/om-adapter-run/outputs/exec-om-test-001.mp4",
@@ -269,7 +269,7 @@
       "kind": "provider",
       "licence_notes": "component licences intact (see LICENSE and component licences)",
       "limitations": [
-        "Long-form video assembly component (AGPL-3.0). The adapter submits only the verified render entry (render_demo.py for a named demo composition); a production pipeline render has no verified entry and fails closed. No automated conformance test exists \u2014 verification is a manual adapter run, see evidence."
+        "Long-form video assembly component (AGPL-3.0). The adapter submits only the verified render entry (render_demo.py for a named demo composition); a production pipeline render has no verified entry and fails closed. No automated conformance test exists — verification is a manual adapter run, see evidence."
       ],
       "media_execution": "long-form video assembly (pipeline render)",
       "name": "OpenMontage (bundled component)",
@@ -280,7 +280,7 @@
     },
     {
       "adapter_id": "adapter-ffmpeg",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "tests/test_ffmpeg_adapter.py (CF-P1-005-FFMPEG, 28 checks, passed 2026-11-27)",
@@ -292,7 +292,7 @@
       "kind": "tool",
       "licence_notes": "component licences intact (see LICENSE and component licences)",
       "limitations": [
-        "Deterministic media probing/transcoding (technical operations only \u2014 probe, transcode, concat). Conformance-tested in P1-005 (CF-P1-005-FFMPEG, 2026-11-27); binary presence alone is not a conformance test."
+        "Deterministic media probing/transcoding (technical operations only — probe, transcode, concat). Conformance-tested in P1-005 (CF-P1-005-FFMPEG, 2026-11-27); binary presence alone is not a conformance test."
       ],
       "media_execution": "media probing, transcoding, concatenation",
       "name": "FFmpeg / ffprobe",
@@ -303,7 +303,7 @@
     },
     {
       "adapter_id": "adapter-opentimelineio",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "none in P0",
@@ -315,9 +315,9 @@
       "kind": "tool",
       "licence_notes": "component licences intact (see LICENSE and component licences)",
       "limitations": [
-        "Candidate for editorial interchange only: clips, timing, tracks, transitions, markers, external media references. NOT a renderer or media container. Not installed or tested in P0 \u2014 planned."
+        "Candidate for editorial interchange only: clips, timing, tracks, transitions, markers, external media references. NOT a renderer or media container. Not installed or tested in P0 — planned."
       ],
-      "media_execution": "none \u2014 editorial interchange only, not a renderer",
+      "media_execution": "none — editorial interchange only, not a renderer",
       "name": "OpenTimelineIO",
       "native_skill_install": "NOT_TESTED",
       "privacy": "private assets stay in the private overlay; never committed",
@@ -326,7 +326,7 @@
     },
     {
       "adapter_id": "adapter-premiere-uxp",
-      "authentication": "none (local files) \u2014 provider keys, where needed, are never set by setup.sh",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
       "capabilities": [],
       "conformance": {
         "evidence": "none in P0",
@@ -338,7 +338,7 @@
       "kind": "editor",
       "licence_notes": "component licences intact (see LICENSE and component licences)",
       "limitations": [
-        "Application-specific editing integration requires a version-tested API. No adapter code or test exists in P0 \u2014 planned."
+        "Application-specific editing integration requires a version-tested API. No adapter code or test exists in P0 — planned."
       ],
       "media_execution": "editing/rendering inside Adobe Premiere Pro (application)",
       "name": "Adobe Premiere Pro (UXP)",
@@ -346,6 +346,52 @@
       "privacy": "private assets stay in the private overlay; never committed",
       "status": "untested",
       "usage": "none recorded in this account"
+    },
+    {
+      "adapter_id": "adapter-comfyui-local",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
+      "capabilities": [],
+      "conformance": {
+        "evidence": "tests/test_media_adapters.py (CF-P1-005-COMFYUI mocked lifecycle); no live model render",
+        "last_verified": "2026-12-22",
+        "status": "NOT_TESTED",
+        "test_id": ""
+      },
+      "integration": "HOST_RUNTIME",
+      "kind": "provider",
+      "licence_notes": "component licences intact (see LICENSE and component licences)",
+      "limitations": [
+        "Loopback-only API workflow execution; requires a user-installed ComfyUI instance, workflow, checkpoint and custom nodes. Every model/custom-node licence must be independently reviewed; no commercial clearance or live render evidence exists. Per-prompt cancellation is unsupported because /interrupt is global."
+      ],
+      "media_execution": "local image/video workflow submission, polling and output retrieval",
+      "name": "ComfyUI (local API workflow adapter)",
+      "native_skill_install": "NOT_TESTED",
+      "privacy": "private assets stay in the private overlay; never committed",
+      "status": "untested",
+      "usage": "Mocked HTTP lifecycle tests only; no live ComfyUI render."
+    },
+    {
+      "adapter_id": "adapter-ollama-local",
+      "authentication": "none (local files) — provider keys, where needed, are never set by setup.sh",
+      "capabilities": [],
+      "conformance": {
+        "evidence": "tests/test_production_orchestrator.py (CF-P1-004-INTAKE mocked Ollama); no live local model run",
+        "last_verified": "2026-12-22",
+        "status": "NOT_TESTED",
+        "test_id": ""
+      },
+      "integration": "HOST_RUNTIME",
+      "kind": "host",
+      "licence_notes": "Ollama application/runtime licence and each model's own licence are independent; review the exact model before use.",
+      "limitations": [
+        "Loopback-only local reasoning bridge. Requires an already-installed Ollama model; it never downloads or pulls models and never falls back to cloud. Mocked API tests only; JSON-schema compliance, vision model quality, hardware performance and live local reasoning are not conformance-tested."
+      ],
+      "media_execution": "idea/script-to-validated ScriptContract, production plans, deterministic skill routing and task compilation; does not render media",
+      "name": "Ollama (local Director Brain reasoning host)",
+      "native_skill_install": "NOT_TESTED",
+      "privacy": "private assets stay in the private overlay; never committed",
+      "status": "untested",
+      "usage": "Mocked /api/tags and /api/chat contract tests only; no live model run."
     }
   ],
   "registry": "adapters",

@@ -599,6 +599,24 @@ separate private overlay (see
 [`characters/README.md`](characters/README.md) and
 [`docs/07-character-registry.md`](docs/07-character-registry.md)).
 
+## Local Director Brain and media engines
+
+The production planner can connect to an already-running local Ollama
+instance through LocalOllamaReasoningHost. Install Ollama and a suitable
+local instruction/vision model yourself; the bridge checks that the model is
+already installed and does not download it. Only loopback endpoints are
+allowed. It can pass local image references, sampled video keyframes and
+supported UTF-8 reference documents into the reasoning request, then validates
+the returned production contracts before planning.
+
+For local image/video rendering, an optional ComfyUILocalAdapter can
+submit saved API-format workflows to a ComfyUI instance. This adapter is
+currently a NOT_TESTED candidate: it is not routed into production until
+a real model render, hardware check and full model/custom-node licence review
+are complete. Install the selected models and custom nodes yourself. No
+paid fallback or automatic download occurs. Audio reference transcription
+and PDF/OCR remain blocked until a verified local pipeline is registered.
+
 ## Voice
 
 Voice work runs through VoiceStudio, bundled as a component

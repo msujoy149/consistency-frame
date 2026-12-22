@@ -752,3 +752,51 @@ providers:
       evidence: "audited against the current official music-generation docs 2026-11-27 (Lyria 3.5 + lyria-3-clip-preview, SynthID watermark); no live paid call made"
       last_verified: "2026-11-27"
     evidence: "audited against the current official music-generation docs 2026-11-27 (Lyria 3.5 + lyria-3-clip-preview, SynthID watermark); no live paid call made"
+  - provider_id: provider-comfyui-image
+    schema_version: "2.5"
+    provider_type: image-generation
+    operations: [generate-image]
+    input_constraints: ["saved ComfyUI API workflow; already-installed local checkpoint/custom nodes; optional PNG/JPEG/WEBP references"]
+    output_constraints: ["image output from the selected local workflow; model quality and commercial eligibility are not certified"]
+    reference_image_capability: true
+    character_reference_capability: true
+    audio_capability: false
+    native_camera_controls: []
+    native_motion_controls: []
+    cost_model: local-free
+    authorization_required: false
+    privacy_transmission: local-only; loopback ComfyUI only
+    licence: "ComfyUI application GPL-3.0; each checkpoint, LoRA, VAE, custom node and workflow requires independent review"
+    commercial_use_approved: false
+    commercial_use_reason: unverified; model and dependency licence chain not cleared
+    adapter_version: local-api-workflow-v1
+    conformance:
+      status: NOT_TESTED
+      test_id: ""
+      evidence: "mock HTTP lifecycle tests only; no live ComfyUI model render or hardware conformance run"
+      last_verified: "2026-12-22"
+    evidence: "runtime/media_adapters.py ComfyUILocalAdapter; registry remains NOT_TESTED until a live local render is validated"
+  - provider_id: provider-comfyui-video
+    schema_version: "2.5"
+    provider_type: video-generation
+    operations: [generate-video]
+    input_constraints: ["saved ComfyUI API video workflow; already-installed local video model/custom nodes; optional first-frame PNG/JPEG/WEBP references"]
+    output_constraints: ["MP4/WEBM/MOV output from the selected workflow; audio, lip-sync, native camera control and character consistency are not assumed"]
+    reference_image_capability: true
+    character_reference_capability: true
+    audio_capability: false
+    native_camera_controls: []
+    native_motion_controls: []
+    cost_model: local-free
+    authorization_required: false
+    privacy_transmission: local-only; loopback ComfyUI only
+    licence: "ComfyUI application GPL-3.0; each checkpoint, LoRA, VAE, custom node and workflow requires independent review"
+    commercial_use_approved: false
+    commercial_use_reason: unverified; model and dependency licence chain not cleared
+    adapter_version: local-api-workflow-v1
+    conformance:
+      status: NOT_TESTED
+      test_id: ""
+      evidence: "mock HTTP lifecycle tests only; no live ComfyUI video model render or hardware conformance run"
+      last_verified: "2026-12-22"
+    evidence: "runtime/media_adapters.py ComfyUILocalAdapter; registry remains NOT_TESTED until a live local render is validated"

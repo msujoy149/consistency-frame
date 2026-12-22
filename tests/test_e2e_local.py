@@ -165,7 +165,8 @@ def run_checks():
     job = po.create_production_job(
         session, "job-e2e-001", "proj-test-001",
         {"delivery_profile": "short-form-15-60s",
-         "output_geometry": target})
+         "output_geometry": target},
+        legacy_compatibility=True)
     job = po.transition_job(session, job, "ANALYZING")
     bundle, job = PO.build_bundle(session, job,
                                   bundle_id="bundle-e2e-001")

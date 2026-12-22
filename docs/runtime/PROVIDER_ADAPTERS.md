@@ -289,3 +289,37 @@ section of `architecture/COMPANION_CAPABILITY_REGISTRY.yaml` by
 Every new production job defaults to `FREE_ONLY`. Only a provider explicitly evidenced as `cost_model: local-free`, `authorization_required: false`, and `privacy_transmission` beginning with `local-only` can be selected. A cloud API's free tier, promotional credit, free trial, subscription, or unknown pricing is not a local-free provider and is excluded. Paid-provider adapters remain available for isolated contract tests and future policy work, but production planning and execution cannot select them under this policy. When no suitable local provider is evidenced, the task remains an unmatched handoff; no paid request is submitted.
 
 This is a cost boundary, not a blanket commercial licence clearance. Existing model-weight and component licence restrictions still apply; in particular, the default VoiceStudio OmniVoice weights remain non-commercial only.
+
+
+## Local ComfyUI workflow adapter (candidate; NOT_TESTED)
+
+ComfyUILocalAdapter is an optional local workflow bridge for the
+image/video task types. It accepts a saved ComfyUI API-format workflow
+inside the private workspace, binds Director Brain placeholders, uploads
+reference images to loopback ComfyUI, submits /prompt, polls
+/history/{prompt_id} and retrieves output bytes through /view.
+
+The supported placeholders are:
+
+- {{CF_PROMPT}}, {{CF_NEGATIVE_PROMPT}}
+- {{CF_WIDTH}}, {{CF_HEIGHT}}, {{CF_SEED}}
+- {{CF_OUTPUT_PREFIX}}
+- {{CF_REFERENCE_IMAGE_1}} through the supplied reference-image count
+
+Exact scalar placeholders preserve their JSON scalar type (for example,
+width, height and seed remain integers). Reference uploads are restricted
+to PNG/JPEG/WEBP. ComfyUI must listen on 127.0.0.1:8188 or another explicit
+loopback URL. Remote/LAN servers and redirects are refused. No credentials,
+models, custom nodes, or model downloads are supplied by the adapter.
+Per-prompt cancellation is refused because ComfyUI's /interrupt endpoint
+is global rather than safely scoped to one prompt.
+
+Readiness: the adapter is NOT_TESTED and therefore cannot be selected
+by FREE_ONLY production matching yet. Its mocked transport tests exercise
+the lifecycle only; this is not evidence of a model render, image/video
+quality, identity continuity, native camera controls, audio, lip-sync or
+commercial rights. The user must independently install a model/workflow,
+review the complete checkpoint/LoRA/VAE/custom-node/dataset licence chain,
+perform a local render, and pass QC before the provider record can be
+promoted. The ComfyUI application licence does not automatically license
+the model weights or custom nodes.

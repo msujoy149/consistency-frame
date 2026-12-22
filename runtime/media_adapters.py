@@ -1102,6 +1102,510 @@ class OpenMontageAdapter(MediaAdapter):
         return artifact
 
 
+
+
+class ComfyUILocalAdapter(MediaAdapter):
+    """Loopback-only adapter for an already-installed ComfyUI workflow.
+
+    It submits the user's saved API-format workflow, binds explicit
+    Director Brain placeholders, uploads local reference images,
+    polls the local history endpoint and retrieves generated files.
+    It does not install models, download custom nodes, choose a
+    workflow silently, or claim any model-specific capability.
+    """
+
+    adapter_id = "adapter-comfyui-local"
+    provider_id = "provider-comfyui-image"
+    adapter_version = "local-api-workflow-v1"
+    MAX_OUTPUT_BYTES = 1024 * 1024 * 1024
+
+    def __init__(self, *, workspace_root, base_url="http://127.0.0.1:8188",
+                 timeout_s=120, transport=None,
+                 provider_id="provider-comfyui-image"):
+        self.workspace_root = os.path.realpath(workspace_root)
+        self.base_url = self._validate_local_url(base_url)
+        if type(timeout_s) is not int or not 1 <= timeout_s <= 3600:
+            raise MediaExecutionError("timeout_s must be from 1 to 3600")
+        if provider_id not in ("provider-comfyui-image",
+                               "provider-comfyui-video"):
+            raise MediaExecutionError(
+                f"unsupported ComfyUI provider id {provider_id!r}")
+        self.timeout_s = timeout_s
+        self.transport = transport
+        self.provider_id = provider_id
+        self.task_type = ("image-generation"
+                          if provider_id == "provider-comfyui-image"
+                          else "video-generation")
+        self._opener = None
+        if transport is None:
+            class _NoRedirect(urllib.request.HTTPRedirectHandler):
+                def redirect_request(self, req, fp, code, msg,
+                                     headers, newurl):
+                    return None
+            self._opener = urllib.request.build_opener(_NoRedirect())
+
+    @staticmethod
+    def _validate_local_url(value):
+        try:
+            parsed = urllib.parse.urlsplit(value)
+            host = parsed.hostname
+            port = parsed.port
+        except (TypeError, ValueError) as exc:
+            raise MediaExecutionError(
+                "ComfyUI URL is malformed") from exc
+        if (parsed.scheme != "http" or host not in ("127.0.0.1", "::1")
+                or parsed.username is not None or parsed.password is not None
+                or parsed.path not in ("", "/") or parsed.query
+                or parsed.fragment or port is None
+                or not 1 <= port <= 65535):
+            raise MediaExecutionError(
+                "ComfyUI must use an explicit HTTP loopback URL "
+                "(127.0.0.1 or [::1]); remote hosts and redirects are refused")
+        return f"http://{parsed.netloc}".rstrip("/")
+
+    def capabilities(self):
+        operation = ("generate-image" if self.task_type == "image-generation"
+                     else "generate-video")
+        return {"operations": [operation], "task_types": [self.task_type]}
+
+    def _request(self, method, path, *, body=None, headers=None):
+        url = self.base_url + path
+        headers = dict(headers or {})
+        try:
+            if self.transport is not None:
+                status, response_headers, content = self.transport(
+                    method, url, headers=headers, body=body)
+            else:
+                request = urllib.request.Request(
+                    url, data=body, headers=headers, method=method)
+                try:
+                    with self._opener.open(
+                            request, timeout=self.timeout_s) as response:
+                        status = response.status
+                        response_headers = dict(response.headers.items())
+                        content = response.read(self.MAX_OUTPUT_BYTES + 1)
+                except urllib.error.HTTPError as exc:
+                    status = exc.code
+                    response_headers = dict(exc.headers.items())
+                    content = exc.read(self.MAX_OUTPUT_BYTES + 1)
+        except Exception as exc:
+            raise MediaExecutionError(
+                "local ComfyUI request failed: " + type(exc).__name__,
+                code="provider-error") from exc
+        if not isinstance(content, (bytes, bytearray)):
+            raise MediaExecutionError(
+                "ComfyUI returned a non-byte response",
+                code="malformed-output")
+        if len(content) > self.MAX_OUTPUT_BYTES:
+            raise MediaExecutionError(
+                "ComfyUI response exceeds the local output size limit",
+                code="malformed-output")
+        return status, response_headers or {}, bytes(content)
+
+    def _json_request(self, method, path, payload=None):
+        body = (json.dumps(payload, ensure_ascii=False).encode("utf-8")
+                if payload is not None else None)
+        headers = {"Accept": "application/json"}
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        status, response_headers, content = self._request(
+            method, path, body=body, headers=headers)
+        if status < 200 or status >= 300:
+            detail = content.decode("utf-8", "replace")[:1000]
+            raise MediaExecutionError(
+                f"ComfyUI returned HTTP {status}: {_redact(detail)}",
+                code="provider-error")
+        try:
+            return json.loads(content.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise MediaExecutionError(
+                "ComfyUI returned invalid JSON",
+                code="malformed-output") from exc
+
+    def _workspace_file(self, relative_path):
+        if (not isinstance(relative_path, str) or not relative_path
+                or relative_path.startswith(("/", "\\"))):
+            raise MediaExecutionError(
+                "ComfyUI workspace asset path must be relative")
+        normalized = relative_path.replace("\\", "/")
+        if ".." in normalized.split("/"):
+            raise MediaExecutionError(
+                "ComfyUI workspace asset path may not traverse parents")
+        path = os.path.realpath(os.path.join(
+            self.workspace_root, *normalized.split("/")))
+        if (path == self.workspace_root
+                or not path.startswith(self.workspace_root + os.sep)
+                or not os.path.isfile(path)):
+            raise MediaExecutionError(
+                f"ComfyUI workspace asset is missing or outside workspace: "
+                f"{relative_path!r}")
+        return path
+
+    def _load_workflow(self, relative_path):
+        path = self._workspace_file(relative_path)
+        if os.path.splitext(path)[1].lower() != ".json":
+            raise MediaExecutionError(
+                "ComfyUI workflow must be an API-format JSON file")
+        try:
+            with open(path, encoding="utf-8") as handle:
+                workflow = json.load(handle)
+        except (OSError, ValueError) as exc:
+            raise MediaExecutionError(
+                "ComfyUI workflow JSON could not be read") from exc
+        if not isinstance(workflow, dict) or not workflow:
+            raise MediaExecutionError(
+                "ComfyUI workflow must be a non-empty API-format object")
+        for node_id, node in workflow.items():
+            if (not isinstance(node_id, str) or not node_id
+                    or not isinstance(node, dict)
+                    or not isinstance(node.get("class_type"), str)
+                    or not isinstance(node.get("inputs"), dict)):
+                raise MediaExecutionError(
+                    "ComfyUI workflow is not in API prompt format "
+                    "(expected node id -> class_type + inputs)")
+        return workflow
+
+    @staticmethod
+    def _replace_tokens(value, tokens):
+        unresolved = set()
+        if isinstance(value, str):
+            # Exact scalar placeholders preserve JSON scalar types:
+            # ComfyUI node inputs such as seed, width and height stay integers.
+            if value in tokens:
+                return tokens[value], unresolved
+            result = value
+            for token, replacement in tokens.items():
+                if token in result:
+                    result = result.replace(token, str(replacement))
+            import re as _re
+            unresolved.update(_re.findall(r"\{\{CF_[A-Z0-9_]+\}\}", result))
+            return result, unresolved
+        if isinstance(value, list):
+            result = []
+            for item in value:
+                replaced, missing = ComfyUILocalAdapter._replace_tokens(
+                    item, tokens)
+                result.append(replaced)
+                unresolved.update(missing)
+            return result, unresolved
+        if isinstance(value, dict):
+            result = {}
+            for key, item in value.items():
+                replaced, missing = ComfyUILocalAdapter._replace_tokens(
+                    item, tokens)
+                result[key] = replaced
+                unresolved.update(missing)
+            return result, unresolved
+        return value, unresolved
+
+    def preflight(self, packet, context):
+        errors = super().preflight(packet, context)
+        if not isinstance(context, dict):
+            errors.append("ComfyUI context is required")
+            return errors
+        if not context.get("workflow_path"):
+            errors.append(
+                "context.workflow_path must name a saved API-format workflow")
+        try:
+            if context.get("workflow_path"):
+                self._load_workflow(context["workflow_path"])
+            self._json_request("GET", "/system_stats")
+        except MediaExecutionError as exc:
+            errors.extend(exc.errors)
+        return errors
+
+    def translate(self, packet, context):
+        request = super().translate(packet, context)
+        request["workflow_path"] = context["workflow_path"]
+        request["workflow"] = self._load_workflow(context["workflow_path"])
+        request["reference_image_paths"] = list(
+            context.get("reference_image_paths") or [])
+        request["execution_id"] = context.get("execution_id") or packet.get(
+            "task_id")
+        request["negative_prompt"] = context.get("negative_prompt", "")
+        request["width"] = context.get("width", 1024)
+        request["height"] = context.get("height", 1024)
+        request["seed"] = context.get("seed", 0)
+        request["output_prefix"] = context.get(
+            "output_prefix", "consistency-frame")
+        for field in ("width", "height"):
+            value = request[field]
+            if type(value) is not int or not 1 <= value <= 16384:
+                raise MediaExecutionError(
+                    f"ComfyUI {field} must be an integer from 1 to 16384")
+        if (type(request["seed"]) is not int
+                or not 0 <= request["seed"] <= 18446744073709551615):
+            raise MediaExecutionError(
+                "ComfyUI seed must be an unsigned 64-bit integer")
+        if not isinstance(request["negative_prompt"], str):
+            raise MediaExecutionError(
+                "ComfyUI negative_prompt must be text")
+        return request
+
+    def _upload_reference_image(self, relative_path):
+        path = self._workspace_file(relative_path)
+        extension = os.path.splitext(path)[1].lower()
+        content_types = {
+            ".png": "image/png", ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg", ".webp": "image/webp",
+        }
+        if extension not in content_types:
+            raise MediaExecutionError(
+                f"ComfyUI reference must be PNG/JPEG/WEBP: {relative_path!r}")
+        with open(path, "rb") as handle:
+            image_bytes = handle.read(32 * 1024 * 1024 + 1)
+        if not image_bytes or len(image_bytes) > 32 * 1024 * 1024:
+            raise MediaExecutionError(
+                f"ComfyUI reference image is empty or too large: "
+                f"{relative_path!r}")
+        digest = hashlib.sha256(
+            (relative_path + str(len(image_bytes))).encode("utf-8")
+        ).hexdigest()[:20]
+        boundary = "----ConsistencyFrame" + digest
+        # Never interpolate a user-controlled filename into multipart
+        # headers; use a generated, header-safe name instead.
+        filename = "cf-ref-" + digest + extension
+        parts = []
+        parts.append(
+            b"--" + boundary.encode("ascii") + b"\r\n"
+            b'Content-Disposition: form-data; name="image"; filename="'
+            + filename.encode("utf-8") + b'"\r\n'
+            b"Content-Type: " + content_types[extension].encode("ascii")
+            + b"\r\n\r\n" + image_bytes + b"\r\n")
+        for name, value in (("overwrite", "true"), ("type", "input")):
+            parts.append(
+                b"--" + boundary.encode("ascii") + b"\r\n"
+                + f'Content-Disposition: form-data; name="{name}"'.encode(
+                    "ascii") + b"\r\n\r\n" + value.encode("ascii") + b"\r\n")
+        parts.append(b"--" + boundary.encode("ascii") + b"--\r\n")
+        body = b"".join(parts)
+        status, _headers, content = self._request(
+            "POST", "/upload/image", body=body,
+            headers={"Content-Type":
+                     "multipart/form-data; boundary=" + boundary,
+                     "Accept": "application/json"})
+        if status < 200 or status >= 300:
+            raise MediaExecutionError(
+                f"ComfyUI reference upload failed with HTTP {status}",
+                code="provider-error")
+        try:
+            result = json.loads(content.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise MediaExecutionError(
+                "ComfyUI image upload returned invalid JSON",
+                code="malformed-output") from exc
+        name = result.get("name")
+        subfolder = result.get("subfolder") or ""
+        if (not isinstance(name, str) or not name
+                or "/" in name or "\\" in name
+                or not isinstance(subfolder, str)
+                or ".." in subfolder.replace("\\", "/").split("/")):
+            raise MediaExecutionError(
+                "ComfyUI image upload returned an unsafe reference name",
+                code="malformed-output")
+        return "/".join(part for part in (subfolder, name) if part)
+
+    def submit(self, request, context):
+        workflow = json.loads(json.dumps(request.get("workflow") or {}))
+        execution_id = request.get("execution_id")
+        if not isinstance(execution_id, str) or not re.fullmatch(
+                r"[A-Za-z0-9._-]{1,100}", execution_id):
+            raise MediaExecutionError(
+                "ComfyUI execution_id is required and must be safe")
+        prefix = request.get("output_prefix")
+        if not isinstance(prefix, str) or not re.fullmatch(
+                r"[A-Za-z0-9._-]{1,80}", prefix):
+            raise MediaExecutionError(
+                "ComfyUI output_prefix must contain safe filename characters")
+        tokens = {
+            "{{CF_PROMPT}}": request.get("canonical_instruction", ""),
+            "{{CF_NEGATIVE_PROMPT}}": request.get("negative_prompt", ""),
+            "{{CF_WIDTH}}": request.get("width"),
+            "{{CF_HEIGHT}}": request.get("height"),
+            "{{CF_SEED}}": request.get("seed"),
+            "{{CF_OUTPUT_PREFIX}}": prefix + "-" + execution_id,
+        }
+        ref_paths = request.get("reference_image_paths") or []
+        if not isinstance(ref_paths, list) or len(ref_paths) > 10:
+            raise MediaExecutionError(
+                "ComfyUI accepts at most 10 reference images per task")
+        for index, relative_path in enumerate(ref_paths, start=1):
+            token = f"{{{{CF_REFERENCE_IMAGE_{index}}}}}"
+            serialized = json.dumps(workflow, ensure_ascii=False)
+            if token not in serialized:
+                raise MediaExecutionError(
+                    f"workflow does not use the required {token} placeholder")
+            tokens[token] = self._upload_reference_image(relative_path)
+        workflow, unresolved = self._replace_tokens(workflow, tokens)
+        if unresolved:
+            raise MediaExecutionError(
+                "ComfyUI workflow has unresolved Director Brain placeholders: "
+                + ", ".join(sorted(unresolved)))
+        result = self._json_request(
+            "POST", "/prompt",
+            {"prompt": workflow, "client_id": execution_id})
+        prompt_id = result.get("prompt_id") if isinstance(result, dict) else None
+        if not isinstance(prompt_id, str) or not prompt_id:
+            detail = (result.get("error") if isinstance(result, dict) else None)
+            raise MediaExecutionError(
+                "ComfyUI did not return a prompt_id: "
+                + str(detail or "workflow was refused"),
+                code="malformed-output")
+        return {"provider_job_id": prompt_id, "completed": False,
+                "output": None, "failure": None}
+
+    @staticmethod
+    def _collect_outputs(entry):
+        outputs = entry.get("outputs") or {}
+        refs = []
+        for node_id, node_output in outputs.items():
+            if not isinstance(node_output, dict):
+                continue
+            for field in ("images", "gifs", "videos"):
+                records = node_output.get(field) or []
+                if not isinstance(records, list):
+                    continue
+                for record in records:
+                    if not isinstance(record, dict):
+                        continue
+                    filename = record.get("filename")
+                    subfolder = record.get("subfolder") or ""
+                    output_type = record.get("type") or "output"
+                    if (isinstance(filename, str) and filename
+                            and "/" not in filename and "\\" not in filename
+                            and isinstance(subfolder, str)
+                            and ".." not in subfolder.replace("\\", "/").split("/")
+                            and output_type == "output"):
+                        refs.append({
+                            "filename": filename, "subfolder": subfolder,
+                            "type": output_type, "node_id": str(node_id),
+                            "media_kind": field,
+                        })
+        return refs
+
+    def poll(self, provider_job_id, context):
+        if (not isinstance(provider_job_id, str)
+                or not re.fullmatch(r"[A-Za-z0-9._-]{1,128}",
+                                    provider_job_id)):
+            raise MediaExecutionError("ComfyUI prompt_id is invalid")
+        result = self._json_request(
+            "GET", "/history/" + urllib.parse.quote(
+                provider_job_id, safe=""))
+        entry = result.get(provider_job_id) if isinstance(result, dict) else None
+        if not isinstance(entry, dict):
+            return {"provider_job_id": provider_job_id,
+                    "completed": False, "output": None, "failure": None}
+        status = entry.get("status") or {}
+        status_text = status.get("status_str") if isinstance(status, dict) else ""
+        messages = status.get("messages") if isinstance(status, dict) else []
+        if status_text in ("error", "failed") or any(
+                isinstance(item, (list, tuple))
+                and len(item) > 0
+                and item[0] in ("execution_error", "execution_interrupted")
+                for item in (messages or [])):
+            return {"provider_job_id": provider_job_id,
+                    "completed": True, "output": None,
+                    "failure": {"code": "provider-error",
+                                "message": "ComfyUI workflow execution failed"}}
+        refs = self._collect_outputs(entry)
+        completed = bool(status.get("completed")) if isinstance(status, dict) else False
+        if completed and not refs:
+            return {"provider_job_id": provider_job_id,
+                    "completed": True, "output": None,
+                    "failure": {"code": "malformed-output",
+                                "message": "ComfyUI completed without retrievable outputs"}}
+        return {"provider_job_id": provider_job_id,
+                "completed": completed,
+                "output": {"output_refs": refs,
+                           "provider_job_id": provider_job_id}
+                if completed else None,
+                "failure": None}
+
+    def cancel(self, provider_job_id, context):
+        # ComfyUI's /interrupt is global to the currently executing
+        # workflow; it cannot safely guarantee cancellation of only
+        # this Director Brain task.
+        raise MediaExecutionError(
+            "ComfyUI has no per-prompt cancellation guarantee; "
+            "global /interrupt is not called",
+            code="provider-error")
+
+    def retrieve(self, provider_job_id, output_ref, context):
+        if not isinstance(output_ref, dict):
+            raise MediaExecutionError("ComfyUI output reference is invalid")
+        filename = output_ref.get("filename")
+        subfolder = output_ref.get("subfolder") or ""
+        output_type = output_ref.get("type")
+        if (not isinstance(filename, str) or not filename
+                or "/" in filename or "\\" in filename
+                or output_type != "output"
+                or not isinstance(subfolder, str)
+                or ".." in subfolder.replace("\\", "/").split("/")):
+            raise MediaExecutionError(
+                "ComfyUI output reference is unsafe")
+        query = urllib.parse.urlencode({
+            "filename": filename, "subfolder": subfolder, "type": "output"})
+        status, headers, content = self._request("GET", "/view?" + query)
+        if status < 200 or status >= 300 or not content:
+            raise MediaExecutionError(
+                f"ComfyUI output retrieval failed with HTTP {status}",
+                code="provider-error")
+        if len(content) > self.MAX_OUTPUT_BYTES:
+            raise MediaExecutionError(
+                "ComfyUI output exceeds the 1 GiB safety limit")
+        extension = os.path.splitext(filename)[1].lower()
+        if extension not in (".png", ".jpg", ".jpeg", ".webp",
+                             ".gif", ".mp4", ".webm", ".mov"):
+            raise MediaExecutionError(
+                f"ComfyUI output file type is not supported: {extension}")
+        safe_id = (context or {}).get("execution_id") or provider_job_id
+        if not isinstance(safe_id, str) or not re.fullmatch(
+                r"[A-Za-z0-9._-]{1,100}", safe_id):
+            raise MediaExecutionError("ComfyUI execution_id is invalid")
+        out_rel = os.path.join("outputs", "comfyui",
+                               safe_id + extension)
+        destination = _contained_path(self.workspace_root, out_rel)
+        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        with open(destination, "wb") as handle:
+            handle.write(content)
+        return destination
+
+    def verify_output(self, path, packet, context):
+        artifact = super().verify_output(path, packet, context)
+        with open(path, "rb") as handle:
+            signature = handle.read(16)
+        extension = os.path.splitext(path)[1].lower()
+        if extension == ".png" and not signature.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise MediaExecutionError("ComfyUI output is not a valid PNG",
+                                      code="malformed-output")
+        if extension in (".jpg", ".jpeg") and not signature.startswith(b"\xff\xd8\xff"):
+            raise MediaExecutionError("ComfyUI output is not a valid JPEG",
+                                      code="malformed-output")
+        if extension == ".webp" and not (
+                signature[:4] == b"RIFF" and signature[8:12] == b"WEBP"):
+            raise MediaExecutionError("ComfyUI output is not a valid WEBP",
+                                      code="malformed-output")
+        if extension == ".mp4" and b"ftyp" not in signature:
+            raise MediaExecutionError("ComfyUI output is not a valid MP4",
+                                      code="malformed-output")
+        if extension == ".webm" and not signature.startswith(b"\x1aE\xdf\xa3"):
+            raise MediaExecutionError("ComfyUI output is not a valid WEBM",
+                                      code="malformed-output")
+        if isinstance(packet, dict):
+            task_type = packet.get("task_type")
+            if task_type == "image-generation" and extension in (
+                    ".mp4", ".webm", ".mov"):
+                raise MediaExecutionError(
+                    "image-generation workflow returned a video file")
+            if task_type == "video-generation" and extension not in (
+                    ".mp4", ".webm", ".mov"):
+                raise MediaExecutionError(
+                    "video-generation workflow did not return a video file")
+        return artifact
+
+
+
+
 # ---------------------------------------------------------------------
 # External HTTP providers (WO §6)
 # ---------------------------------------------------------------------
@@ -2334,6 +2838,8 @@ def get_adapter(provider_id: str, **kwargs):
         return VoiceStudioAdapter(**kwargs)
     if provider_id == "provider-openmontage-assembly":
         return OpenMontageAdapter(**kwargs)
+    if provider_id in ("provider-comfyui-image", "provider-comfyui-video"):
+        return ComfyUILocalAdapter(provider_id=provider_id, **kwargs)
     if provider_id == "provider-sora-video":
         raise MediaExecutionError(
             "provider-sora-video has no adapter: the Sora service "
@@ -2365,6 +2871,7 @@ __all__ = [
     "FFmpegAdapter",
     "VoiceStudioAdapter",
     "OpenMontageAdapter",
+    "ComfyUILocalAdapter",
     "PROVIDER_SPECS",
     "HttpProviderAdapter",
     "get_adapter",
