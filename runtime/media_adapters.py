@@ -3243,6 +3243,7 @@ __all__ = [
     "probe_opentimelineio",
     "FFmpegAdapter",
     "VoiceStudioAdapter",
+    "MithiLocalTTSAdapter",
     "OpenMontageAdapter",
     "ComfyUILocalAdapter",
     "PROVIDER_SPECS",
