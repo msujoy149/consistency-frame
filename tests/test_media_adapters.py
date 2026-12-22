@@ -579,6 +579,8 @@ def comfyui_group(tmpdir):
               "inputs": {"seed": "{{CF_SEED}}",
                          "width": "{{CF_WIDTH}}",
                          "height": "{{CF_HEIGHT}}"}},
+        "4": {"class_type": "LoadImage",
+              "inputs": {"image": "{{CF_REFERENCE_IMAGE_1}}"}},
         "3": {"class_type": "SaveImage",
               "inputs": {"filename_prefix": "{{CF_OUTPUT_PREFIX}}"}},
     }
@@ -652,7 +654,8 @@ def comfyui_group(tmpdir):
     check("CF-P1-005-COMFYUI: local reference image uploads and binds",
           seen["uploads"] == 1
           and workflow_payload["1"]["inputs"]["text"]
-          == "a lighthouse at dawn")
+          == "a lighthouse at dawn"
+          and workflow_payload["4"]["inputs"]["image"] == "ref.png")
     polled = adapter.poll("prompt-comfy-001", context)
     check("CF-P1-005-COMFYUI: local history polling collects output refs",
           polled.get("completed") is True
